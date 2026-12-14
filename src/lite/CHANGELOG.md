@@ -9,6 +9,7 @@
 ### Changed
 
 - 测试夹具改为合成数据（`tests/fixtures/sample-content/`），不再依赖 `tests/fixtures/content/` 真实内容快照
+- UI 口径统一：反馈页卡片改用 `learnCard` + `courseTop` 骨架，纵向间距与栅格同为 0.9rem；字号下限提到正文 14px / 辅助 12px；全局补 `:focus-visible` 可见焦点
 
 ## [0.5.8] - 2026-12-14
 

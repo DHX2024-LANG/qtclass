@@ -107,6 +107,16 @@ describe('实践页与课堂页 UI 统一', () => {
     expect(card).toHaveClass('learnCard')
     expect(card).toHaveTextContent('任务详情 ›')
   })
+
+  it('反馈页卡片与课堂/实践共用 learnCard + courseTop 骨架', () => {
+    window.history.pushState({}, '', '/feedback')
+    render(<App />)
+    const cards = document.querySelectorAll('.learnCard.feedbackCard')
+    expect(cards).toHaveLength(testContent.tasks.length)
+    for (const card of cards) {
+      expect(card.querySelector('.courseTop')).not.toBeNull()
+    }
+  })
 })
 
 // 任务详情：按档案结构逐字段渲染，与库存侧同构，不落 Markdown

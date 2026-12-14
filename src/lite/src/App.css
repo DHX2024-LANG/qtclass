@@ -100,7 +100,7 @@
 }
 
 .tabLabel {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .liteMain {
@@ -131,25 +131,8 @@
   margin: 0.8rem 0;
 }
 
-.feedbackCard {
-  display: block;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 1.1rem 1.2rem;
-  color: inherit;
-}
-
-.taskCardTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.taskCardTop h2 {
-  margin: 0;
-  font-size: 1.05rem;
+.feedbackCard + .feedbackCard {
+  margin-top: 0.9rem;
 }
 
 .taskStatus {
@@ -231,6 +214,8 @@
   font-size: 1.3rem;
 }
 
+/* 卡片口径：骨架统一用 learnCard + courseTop，纵向与栅格间距统一 0.9rem；
+   字号下限：正文 ≥ 0.875rem（14px），辅助标签 ≥ 0.75rem（12px）。 */
 .learnGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -274,7 +259,7 @@
 
 .cardCohortApply {
   margin: 0.35rem 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: var(--ink-soft);
 }
@@ -285,7 +270,7 @@
   border-radius: 999px;
   background: var(--bg);
   border: 1px solid var(--line);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .cohortBadge.running {
@@ -325,7 +310,7 @@
 .audience {
   margin: 0.5rem 0 0;
   color: var(--ink-soft);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .summary {
@@ -439,7 +424,7 @@
 
 .mineUserText small {
   color: var(--ink-soft);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .mineChevron {
@@ -580,7 +565,7 @@
 .profileHint {
   margin: 0.9rem 0.2rem 0;
   color: var(--ink-soft);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 .logoutButton {
@@ -594,11 +579,6 @@
   border-radius: 12px;
   font: inherit;
   cursor: pointer;
-}
-
-/* 反馈 */
-.feedbackCard .taskCardTop {
-  align-items: flex-start;
 }
 
 /* 课时详情：分步正文，一步一动作 + 预期结果 */
@@ -679,7 +659,7 @@
 
 .lessonLab {
   margin: 0 0 0.45rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--amber);
@@ -694,7 +674,7 @@
 
 .mockStep {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   line-height: 1.85;
 }
 
@@ -714,7 +694,7 @@
 .mockLink {
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   word-break: break-all;
   color: var(--accent);
@@ -722,7 +702,7 @@
 
 .lessonTip {
   margin: 0.5rem 0 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: var(--ink-soft);
 }
@@ -757,7 +737,7 @@
   border-radius: 8px;
   padding: 0.6rem 0.7rem;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: var(--ink);
 }
@@ -793,7 +773,7 @@
   margin: 1rem 0 0;
   text-align: center;
   color: var(--ink-soft);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 
 /* 课时底部：上一课 / 下一课 */
@@ -828,7 +808,7 @@
   display: block;
   margin-top: 0.2rem;
   color: var(--ink-soft);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 /* 课堂页课程卡下的课时入口 */
@@ -903,13 +883,13 @@
 
 .exampleNote {
   color: var(--ink-soft);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
 .exampleAction {
   color: var(--accent);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -973,7 +953,7 @@
 .cohortSectionList {
   margin: 0;
   padding-left: 1rem;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: var(--ink-soft);
 }
@@ -984,7 +964,7 @@
 
 .cohortMeta {
   margin: 0.3rem 0 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
@@ -1013,7 +993,7 @@
 
 /* 分级标题：通识课程 · 大一 */
 .trackHead {
-  font-size: 15px;
+  font-size: 0.94rem;
   font-weight: 800;
   color: #10356b;
   margin: 18px 0 10px;
@@ -1021,7 +1001,7 @@
 
 /* 上线状态（学员端只放已上线的课，状态留作标识） */
 .courseTop .courseStatus {
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #1c6b3f;
   background: #e3f5ea;
@@ -1061,7 +1041,7 @@
 .detailMetaRow {
   margin: 0.55rem 0 0;
   color: var(--ink-soft);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .detailSection {

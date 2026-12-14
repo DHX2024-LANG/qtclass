@@ -7,9 +7,9 @@ function Feedback() {
   return (
     <main>
       {tasks.map((task) => (
-        <section key={task.slug} className="feedbackCard">
-          <div className="taskCardTop">
-            <h2>{task.title}</h2>
+        <section key={task.slug} className="learnCard feedbackCard">
+          <div className="courseTop">
+            <h3>{task.title}</h3>
             <span className={`taskStatus ${task.status}`}>{statusLabel(task.status)}</span>
           </div>
           <p className="taskDesc feedbackEmpty">尚无评语。提交任务后，教师的评语与通过 / 退回状态会显示在这里。</p>
