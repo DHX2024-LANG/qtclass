@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from './App'
 import { installContent, testContent } from './test/content'
@@ -54,6 +54,23 @@ describe('页面渲染冒烟', () => {
     for (const label of ['课堂', '实践', '我的']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
+  })
+
+  it('深链直达课时：返回回到所属课程主页', async () => {
+    window.history.pushState({}, '', '/lessons/create-01-one')
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '返回' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '示例创意' })).toBeInTheDocument()
+    expect(screen.getByText('课时')).toBeInTheDocument()
+  })
+
+  it('从课程主页进课时：网页返回仍回到课程主页', async () => {
+    window.history.pushState({}, '', '/courses/demo-create')
+    render(<App />)
+    fireEvent.click(screen.getByRole('link', { name: /示例创意第一课/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: '示例创意第一课' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '返回' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '示例创意' })).toBeInTheDocument()
   })
 
   it('压入页隐藏底部导航', () => {
