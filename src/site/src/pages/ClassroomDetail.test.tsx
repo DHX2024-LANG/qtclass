@@ -23,6 +23,16 @@ describe('班级详情页', () => {
     )
   })
 
+  it('AI 办公班申请指向第 1 课广告对照卡', () => {
+    window.history.pushState({}, '', '/classroom/vibe-working-free')
+    render(<App />)
+    expect(screen.getByRole('link', { name: /扒同类的广告怎么放/ })).toHaveAttribute(
+      'href',
+      'https://lite.class.quanttide.com/lessons/work-1-ad-teardown',
+    )
+    expect(screen.getAllByText(/广告对照卡/).length).toBeGreaterThan(0)
+  })
+
   it('未知班级显示内容未找到', () => {
     window.history.pushState({}, '', '/classroom/not-a-course')
     render(<App />)

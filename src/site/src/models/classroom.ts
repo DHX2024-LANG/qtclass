@@ -33,7 +33,7 @@ export const CLASSROOM_COURSES: ClassroomCourse[] = [
     status: '招生中',
     term: '首期',
     price: '免费',
-    summary: '以总裁视角查运营：发一句话，让 AI 在公开渠道回答四个问题，交回一份《游戏部门运营简报》。',
+    summary: '以总裁视角查运营：挑三个同类小游戏扒广告，做成对照卡，挑出最该抄的一条。',
   },
 ]
 
