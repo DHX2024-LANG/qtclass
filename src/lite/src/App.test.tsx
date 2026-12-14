@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from './App'
-import { installContent } from './test/content'
+import { installContent, testContent } from './test/content'
 import { setContentForTest } from './services/content'
 
 // 冒烟：三个页签与压入页必须渲染可用。白屏（坏 import、渲染期崩溃、内容定位失败）会在这里失败
@@ -10,17 +10,12 @@ import { setContentForTest } from './services/content'
 describe('页面渲染冒烟', () => {
   beforeEach(installContent)
   const routes = [
-    { path: '/practice', text: '测评量潮数据 Lite' },
-    { path: '/practice', text: '测评量潮咨询 Lite' },
-    { path: '/practice', text: '给量潮课堂 Lite 提一个 Issue' },
-    { path: '/tasks/proposal-qtclass-lite', text: '给量潮课堂 Lite 提一个 Issue' },
-    { path: '/tasks/contribution-qtclass-lite', text: '给量潮课堂 Lite 提一个 PR' },
-    { path: '/tasks/contribution-qtclass-site', text: '给量潮课堂 Site 提一个 PR' },
-    { path: '/tasks/feedback-qtclass-site', text: '收集课堂 Site 的外部反馈' },
-    { path: '/tasks/feedback-qtclass-lite', text: '收集课堂 Lite 的外部反馈' },
-    { path: '/tasks/trial-qtclass-lite', text: '任务背景' },
-    { path: '/', text: 'AI编程' },
-    { path: '/courses/vibe-coding', text: 'Phase 1' },
+    { path: '/practice', text: '示例任务一' },
+    { path: '/tasks/sample-task-1', text: '示例任务一' },
+    { path: '/tasks/sample-task-5', text: '示例任务五' },
+    { path: '/tasks/sample-task-1', text: '任务背景' },
+    { path: '/', text: '示例创意' },
+    { path: '/courses/demo-create', text: '阶段一 · 起步' },
     { path: '/mine', text: '登录后展示账号信息' },
   ]
 
@@ -32,10 +27,10 @@ describe('页面渲染冒烟', () => {
     })
   }
 
-  it('反馈页逐任务展示评语位（六任务六卡）', () => {
+  it('反馈页逐任务展示评语位', () => {
     window.history.pushState({}, '', '/feedback')
     render(<App />)
-    expect(screen.getAllByText(/尚无评语/).length).toBe(10)
+    expect(screen.getAllByText(/尚无评语/).length).toBe(testContent.tasks.length)
   })
 
   it('未知任务回实践', () => {
@@ -47,7 +42,7 @@ describe('页面渲染冒烟', () => {
   it('未知路径重定向到课堂', () => {
     window.history.pushState({}, '', '/whatever')
     render(<App />)
-    expect(screen.getAllByText('AI编程').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('示例创意').length).toBeGreaterThan(0)
   })
 
   it('顶栏标题与底部三页签', () => {
@@ -62,17 +57,17 @@ describe('页面渲染冒烟', () => {
   })
 
   it('压入页隐藏底部导航', () => {
-    window.history.pushState({}, '', '/tasks/trial-qtdata-lite')
+    window.history.pushState({}, '', '/tasks/sample-task-1')
     render(<App />)
     expect(screen.queryByRole('navigation', { name: '主导航' })).toBeNull()
   })
 
-  it('实践页无筛选器（标签体系已转出），四本试用任务在架', () => {
+  it('实践页无筛选器（标签体系已转出），任务全部在架', () => {
     window.history.pushState({}, '', '/practice')
     render(<App />)
     expect(screen.queryByRole('group', { name: '需求的精确程度' })).toBeNull()
     expect(screen.queryByRole('group', { name: '验收标准的开放程度' })).toBeNull()
-    expect(screen.getAllByText(/测评量潮/).length).toBe(4)
+    expect(document.querySelectorAll('.learnCard').length).toBe(testContent.tasks.length)
     expect(screen.queryByText(/货架当前为空/)).toBeNull()
   })
 })
@@ -83,7 +78,7 @@ describe('实践页与课堂页 UI 统一', () => {
     window.history.pushState({}, '', '/practice')
     render(<App />)
     expect(document.querySelectorAll('.learnGrid').length).toBe(1)
-    expect(document.querySelectorAll('.learnCard').length).toBe(10)
+    expect(document.querySelectorAll('.learnCard').length).toBe(testContent.tasks.length)
     expect(screen.getByRole('heading', { name: '任务' })).toBeInTheDocument()
     expect(screen.getByText('Practice')).toBeInTheDocument()
   })
@@ -91,10 +86,10 @@ describe('实践页与课堂页 UI 统一', () => {
   it('实践页只列具体任务，不出类别与两把尺', () => {
     window.history.pushState({}, '', '/practice')
     render(<App />)
-    for (const word of [/类别/, /模糊/, /半精确/, /封闭/, /半开放/, /网站测评/, /作品发行/]) {
+    for (const word of [/类别/, /模糊/, /半精确/, /封闭/, /半开放/]) {
       expect(screen.queryByText(word)).toBeNull()
     }
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(10)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(testContent.tasks.length)
   })
 
   it('课堂页同为 learnGrid 卡片', () => {
@@ -108,7 +103,7 @@ describe('实践页与课堂页 UI 统一', () => {
   it('实践卡片压入详情，卡片带入口行', () => {
     window.history.pushState({}, '', '/practice')
     render(<App />)
-    const card = screen.getByRole('link', { name: '测评量潮数据 Lite 任务详情' })
+    const card = screen.getByRole('link', { name: '示例任务一 任务详情' })
     expect(card).toHaveClass('learnCard')
     expect(card).toHaveTextContent('任务详情 ›')
   })
@@ -117,29 +112,28 @@ describe('实践页与课堂页 UI 统一', () => {
 // 任务详情：按档案结构逐字段渲染，与库存侧同构，不落 Markdown
 describe('任务详情', () => {
   function openDetail() {
-    window.history.pushState({}, '', '/tasks/trial-qtdata-lite')
+    window.history.pushState({}, '', '/tasks/sample-task-1')
     render(<App />)
   }
 
   it('六个章节齐全', () => {
     openDetail()
-    expect(
-      screen.getByRole('heading', { level: 1, name: '测评量潮数据 Lite' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '示例任务一' })).toBeInTheDocument()
     for (const heading of ['任务背景', '任务内容', '任务输入', '交付物', '验收', '其他']) {
       expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument()
     }
-    expect(screen.getByText('业务：量潮数据 · 状态：待认领')).toBeInTheDocument()
+    expect(screen.getByText('业务：示例业务 · 状态：待认领')).toBeInTheDocument()
     expect(screen.queryByText(/类别：/)).toBeNull()
-    expect(screen.getByText(/首页 → 数据功能页 → 返回/)).toBeInTheDocument()
+    expect(screen.getByText('示例任务一背景')).toBeInTheDocument()
+    expect(screen.getByText('示例任务一内容')).toBeInTheDocument()
+    expect(screen.getByText('示例任务一交付物')).toBeInTheDocument()
     expect(screen.getByText(/提交通道接通后开放/)).toBeInTheDocument()
   })
 
-  it('不落 Markdown：无原始标记、无代金券与 Issue', () => {
+  it('不落 Markdown：无原始标记与未定义字段', () => {
     openDetail()
     expect(screen.queryByText(/^## /)).toBeNull()
     expect(screen.queryByText(/^- 业务/m)).toBeNull()
-    expect(screen.queryByText(/立题/)).toBeNull()
     expect(screen.queryByText(/代金券/)).toBeNull()
     expect(screen.queryByText(/Issue 认领/)).toBeNull()
     expect(screen.queryByText(/四维打分/)).toBeNull()

@@ -3,7 +3,7 @@
 // 事实源在 OSS（桶 qtclass-provider 的 content/ 前缀），provider 运行时读取；
 // 开发与测试用 QTCLASS_CONTENT_DIR 指本地目录直读。二进制里不带任何内容数据——
 // 改内容 = 传 OSS，不改代码、不发版。
-// 仓内 tests/fixtures/content/ 只是测试快照：不进镜像、不被服务读取。
+// 仓内 tests/fixtures/content/ 只是内容同步快照：不进镜像、不被服务读取；测试用合成夹具 sample-content。
 package content
 
 import (

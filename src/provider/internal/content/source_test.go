@@ -7,12 +7,12 @@ import (
 	"testing"
 )
 
-// 夹具目录：仓内测试快照（事实源在 OSS，快照不进镜像）。
+// 夹具目录：合成测试数据（不含线上内容；字段形状照契约）。
 func fixtureDir(t *testing.T) string {
 	t.Helper()
-	dir := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "content")
+	dir := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
 	if _, err := os.Stat(filepath.Join(dir, "course", "lessons.json")); err != nil {
-		t.Fatalf("测试快照缺失 %s: %v", dir, err)
+		t.Fatalf("合成夹具缺失 %s: %v", dir, err)
 	}
 	return dir
 }
@@ -24,7 +24,7 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Courses: %v", err)
 	}
-	if !strings.Contains(string(courses), `"knowledge-work"`) {
+	if !strings.Contains(string(courses), `"sample-studio-course"`) {
 		t.Fatalf("courses 缺课程 id: %.200s", courses)
 	}
 
@@ -32,7 +32,7 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Cohorts: %v", err)
 	}
-	if !strings.Contains(string(cohorts), "ai-programming-1") {
+	if !strings.Contains(string(cohorts), "demo-programming-1") {
 		t.Fatalf("cohorts 缺班级: %.200s", cohorts)
 	}
 
@@ -99,7 +99,7 @@ func TestDirSourceMissingFileFails(t *testing.T) {
 
 func TestCohortLookupFromSource(t *testing.T) {
 	lookup := NewCohortLookup(NewDirSource(fixtureDir(t)))
-	status, ok, err := lookup("ai-programming-1")
+	status, ok, err := lookup("demo-programming-1")
 	if err != nil || !ok || status == "" {
 		t.Fatalf("lookup = (%q, %v, %v)", status, ok, err)
 	}

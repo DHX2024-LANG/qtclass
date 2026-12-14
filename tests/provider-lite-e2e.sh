@@ -2,7 +2,7 @@
 # qtclass 集成验证：provider 内容下发 → 网关形态 → lite 壳渲染，整条链路一遍过
 #
 # 验什么：
-#   1. provider 构建并从仓内数据起服务（GET /healthz、GET /content）
+#   1. provider 构建并用合成夹具起服务（GET /healthz、GET /content）
 #   2. /content 载荷：version=1、五类集合齐全、课时非空
 #   3. 跨域形态：OPTIONS 预检 204 且回显 Origin（浏览器壳能直接取）
 #   4. lite 以该 provider 为内容源构建，静态壳不含课程数据
@@ -63,7 +63,7 @@ wait_for_http() {
 # ── 1. provider 起服务 ──
 step "provider 构建与启动"
 (cd "$REPO_ROOT/src/provider" && go build -o "$TMP/provider" ./cmd/server)
-LISTEN_ADDR=":$PORT" "$TMP/provider" > "$TMP/provider.log" 2>&1 &
+QTCLASS_CONTENT_DIR="$REPO_ROOT/tests/fixtures/sample-content" LISTEN_ADDR=":$PORT" "$TMP/provider" > "$TMP/provider.log" 2>&1 &
 PROVIDER_PID=$!
 
 if wait_for_http "http://localhost:$PORT/healthz"; then
@@ -124,7 +124,7 @@ fi
 
 JS_BUNDLE="$(ls "$REPO_ROOT"/src/lite/dist/assets/index-*.js | head -1)"
 if grep -q "http://localhost:$PORT" "$JS_BUNDLE"; then pass "内容源地址已注入产物"; else fail "产物未带内容源地址"; fi
-if grep -q "knowledge-work" "$JS_BUNDLE"; then
+if grep -q "sample-studio-course" "$JS_BUNDLE"; then
   fail "产物仍打包课程数据（壳没洗干净）"
 else
   pass "产物不含课程数据（壳无静态内容）"

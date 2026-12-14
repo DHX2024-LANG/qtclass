@@ -8,6 +8,10 @@ qtclass 仓的测试。按「验什么」分三层，越往下越慢、越接近
 | `src/lite/**/*.test.tsx` | 单元 / 组件 | `cd src/lite && npm test` |
 | `tests/0*.sh` | 端到端（场景） | `./tests/run-e2e.sh` |
 
+## 测试数据
+
+测试与 e2e 一律使用合成夹具 `tests/fixtures/sample-content/`（字段形状照内容契约，不含线上内容、真实站点或真实链接）。`tests/fixtures/content/` 是内容同步快照，只用于对齐 OSS 与本地直读，测试不读它。
+
 ## 端到端场景
 
 每个场景一个脚本，只验一件事的完整链路：真身份云 → 真 provider → 真落盘 → 真浏览器。场景之间有前后依赖，靠工作目录里的产物衔接，不靠内存。

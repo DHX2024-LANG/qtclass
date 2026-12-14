@@ -9,85 +9,56 @@ describe('课时详情', () => {
   beforeEach(installContent)
   afterEach(cleanup)
 
-  it('课堂页AI编程卡导航到课程主页', () => {
+  it('课堂页课程卡导航到课程主页', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
-    const link = screen.getByRole('link', { name: 'AI编程 课程主页' })
-    expect(link).toHaveAttribute('href', '/courses/vibe-coding')
+    const link = screen.getByRole('link', { name: '示例创意 课程主页' })
+    expect(link).toHaveAttribute('href', '/courses/demo-create')
   })
 
-  it('课时详情渲染页眉与分步正文', () => {
-    window.history.pushState({}, '', '/lessons/hello-world')
+  it('课时详情渲染页眉、分步正文与各类展示块', () => {
+    window.history.pushState({}, '', '/lessons/create-01-one')
     render(<App />)
-    expect(screen.getByText('AI编程 · 第 1 课')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: '做出你的第一个游戏' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '打开 WorkBuddy' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '发给朋友，玩两局' })).toBeInTheDocument()
-    // 一键复制的指令原样可见（复制框与「做完你会看到」各出现一次），学员不手打
-    expect(
-      screen.getAllByText('tycoon.game.quanttide.com 照着这个做一遍并且上线').length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByText('阶段一 · 起步')).toBeInTheDocument()
+    expect(screen.getByText('示例创意 · 第 1 课')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '示例创意第一课' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '第一步：准备材料' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '第二步：完成作品' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例复制文本一').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
-    // 对照图取自 public/lessons/
-    expect(screen.getByRole('img', { name: '串串摊游戏首页对照图' })).toHaveAttribute(
+    expect(screen.getByText('示例结果一')).toBeInTheDocument()
+    expect(screen.getByText('示例运行行')).toBeInTheDocument()
+    expect(screen.getByText('示例完成行')).toBeInTheDocument()
+    expect(screen.getByText('https://demo.example.com/result')).toBeInTheDocument()
+    expect(screen.getByText('示例提示')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '示例对照图' })).toHaveAttribute(
       'src',
-      '/lessons/hello-world/game-preview.png',
+      '/lessons/create-01-one/demo-shot.png',
     )
   })
 
-  it('通识三门每个已发布课时都以一步收敛收口：整理设计、排册、重排分镜，或把作品交出去', async () => {
-    const { allLessons } = await import('../models/lesson')
-    const published = allLessons().filter(
-      (item) => item.status === 'published' && ['AI创意', 'AI办公', 'AI编程'].includes(item.course),
-    )
-    expect(published.length).toBeGreaterThan(0)
-    for (const item of published) {
-      const titles = item.steps.map((step) => step.title)
-      expect(
-        // 收口动作按课的实际措辞认：前三门是「整理设计」，AI创意 3 是「改一轮重发」，
-        // 2.1 是「拼成四格」、2.2 是「补上自己的经历」、2.3 是「校正改一轮重发」
-        titles.some((title) =>
-          /整理设计|整理简报|排册|重排分镜|收焦点|改一轮|拼成四格|补上自己的经历/.test(title),
-        ),
-        `${item.name} 缺收敛步骤：${titles.join(' / ')}`,
-      ).toBe(true)
-    }
-  })
-
-  it('AI创意六课时按课程云顺序：第 1、2、3 课之后接阶段 2 的 2.1／2.2／2.3', async () => {
+  it('已发布课时按 name 排序，draft 课时不对外', async () => {
     const { publishedLessonsOf } = await import('../models/lesson')
-    const items = publishedLessonsOf('AI创意')
-    expect(items.map((item) => item.name)).toEqual([
-      'creative-comic',
-      'creative-hello-world',
-      'creative-readers',
-      'creative-stage2-1-show-not-tell',
-      'creative-stage2-2-emotion-variants',
-      'creative-stage2-3-external-check',
+    expect(publishedLessonsOf('示例创意').map((item) => item.name)).toEqual([
+      'create-01-one',
+      'create-02-two',
+      'create-03-three',
+      'create-04-four',
     ])
-    expect(items.map((item) => item.kicker)).toEqual([
-      'AI创意 · 第 1 课',
-      'AI创意 · 第 2 课',
-      'AI创意 · 第 3 课',
-      'AI创意 · 第 2.1 课',
-      'AI创意 · 第 2.2 课',
-      'AI创意 · 第 2.3 课',
+    expect(publishedLessonsOf('示例办公').map((item) => item.name)).toEqual([
+      'office-01-one',
+      'office-02-two',
     ])
+    expect(publishedLessonsOf('示例办公').some((item) => item.name === 'office-99-draft')).toBe(false)
   })
 
-  it('生产实习课时：第一周四份测评、第四周外部反馈', () => {
-    window.history.pushState({}, '', '/lessons/production-internship-first-tasks')
+  it('示例实习课时渲染页眉与正文', () => {
+    window.history.pushState({}, '', '/lessons/intern-04-week4')
     render(<App />)
-    expect(screen.getByText('生产实习 · 第 1 周')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '领任务：四个测评是必做，不是四选一' })).toBeInTheDocument()
-    expect(screen.getAllByText(/lite\.consult\.cloud\.quanttide\.com/).length).toBeGreaterThan(0)
-    expect(screen.getByText('交：飞书在线表单，一两句话')).toBeInTheDocument()
-
-    cleanup()
-    window.history.pushState({}, '', '/lessons/production-internship-week4-feedback')
-    render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: '第四周：找陌生人替我们走一遍' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '记原话，不记评语' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '第四周：示例任务' })).toBeInTheDocument()
+    expect(screen.getByText('示例实习 · 第 4 周')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '记录示例反馈' })).toBeInTheDocument()
+    expect(screen.getAllByText(/示例反馈/).length).toBeGreaterThan(0)
   })
 
   it('未知课时回课堂', () => {
@@ -96,128 +67,100 @@ describe('课时详情', () => {
     expect(screen.getByText('课时未找到')).toBeInTheDocument()
   })
 
-  it('通识四门加生产实习都进课程主页，按分级展示并标已上线', () => {
+  it('通识四门加职业一门进课程主页，按分级展示并标已上线', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
-    // 分级标题 + 五张卡整体可点进课程主页；课时列表在课程主页，不在卡片上
     expect(screen.getByRole('heading', { level: 2, name: '通识课程 · 大一' })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /课程主页/ })).toHaveLength(5)
     expect(screen.getAllByText('已上线')).toHaveLength(5)
     expect(screen.getByRole('heading', { level: 2, name: '职业课程 · 大四' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '生产实习 课程主页' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '示例实习 课程主页' })).toHaveAttribute(
       'href',
-      '/courses/production-internship',
+      '/courses/demo-intern',
     )
-    // 卡片只留课名、一句简介与一行班级状态：目标用户、模块标签、报名条件都已撤
-    expect(screen.queryByText(/报名条件/)).toBeNull()
+    expect(screen.queryByText('报名条件')).toBeNull()
     expect(document.querySelectorAll('.moduleList').length).toBe(0)
     expect(screen.getByText(/免费 3~5 名/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'AI创意 课程主页' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '示例创意 课程主页' })).toHaveAttribute(
       'href',
-      '/courses/vibe-creating',
+      '/courses/demo-create',
     )
-    expect(screen.getByRole('link', { name: 'AI办公 课程主页' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '示例办公 课程主页' })).toHaveAttribute(
       'href',
-      '/courses/vibe-working',
+      '/courses/demo-office',
     )
-    expect(screen.getByRole('link', { name: 'AI编程 课程主页' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '示例编程 课程主页' })).toHaveAttribute(
       'href',
-      '/courses/vibe-coding',
+      '/courses/demo-code',
     )
-    expect(screen.getByRole('link', { name: 'AI写作 课程主页' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '示例写作 课程主页' })).toHaveAttribute(
       'href',
-      '/courses/vibe-writing',
+      '/courses/demo-write',
     )
   })
 
-  it('AI办公课时渲染页眉与一键复制指令', () => {
-    window.history.pushState({}, '', '/lessons/work-hello-world')
+  it('示例办公课时渲染页眉与一键复制指令', () => {
+    window.history.pushState({}, '', '/lessons/office-01-one')
     render(<App />)
-    expect(screen.getByText('AI办公 · 第 1 课')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 1, name: '总裁查岗：一句话摸清家底' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '打开工具，粘贴下面这句话' })).toBeInTheDocument()
-    expect(
-      screen.getAllByText(/tycoon\.game\.quanttide\.com 能不能打开/).length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByText('示例办公 · 第 1 课')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '示例办公第一课' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '打开示例工具' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例办公指令').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
   })
 
-  it('AI创意课时第 3 步给出可复制的生成指令', () => {
-    window.history.pushState({}, '', '/lessons/creative-hello-world')
-    render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: '关键格 · 用 AI 生成你的第一张图' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '复制这句话，发给元宝' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/用刚才那段提示词，直接生成一张图片/).length).toBeGreaterThan(0)
-  })
-
-  it('AI创意课时1 完整制作漫画，五步可复制', () => {
-    window.history.pushState({}, '', '/lessons/creative-comic')
-    render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: '完整制作你的第一部漫画' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '出漫画分镜脚本：4 页 10 格' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '文字瘦身：图不能靠文字讲故事' })).toBeInTheDocument()
-    expect(screen.getAllByText(/漫画分镜脚本，大概 4 页 10 格/).length).toBeGreaterThan(0)
-  })
-
-  it('领域课程已移到 qtcloud-course 的课程清单，学员端不出现', () => {
+  it('不对外课程不进课堂页', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
-
-    for (const moved of ['知识工作', '大数据导论', '数据工程']) {
-      expect(screen.queryByText(moved)).toBeNull()
-    }
+    expect(screen.queryByText('隐藏示例')).toBeNull()
   })
 
-  it('课堂页上架课程顺序：AI创意 → AI办公 → AI编程 → AI写作', () => {
+  it('课堂页上架课程顺序：创意 → 办公 → 编程 → 写作 → 实习', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
     const cards = screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)
-    expect(cards).toEqual(['AI创意', 'AI办公', 'AI编程', 'AI写作', '生产实习'])
+    expect(cards).toEqual(['示例创意', '示例办公', '示例编程', '示例写作', '示例实习'])
   })
 
   it('首课只有下一课入口，末课只有上一课入口', () => {
-    window.history.pushState({}, '', '/lessons/hello-world')
+    window.history.pushState({}, '', '/lessons/code-01-first')
     render(<App />)
     expect(screen.getByRole('link', { name: /下一课/ })).toHaveAttribute(
       'href',
-      '/lessons/lesson-2-coffee-shop',
+      '/lessons/code-02-second',
     )
     expect(screen.queryByRole('link', { name: /上一课/ })).toBeNull()
     cleanup()
 
-    // 第一章收官接第二章开篇：lesson-4 的下一课是第二章第 1 课
-    window.history.pushState({}, '', '/lessons/lesson-4-publish')
-    render(<App />)
-    expect(screen.getByRole('link', { name: /下一课/ })).toHaveAttribute(
-      'href',
-      '/lessons/lesson-5-store-dashboard',
-    )
-    cleanup()
-
-    window.history.pushState({}, '', '/lessons/lesson-5-store-dashboard')
+    window.history.pushState({}, '', '/lessons/code-03-third')
     render(<App />)
     expect(screen.getByRole('link', { name: /上一课/ })).toHaveAttribute(
       'href',
-      '/lessons/lesson-4-publish',
+      '/lessons/code-02-second',
     )
     expect(screen.queryByRole('link', { name: /下一课/ })).toBeNull()
+    cleanup()
+
+    window.history.pushState({}, '', '/lessons/code-02-second')
+    render(<App />)
+    expect(screen.getByRole('link', { name: /上一课/ })).toHaveAttribute(
+      'href',
+      '/lessons/code-01-first',
+    )
+    expect(screen.getByRole('link', { name: /下一课/ })).toHaveAttribute(
+      'href',
+      '/lessons/code-03-third',
+    )
   })
 
-  it('第二章第 1 课渲染页眉与分步正文', () => {
-    window.history.pushState({}, '', '/lessons/lesson-5-store-dashboard')
+  it('阶段二课时渲染页眉与复制指令', () => {
+    window.history.pushState({}, '', '/lessons/code-03-third')
     render(<App />)
-    expect(screen.getByText('AI编程 · 第二章 · 第 1 课')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 1, name: '从游戏出发，做一个真实的门店经营看板' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '复制这句话，粘贴进去' })).toBeInTheDocument()
-    // 一键复制的指令原样可见，学员不手打
-    expect(
-      screen.getAllByText(/把我做的咖啡店游戏，改成一个真实的门店经营看板/).length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByText('阶段二')).toBeInTheDocument()
+    expect(screen.getByText('示例编程 · 第 3 课')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '示例编程第三课' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '复制示例提示词' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例编程提示词三').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
   })
 })

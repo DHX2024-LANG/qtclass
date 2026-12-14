@@ -202,11 +202,11 @@ describe('我的页（我报的班）', () => {
   it('已登录且报过名：列出班级名与状态', async () => {
     installContent()
     localStorage.setItem('quanttide-auth-jwt', 'jwt-1')
-    stubRoster([{ subject: 'zhangsan', username: 'zhangsan', cohortId: 'ai-programming-1', createdAt: '2026-12-08T00:00:00Z' }])
+    stubRoster([{ subject: 'zhangsan', username: 'zhangsan', cohortId: 'demo-programming-1', createdAt: '2026-12-08T00:00:00Z' }])
     wrapEnrolled(<Mine />)
 
     await waitFor(() => expect(screen.getByText('我报的班')).toBeInTheDocument())
-    expect(screen.getByText('AI编程 · 首期')).toBeInTheDocument()
+    expect(screen.getByText('示例编程 · 首期')).toBeInTheDocument()
     expect(screen.getByText('招生中')).toBeInTheDocument()
   })
 

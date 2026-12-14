@@ -132,7 +132,7 @@ provider_start() {
   QTCLASS_API_BASE_URL="http://127.0.0.1:$E2E_GW_PORT" \
   LISTEN_ADDR="127.0.0.1:$E2E_PROV_PORT" \
   QTCLASS_STORE_PATH="$E2E_WORK/store/enrollments.json" \
-  QTCLASS_CONTENT_DIR="$QTCLASS_ROOT/tests/fixtures/content" \
+  QTCLASS_CONTENT_DIR="$QTCLASS_ROOT/tests/fixtures/sample-content" \
   nohup "$E2E_WORK/bin/qtclass-provider" > "$E2E_WORK/logs/provider.log" 2>&1 &
   echo $! > "$E2E_WORK/pids/provider.pid"
 

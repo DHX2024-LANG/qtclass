@@ -13,13 +13,14 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 | `internal/middleware/` | 跨域等横切处理 |
 | `internal/store/` | 报名存储：`Store` 接口与 `file` / `oss` 两驱动 |
 | `docs/dev-guide/` | 设计取舍留档（存储分组、账号与支付），一次决策一篇，带日期 |
-| `../../tests/fixtures/content/` | 测试快照，与 OSS 同键同分组；不进镜像、不被服务读取 |
+| `../../tests/fixtures/content/` | 内容同步快照，与 OSS 同键同分组；不进镜像、不被服务读取，测试不读它 |
+| `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；单测与 e2e 使用，不含线上内容 |
 
 ## 内容数据
 
 内容不进二进制。事实源在 OSS 桶 `qtclass-provider` 的 `content/` 下，按云分组 `course/ learn/ crowd/`（`auth/` 本仓无对象）；provider 每次请求读、60 秒缓存。
 
-- **改内容**：改 OSS 对象，不发版。仓内快照同步刷新（`ossutil cp` 反向拉一份或从上游拷），保证 e2e 与 lite 单测拿到的是同一份数据。
+- **改内容**：改 OSS 对象，不发版。仓内快照同步刷新（`ossutil cp` 反向拉一份或从上游拷），保证本地快照与线上对齐；测试与 e2e 用合成夹具 `tests/fixtures/sample-content/`，不读内容快照。
 - **不新增内容数据文件**：文件名即键名，新增一类内容要同时改 `internal/content/source.go` 的 `fileKeys`、OSS 对象、仓内快照与 `Assemble` 的载荷字段——这是一次契约变更，不是加一个文件。
 - **不把内容塞回二进制**：没有 `go:embed`，也不再恢复。二进制里带内容等于「改一个字要发一次版」，这是 v0.2.0 明确去掉的。
 
@@ -51,6 +52,8 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 go vet ./...
 go test ./...
 ```
+
+**测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），字段形状照契约，不拿线上内容快照、真实站点或真实链接当夹具。
 
 集成验证在仓根跑 `./tests/provider-lite-e2e.sh`——起 provider、校验 `/content` 与跨域预检、以其为内容源构建 lite、无头浏览器验渲染。改端点、改 lite 取数、改 `version` 必跑。
 

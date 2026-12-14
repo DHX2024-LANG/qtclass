@@ -45,7 +45,7 @@ provider 每次请求读、60 秒缓存，经 `GET /content` 一次下发（带 
 
 ## 快照与线上要对齐
 
-`tests/fixtures/content/` 是**测试快照**（e2e 与 lite 单测用，不进镜像、不被服务读取），不是事实源——改它不等于改了线上，改了线上要回来改它，保证 `./tests/provider-lite-e2e.sh` 和 lite 单测拿到的是同一份数据。
+`tests/fixtures/content/` 是**内容同步快照**（用于 `ossutil` 上传 OSS 与本地目录直读，不进镜像、不被服务读取），不是事实源——改它不等于改了线上，改了线上要回来改它，保证本地快照与线上对齐。测试与 e2e 不读这份快照：一律使用合成夹具 `tests/fixtures/sample-content/`（或测试内联合成数据），不拿真实内容、真实站点或真实链接当测试夹具。
 
 ## 什么时候才需要动代码
 
@@ -67,4 +67,4 @@ provider 每次请求读、60 秒缓存，经 `GET /content` 一次下发（带 
 
 - **本地改内容**：`QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server`，改文件立即生效，不用重启。
 - **改了端点、lite 取数或 `version`**：仓根跑 `./tests/provider-lite-e2e.sh`（起 provider、校验 `/content` 与跨域预检、以其为内容源构建 lite、无头浏览器验渲染），必跑。
-- **lite 单测**：`cd src/lite && npm test`；夹具取 provider 仓内载荷（`src/lite/src/test/content.ts`），别另造假数据。
+- **lite 单测**：`cd src/lite && npm test`；夹具用合成数据（`tests/fixtures/sample-content/`，经 `src/lite/src/test/content.ts` 装载），不要引用 `tests/fixtures/content/` 的内容同步快照。

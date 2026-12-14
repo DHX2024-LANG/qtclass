@@ -5,14 +5,15 @@
 ## 内容归属
 
 - 课程、班级、示例、课时、任务五类内容的事实源在 OSS 桶 `qtclass-provider`，按云分组：`course/`（courses、lite-courses、lessons、examples）、`learn/`（cohorts、enrollments）、`crowd/`（tasks）；`auth/` 组本仓无对象（身份事实源在身份云）。provider 运行时读取（60 秒缓存）并经 `GET /content` 下发（带 `version`）；二进制不带内容数据，`src/lite/` 只留壳，不在 lite 新增课程内容数据文件
-- `tests/fixtures/content/` 是测试快照，同样按 `course/ learn/ crowd/` 分组（e2e 与 lite 单测用，不进镜像、不被服务读取）；改内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（最多 60 秒生效），不改代码不发版；lite 页面文案、路由、样式归 lite
+- `tests/fixtures/content/` 是内容同步快照，同样按 `course/ learn/ crowd/` 分组（用于 `ossutil` 上传 OSS 与本地目录直读，不进镜像、不被服务读取）；改内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（最多 60 秒生效），不改代码不发版；lite 页面文案、路由、样式归 lite
 - 新增 provider 端点后，记得在 `categories/quanttide-platform/scripts/api-gateway/deploy.sh` 补路由（网关手工配并记录）
 
 ## 测试
 
 - 单测：`cd src/lite && npm test`、`cd src/studio && flutter test`、`cd src/provider && go test ./...`
 - 集成：`./tests/provider-lite-e2e.sh`——起 provider、校验 `/content` 与跨域预检、以其为内容源构建 lite、无头浏览器验渲染；改了 provider 端点、lite 取数或 `version` 必跑
-- lite 测试夹具取 provider 仓内载荷（`src/lite/src/test/content.ts`），别另造假数据；断言取 `/content` 实际值，内容变更不用改脚本
+- **测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），字段形状照内容契约，不拿线上内容快照、真实站点或真实链接当夹具；`tests/fixtures/content/` 只作内容同步快照，测试不读它
+- 集成脚本断言取 `/content` 实际返回值，不写死条数；e2e 内容源同样用 `tests/fixtures/sample-content/`
 
 ## 版本发布
 

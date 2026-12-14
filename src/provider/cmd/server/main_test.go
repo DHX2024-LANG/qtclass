@@ -37,8 +37,8 @@ func newTestServer(t *testing.T) *httptest.Server {
 	cfg := &config.Config{
 		Addr:       ":0",
 		APIBaseURL: up.URL,
-		// 内容走测试快照目录（事实源在 OSS，仓里只留快照）
-		ContentDir: filepath.Join("..", "..", "..", "..", "tests", "fixtures", "content"),
+		// 内容走合成夹具目录（不引用线上内容快照）
+		ContentDir: filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content"),
 		// 每个用例一份独立存储，互不影响
 		StorePath: filepath.Join(t.TempDir(), "enrollments.json"),
 	}
@@ -62,7 +62,7 @@ func TestCourses(t *testing.T) {
 		t.Fatalf("status = %d", resp.StatusCode)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	if !strings.Contains(string(body), `"knowledge-work"`) {
+	if !strings.Contains(string(body), `"sample-studio-course"`) {
 		t.Fatalf("courses body missing course id: %.200s", body)
 	}
 	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "application/json") {
@@ -78,7 +78,7 @@ func TestCohorts(t *testing.T) {
 	}
 	defer resp.Body.Close() //nolint:errcheck
 	body, _ := io.ReadAll(resp.Body)
-	for _, id := range []string{"ai-programming-1", "production-internship-1"} {
+	for _, id := range []string{"demo-programming-1", "demo-intern-1"} {
 		if !strings.Contains(string(body), `"`+id+`"`) {
 			t.Fatalf("cohorts body missing %s", id)
 		}
@@ -123,8 +123,8 @@ func TestContent(t *testing.T) {
 			t.Fatalf("content.%s is empty", name)
 		}
 	}
-	if len(payload.Lessons) != 26 {
-		t.Fatalf("lessons = %d, want 26", len(payload.Lessons))
+	if len(payload.Lessons) != 16 {
+		t.Fatalf("lessons = %d, want 16", len(payload.Lessons))
 	}
 }
 
@@ -164,7 +164,7 @@ func TestCORS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Header.Set("Origin", "https://lite.class.quanttide.com")
+	req.Header.Set("Origin", "https://demo.example.com")
 	req.Header.Set("Access-Control-Request-Method", "GET")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -174,7 +174,7 @@ func TestCORS(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("preflight status = %d", resp.StatusCode)
 	}
-	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://lite.class.quanttide.com" {
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://demo.example.com" {
 		t.Fatalf("allow-origin = %q", got)
 	}
 

@@ -15,7 +15,7 @@
 本仓只留壳：页面、路由、样式、文案在这里，课程/班级/示例/课时/任务五类数据由 qtclass-provider 的 `GET /content` 下发，带 `version`。
 
 - [x] provider 内容端点：五类数据一次下发，`version` 闸门
-- [x] 壳化：内容服务 + ContentGate（骨架/失败重试）+ 未知块降级；测试夹具直接取 provider 仓内载荷，验「provider 数据 → lite 渲染」整条链路
+- [x] 壳化：内容服务 + ContentGate（骨架/失败重试）+ 未知块降级；测试夹具用合成数据（`tests/fixtures/sample-content/`），验「provider 数据形状 → lite 渲染」整条链路
 - [ ] 写侧（MCP 改内容的真正前置）：provider 自带存储 + 写端点 + 鉴权与审计 + 缓存失效——排在 provider ROADMAP v0.1 之后，谁有权改内容待定
 - [ ] 内容端点缓存：网关/CDN 长 TTL（内容低频变），手工配置并记录
 

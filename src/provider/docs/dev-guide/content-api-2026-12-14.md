@@ -54,7 +54,7 @@
 
 ## 生效与快照
 
-API 写 OSS 后的生效口径与 ossutil 完全一致：本实例立即、其他实例最多 60 秒、不发版。仓内测试快照 `tests/fixtures/content/` 不被 API 触碰——线上改完仍要回拉快照，否则 e2e 与 Lite 单测和线上分叉，这是既有约束的延续，不是新增负担。
+API 写 OSS 后的生效口径与 ossutil 完全一致：本实例立即、其他实例最多 60 秒、不发版。仓内内容同步快照 `tests/fixtures/content/` 不被 API 触碰——线上改完仍要回拉快照，保证本地快照与线上对齐；测试与 e2e 改用合成夹具 `tests/fixtures/sample-content/`，不再依赖这份快照。
 
 本地以 `QTCLASS_CONTENT_DIR` 起服务时写落本地目录：指快照目录就等于直接改快照，改完再传 OSS，本地开发闭环照旧。
 

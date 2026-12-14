@@ -35,7 +35,7 @@ describe('内容闸门', () => {
 
     expect(await screen.findByText('内容服务正在唤醒，稍后再试')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }))
-    expect(await screen.findByText('AI编程', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText('示例创意')).toBeInTheDocument()
     expect(mock).toHaveBeenCalledTimes(2)
   })
 
@@ -62,12 +62,12 @@ describe('未知块降级', () => {
   })
 
   it('课时里出现本端不认识的块：跳过并明示，其余步骤照常渲染', () => {
-    const lesson = testContent.lessons.find((item) => item.name === 'hello-world')
-    if (!lesson) throw new Error('夹具缺 hello-world 课时')
+    const lesson = testContent.lessons.find((item) => item.name === 'code-01-first')
+    if (!lesson) throw new Error('夹具缺 code-01-first 课时')
     const withUnknown = {
       ...testContent,
       lessons: testContent.lessons.map((item) =>
-        item.name === 'hello-world'
+        item.name === 'code-01-first'
           ? {
               ...item,
               steps: [
@@ -86,7 +86,7 @@ describe('未知块降级', () => {
     }
     setContentForTest(withUnknown)
 
-    window.history.pushState({}, '', '/lessons/hello-world')
+    window.history.pushState({}, '', '/lessons/code-01-first')
     render(<App />)
     expect(screen.getAllByText('这一块内容需要更新版本才能查看').length).toBeGreaterThan(0)
     // 页面其余部分还在：课时标题仍渲染

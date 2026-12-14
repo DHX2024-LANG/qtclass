@@ -11,7 +11,7 @@ func TestEnrollIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	first, created, err := st.Enroll(Enrollment{Subject: "sub-1", Username: "zhangsan", CohortID: "ai-programming-1"})
+	first, created, err := st.Enroll(Enrollment{Subject: "sub-1", Username: "zhangsan", CohortID: "demo-cohort-1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,7 +19,7 @@ func TestEnrollIsIdempotent(t *testing.T) {
 		t.Fatal("首次报名 created = false")
 	}
 
-	second, created, err := st.Enroll(Enrollment{Subject: "sub-1", Username: "zhangsan", CohortID: "ai-programming-1"})
+	second, created, err := st.Enroll(Enrollment{Subject: "sub-1", Username: "zhangsan", CohortID: "demo-cohort-1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestEnrollPersistsAcrossOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := st.Enroll(Enrollment{Subject: "sub-1", CohortID: "ai-programming-1"}); err != nil {
+	if _, _, err := st.Enroll(Enrollment{Subject: "sub-1", CohortID: "demo-cohort-1"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -56,7 +56,7 @@ func TestEnrollPersistsAcrossOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].CohortID != "ai-programming-1" {
+	if len(rows) != 1 || rows[0].CohortID != "demo-cohort-1" {
 		t.Fatalf("重开后记录 = %+v", rows)
 	}
 }
@@ -67,7 +67,7 @@ func TestBySubjectSeparatesLearners(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, subject := range []string{"sub-1", "sub-2"} {
-		if _, _, err := st.Enroll(Enrollment{Subject: subject, CohortID: "ai-programming-1"}); err != nil {
+		if _, _, err := st.Enroll(Enrollment{Subject: subject, CohortID: "demo-cohort-1"}); err != nil {
 			t.Fatal(err)
 		}
 	}

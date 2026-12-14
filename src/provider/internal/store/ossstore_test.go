@@ -9,15 +9,15 @@ import (
 // （单测无凭证、也打不到桶），线上靠 /admin/enrollments 验收。
 
 func TestObjectKeyRoundTrip(t *testing.T) {
-	key, err := objectKey("ai-programming-1", "sub-1")
+	key, err := objectKey("demo-cohort-1", "sub-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if key != "learn/enrollments/ai-programming-1/sub-1" {
+	if key != "learn/enrollments/demo-cohort-1/sub-1" {
 		t.Fatalf("key = %q", key)
 	}
 	cohortID, subject, ok := parseKey(key)
-	if !ok || cohortID != "ai-programming-1" || subject != "sub-1" {
+	if !ok || cohortID != "demo-cohort-1" || subject != "sub-1" {
 		t.Fatalf("parseKey = (%q, %q, %v)", cohortID, subject, ok)
 	}
 }

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "示例创意",
+    "slug": "demo-create",
+    "track": "通识",
+    "level": "入门",
+    "audience": "示例学员",
+    "summary": "示例创意课程摘要",
+    "modules": ["示例模块一", "示例模块二"],
+    "online": true
+  },
+  {
+    "name": "示例办公",
+    "slug": "demo-office",
+    "track": "通识",
+    "level": "入门",
+    "audience": "示例学员",
+    "summary": "示例办公课程摘要",
+    "modules": ["示例模块一"],
+    "online": true
+  },
+  {
+    "name": "示例编程",
+    "slug": "demo-code",
+    "track": "通识",
+    "level": "入门",
+    "audience": "示例学员",
+    "summary": "示例编程课程摘要",
+    "modules": ["示例模块一", "示例模块二"],
+    "online": true
+  },
+  {
+    "name": "示例写作",
+    "slug": "demo-write",
+    "track": "通识",
+    "level": "入门",
+    "audience": "示例学员",
+    "summary": "示例写作课程摘要",
+    "modules": ["示例模块一"],
+    "online": true
+  },
+  {
+    "name": "示例实习",
+    "slug": "demo-intern",
+    "track": "职业",
+    "level": "实训",
+    "audience": "示例学员",
+    "summary": "示例实习课程摘要",
+    "modules": ["示例模块一"],
+    "online": true
+  },
+  {
+    "name": "隐藏示例",
+    "slug": "demo-hidden",
+    "track": "领域",
+    "level": "进阶",
+    "audience": "示例学员",
+    "summary": "隐藏示例课程摘要",
+    "modules": ["示例模块一"],
+    "online": false
+  }
+]

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 测试夹具改为合成数据（`tests/fixtures/sample-content/`），单测与 e2e 不再读取 `tests/fixtures/content/` 内容同步快照
+
 ## [0.2.2] - 2026-12-10
 
 ### Changed

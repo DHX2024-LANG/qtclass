@@ -1,11 +1,10 @@
-// 测试夹具：内容来自仓内测试快照 tests/fixtures/content/（事实源在 OSS，按云分组
-// course/ learn/ crowd/；快照不进镜像、不被服务读取）。测试走真实载荷 → lite 渲染；
-// 内容大改后用 aliyun oss / ossutil 从 OSS 拉一份刷新快照即可。
-import courses from '../../../../tests/fixtures/content/course/lite-courses.json'
-import cohorts from '../../../../tests/fixtures/content/learn/cohorts.json'
-import examples from '../../../../tests/fixtures/content/course/examples.json'
-import lessons from '../../../../tests/fixtures/content/course/lessons.json'
-import tasks from '../../../../tests/fixtures/content/crowd/tasks.json'
+// 测试夹具：合成假数据，字段形状照内容契约；不引用线上内容快照、真实站点或真实链接。
+// 夹具源在 tests/fixtures/sample-content/，与 tests/fixtures/content/（内容同步快照）分开。
+import courses from '../../../../tests/fixtures/sample-content/course/lite-courses.json'
+import cohorts from '../../../../tests/fixtures/sample-content/learn/cohorts.json'
+import examples from '../../../../tests/fixtures/sample-content/course/examples.json'
+import lessons from '../../../../tests/fixtures/sample-content/course/lessons.json'
+import tasks from '../../../../tests/fixtures/sample-content/crowd/tasks.json'
 import { setContentForTest } from '../services/content'
 import type { Content } from '../services/content'
 import type { Course } from '../models/course'

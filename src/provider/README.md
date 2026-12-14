@@ -72,7 +72,7 @@ oss://qtclass-provider/content/
 ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/content/ --force   # 最多 60 秒生效
 ```
 
-`courses.json` 与 `lite-courses.json` 是两套契约，不合并：前者供 Studio 目录，后者供 Lite 页面。仓内 `../../tests/fixtures/content/` 是**测试快照**（同样按 `course/ learn/ crowd/` 分组），不进镜像、不被服务读取，只给 e2e（`QTCLASS_CONTENT_DIR`）与 lite 单测用；内容大改后从 OSS 拉一份刷新。
+`courses.json` 与 `lite-courses.json` 是两套契约，不合并：前者供 Studio 目录，后者供 Lite 页面。仓内 `../../tests/fixtures/content/` 是**内容同步快照**（同样按 `course/ learn/ crowd/` 分组），不进镜像、不被服务读取，供本地 `QTCLASS_CONTENT_DIR` 与上传 OSS 对齐；内容大改后从 OSS 拉一份刷新。测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`，不读内容快照。
 
 ## 报名存储
 

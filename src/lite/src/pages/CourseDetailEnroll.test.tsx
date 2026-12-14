@@ -33,7 +33,7 @@ function login() {
 beforeEach(() => {
   localStorage.clear()
   installContent()
-  window.history.pushState({}, '', '/courses/vibe-coding')
+  window.history.pushState({}, '', '/courses/demo-code')
 })
 
 afterEach(() => {
@@ -56,7 +56,7 @@ describe('课程页报名', () => {
     login()
     const mock = stubApi({
       enrollments: [],
-      enroll: () => ({ status: 201, body: { enrollment: { cohortId: 'ai-programming-1', createdAt: '2026-12-08T00:00:00Z' }, created: true } }),
+      enroll: () => ({ status: 201, body: { enrollment: { cohortId: 'demo-programming-1', createdAt: '2026-12-08T00:00:00Z' }, created: true } }),
     })
     render(<App />)
 
@@ -70,7 +70,7 @@ describe('课程页报名', () => {
 
   it('已报过名的人直接看到「已报名」，不出现报名按钮', async () => {
     login()
-    stubApi({ enrollments: [{ cohortId: 'ai-programming-1', createdAt: '2026-12-01T00:00:00Z' }] })
+    stubApi({ enrollments: [{ cohortId: 'demo-programming-1', createdAt: '2026-12-01T00:00:00Z' }] })
     render(<App />)
 
     await waitFor(() => expect(screen.getByText('已报名')).toBeInTheDocument())

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "demo-programming-1",
+    "course": "示例编程",
+    "name": "首期",
+    "status": "recruiting",
+    "quota": "免费 3~5 名",
+    "window": "每月 1 日起开放",
+    "apply": "按第 1 课交成品：一份示例成品",
+    "signup": {
+      "label": "发邮件报名",
+      "href": "mailto:demo@example.com"
+    }
+  },
+  {
+    "id": "demo-office-1",
+    "course": "示例办公",
+    "name": "首期",
+    "status": "recruiting",
+    "start": "示例开班日",
+    "signup": {
+      "label": "发邮件报名",
+      "href": "mailto:demo@example.com"
+    }
+  },
+  {
+    "id": "demo-intern-1",
+    "course": "示例实习",
+    "name": "首期",
+    "status": "running",
+    "start": "示例开班日",
+    "note": "示例备注，仅用于测试。",
+    "sections": [
+      {
+        "label": "课程安排",
+        "items": ["第 1 周 示例安排", "第 2 周 示例安排"]
+      },
+      {
+        "label": "组织与晋升",
+        "items": ["示例晋升路径"]
+      },
+      {
+        "label": "结课与证明",
+        "items": ["示例证明"]
+      },
+      {
+        "label": "交作业",
+        "items": ["示例作业要求"]
+      }
+    ]
+  }
+]

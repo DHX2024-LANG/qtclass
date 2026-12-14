@@ -1,0 +1,31 @@
+{
+  "courses": [
+    {
+      "id": "sample-studio-course",
+      "name": "示例目录课程",
+      "icon": "📁",
+      "badge": "入门",
+      "badgeClass": "beginner",
+      "desc": "合成测试用课程目录条目。",
+      "meta": {
+        "modules": 1,
+        "duration": "1 周",
+        "students": 1
+      },
+      "stages": [
+        {
+          "id": "s1",
+          "name": "示例阶段",
+          "lessons": [
+            {
+              "id": "demo-1-1",
+              "title": "1.1 示例课时",
+              "duration": "5 min",
+              "type": "阅读"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

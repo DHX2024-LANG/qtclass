@@ -37,11 +37,11 @@ describe('内容服务', () => {
   it('一次拿全五类数据', async () => {
     stubFetch(testContent)
     const content = await loadContent()
-    expect(content.courses.length).toBe(5)
-    expect(content.lessons.length).toBe(26)
-    expect(content.tasks.length).toBe(10)
-    expect(content.cohorts.length).toBe(4)
-    expect(content.examples.length).toBe(2)
+    expect(content.courses.length).toBe(testContent.courses.length)
+    expect(content.lessons.length).toBe(testContent.lessons.length)
+    expect(content.tasks.length).toBe(testContent.tasks.length)
+    expect(content.cohorts.length).toBe(testContent.cohorts.length)
+    expect(content.examples.length).toBe(testContent.examples.length)
   })
 
   it('版本不认识：抛 ContentError，不拿字段硬渲染', async () => {
