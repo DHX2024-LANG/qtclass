@@ -148,6 +148,20 @@ describe('任务详情', () => {
     openDetail()
     expect(screen.getByRole('link', { name: '← 任务' })).toBeInTheDocument()
   })
+
+  it('任务输入里的站点与仓库地址可点开，相对路径保持纯文本', () => {
+    window.history.pushState({}, '', '/tasks/proposal-qtclass-lite')
+    render(<App />)
+    const site = screen.getByRole('link', { name: 'lite.class.quanttide.com' })
+    expect(site).toHaveAttribute('href', 'https://lite.class.quanttide.com')
+    expect(site).toHaveAttribute('target', '_blank')
+    expect(site).toHaveAttribute('rel', 'noreferrer')
+    const repo = screen.getByRole('link', { name: 'github.com/quanttide/qtclass' })
+    expect(repo).toHaveAttribute('href', 'https://github.com/quanttide/qtclass')
+    expect(repo).toHaveAttribute('target', '_blank')
+    expect(screen.getAllByText(/src\/lite\/ROADMAP\.md/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /ROADMAP\.md/ })).toBeNull()
+  })
 })
 
 afterEach(cleanup)
