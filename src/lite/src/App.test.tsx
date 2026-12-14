@@ -3,6 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from './App'
 import { installContent } from './test/content'
+import { setContentForTest } from './services/content'
 
 // 冒烟：三个页签与压入页必须渲染可用。白屏（坏 import、渲染期崩溃、内容定位失败）会在这里失败
 // 两把尺标签体系已转至 qtcloud-crowd lite，本仓不再有筛选器与任务书 Markdown
@@ -150,17 +151,46 @@ describe('任务详情', () => {
   })
 
   it('任务输入里的站点与仓库地址可点开，相对路径保持纯文本', () => {
-    window.history.pushState({}, '', '/tasks/proposal-qtclass-lite')
+    setContentForTest({
+      version: 1,
+      courses: [],
+      cohorts: [],
+      examples: [],
+      lessons: [],
+      tasks: [
+        {
+          slug: 'demo-task',
+          title: '演示任务',
+          description: '演示任务摘要',
+          status: 'todo',
+          detail: {
+            business: '演示业务',
+            status: '待认领',
+            background: '演示背景',
+            content: ['演示内容'],
+            inputs: [
+              '站点：demo.example.com（公开可访问）',
+              '仓库：code.example.com/demo/repo',
+              '对照材料：src/demo/README.md',
+            ],
+            deliverable: '演示交付物',
+            acceptance: ['演示验收'],
+            notes: ['演示备注'],
+          },
+        },
+      ],
+    })
+    window.history.pushState({}, '', '/tasks/demo-task')
     render(<App />)
-    const site = screen.getByRole('link', { name: 'lite.class.quanttide.com' })
-    expect(site).toHaveAttribute('href', 'https://lite.class.quanttide.com')
+    const site = screen.getByRole('link', { name: 'demo.example.com' })
+    expect(site).toHaveAttribute('href', 'https://demo.example.com')
     expect(site).toHaveAttribute('target', '_blank')
     expect(site).toHaveAttribute('rel', 'noreferrer')
-    const repo = screen.getByRole('link', { name: 'github.com/quanttide/qtclass' })
-    expect(repo).toHaveAttribute('href', 'https://github.com/quanttide/qtclass')
+    const repo = screen.getByRole('link', { name: 'code.example.com/demo/repo' })
+    expect(repo).toHaveAttribute('href', 'https://code.example.com/demo/repo')
     expect(repo).toHaveAttribute('target', '_blank')
-    expect(screen.getAllByText(/src\/lite\/ROADMAP\.md/).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('link', { name: /ROADMAP\.md/ })).toBeNull()
+    expect(screen.getAllByText(/src\/demo\/README\.md/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /README\.md/ })).toBeNull()
   })
 })
 
