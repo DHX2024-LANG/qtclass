@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from '../App'
 
@@ -30,6 +30,15 @@ describe('课堂页招生卡片', () => {
       'href',
       '/classroom/vibe-working-free',
     )
+  })
+
+  it('已结束的班级卡片不再显示招生中', () => {
+    window.history.pushState({}, '', '/classroom')
+    render(<App />)
+    const codingCard = screen.getByRole('link', { name: /AI 编程班/ })
+    expect(within(codingCard).getByText('本期已结束')).toBeInTheDocument()
+    expect(within(codingCard).queryByText('招生中')).toBeNull()
+    expect(within(screen.getByRole('link', { name: /AI 创意班/ })).getByText('招生中')).toBeInTheDocument()
   })
 
   it('定制合作走邮件洽谈', () => {

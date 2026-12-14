@@ -23,6 +23,13 @@ describe('班级详情页', () => {
     )
   })
 
+  it('已结束的 AI 编程班页面明确标出本期已结束', () => {
+    window.history.pushState({}, '', '/classroom/vibe-coding')
+    render(<App />)
+    expect(screen.getByText(/本期（12 月第 1 期）报名与课程已结束/)).toBeInTheDocument()
+    expect(screen.getByText(/暂停报名/)).toBeInTheDocument()
+  })
+
   it('AI 办公班申请指向第 1 课广告对照卡', () => {
     window.history.pushState({}, '', '/classroom/vibe-working-free')
     render(<App />)

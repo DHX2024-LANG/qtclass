@@ -12,7 +12,7 @@ function Classroom() {
             <p>Courses</p>
             <h2 id="classroom-title">标准课</h2>
           </div>
-          <p className="sectionDesc">按班开设，当前三个班招生中。</p>
+          <p className="sectionDesc">按班开设，各班状态见卡片。</p>
         </div>
 
         <div className="learnGrid">

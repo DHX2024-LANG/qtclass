@@ -14,7 +14,7 @@ export const CLASSROOM_COURSES: ClassroomCourse[] = [
   {
     slug: 'vibe-coding',
     name: 'AI 编程班',
-    status: '招生中',
+    status: '本期已结束',
     term: '12 月第 1 期',
     price: '99 元起',
     summary: '一周快速入门 AI 编程，把已上线的摆摊游戏改造成属于你自己的版本。',
