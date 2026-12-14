@@ -1,48 +1,27 @@
-# qtclass 调用课程云与学习云的关联信息存储设计
+# qtclass 与课程云、学习云的关联设计
 
-qtcloud-course（课程云）与 qtcloud-learn（学习云）是两个独立领域，各自实体不引用对方字段，应用层不建关联表。
+2026-12-14 重写。原《关联信息存储设计》写于双云聚合时期；provider 自 beta.1（2026-12-08，现行 0.2.2）改为仓内自持内容服务，旧文档描述的调用链已不存在。本篇保留仍然有效的设计目标，现状另立一节。
 
-职责切分一句话：**课程云定义内容与标准，学习云只记账**。
+## 现状：自持内容，上游只有身份云
 
-- 课程云：内容实体 Course / Lesson / Scene 三级树；Criterion 一等实体定义验收规则并挂载到 Lesson / Scene（`criteria []string` 引用列表）。接口见 qtcloud-course `docs/api-references/provider.md`。
-- 学习云：核心模型 **Learner × Criterion → Completion**。不设本地验收标准实体，完成记录的 `criterion_id` 直指课程域 Criterion.id。
-- qtclass provider：组装播放器契约、回写完成记录。
+provider 是数据面与应用侧集成层，当前不调用课程云与学习云。
 
-## 关联机制
+- 内容事实源在 OSS 桶 `qtclass-provider`，按云分组 `course/ learn/ crowd/`（`auth/` 预留、本仓无对象）；provider 运行时读、60 秒缓存，二进制不带内容，经 `GET /content` 一次下发。
+- 身份唯一上游是 qtcloud-auth：`GET /me` 转发 `/userinfo`，写接口以 Bearer 认人。
+- 唯一写入面是报名：`POST /enroll` 落桶内 `learn/enrollments/`，一条一对象。端点全表见 provider README。
 
-唯一的关联是 **ID 同源直连**：
+课程云聚合与播放器端点（`/player-data`、`/courses/{id}/player`）、学习云代理与完成回写（`POST /progress`、`POST /proposals`、`POST /completions` 等）已在 beta.1 下线：学习云上游当时已断，内容随自持一并撤除。Studio 播放器改走本地资产兜底，进度与完成记录暂无服务端落点——用户指南所述“完成记录回写学习云”目前没有端点承接，回归后才成立。
 
-| 关联 | 约定 |
-|------|------|
-| `Completion.criterion_id` ↔ 课程云 `Criterion.id` | 服务端派发后跨域不变 |
-| Lesson / Scene 的 `criteria` 列表 ↔ 本领域 Criterion | 标准的定义面在课程云内部 |
+## 设计目标：云回归后生效
 
-由此不需要任何注册、同步或映射表：学习云面对的是一套已经稳定的课程 id 空间，且 API 字段名与既往契约保持兼容。
+职责切分不变：**课程云定义内容与标准，学习云只记账**。课程云持 Course / Lesson / Scene 三级树，Criterion 一等实体挂载到 Lesson / Scene（`criteria []string` 引用列表）；学习云持 Learner × Criterion → Completion，不设本地验收标准实体，完成记录的 `criterion_id` 直指课程域 Criterion.id。
 
-已知代价：完成历史指向的内容对象可被课程侧编辑——旧记录仍指向同一 id，但当时的判定文案不再归档。若未来需要「通过当时规则」的可追溯性，再引入版本化归档，不预先建设。
+唯一的关联是 ID 同源直连：`Completion.criterion_id` 指向课程云 `Criterion.id`，服务端派发后跨域不变；Lesson / Scene 的 `criteria` 列表指向本领域 Criterion，标准的定义面在课程云内部。
 
-## 播放器数据组装
+由此不需要任何注册、同步或映射表。已知代价：完成历史指向的内容对象可被课程侧编辑，旧记录仍指向同一 id，当时的判定文案不再归档；若未来需要“通过当时规则”的可追溯性，再引入版本化归档，不预先建设。
 
-学员端数据由 qtclass provider 聚合下发：
+## 回归缝
 
-1. 读课程云四资源，按课时顺序展开为 pathSteps 与场景片段映射；
-2. 随路径携带各课时/场景的 `criteria` 引用列表及标准详情；
-3. 过程判定（每步提示、分支选择）由播放器本地消费，不产生持久化记录。
+ROADMAP 的云回归：内容迁回课程云、账本迁回学习云、任务模型对齐新契约。回归缝是客户端契约不变、应用侧零改动；仓内期间的纪律是仓内是缓存不是事实源，带出处、可重建，回灌以云为准。触发条件是云模型稳定且出现第二个消费者。
 
-## 完成记录回写
-
-一条验收标准达成后提交一条完成记录（一组则逐条提交）：
-
-```http
-POST /completions
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-  "learner_id": "learner-001",
-  "criterion_id": "cri-vibe-lesson1-zed",
-  "status": "completed"
-}
-```
-
-`learner_id` 来自认证态；`status` 取值为 `completed` 或 `not_completed`。学习云按 learner × criterion 幂等去重，重复提交只翻状态不堆记录。学习云按 `criterion_id` 关联标准引用、按 `learner_id` 聚合学员记录，不感知课程云内部结构。
+同日的设计记录：`src/provider/docs/dev-guide/content-api-2026-12-14.md`（课程与课时读写 API）、`src/provider/docs/dev-guide/course-model-integration-2026-12-14.md`（课程模型整合）。
