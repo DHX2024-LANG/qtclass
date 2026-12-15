@@ -16,7 +16,7 @@ function tracksOf(list: Course[]): string[] {
 }
 
 function renderCard(course: Course, enrolled: string[]) {
-  const cohort = cohortsOf(course.name)[0]
+  const cohort = cohortsOf(course.slug)[0]
 
   return (
     <>

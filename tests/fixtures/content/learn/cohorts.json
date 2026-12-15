@@ -1,7 +1,7 @@
 [
   {
     "id": "ai-programming-1",
-    "course": "AI编程",
+    "course": "vibe-coding",
     "name": "首期",
     "status": "recruiting",
     "quota": "免费 3~5 名",
@@ -14,7 +14,7 @@
   },
   {
     "id": "ai-creative-1",
-    "course": "AI创意",
+    "course": "vibe-creating",
     "name": "首期",
     "status": "recruiting",
     "start": "11 月 25 日",
@@ -26,7 +26,7 @@
   },
   {
     "id": "ai-office-1",
-    "course": "AI办公",
+    "course": "vibe-working",
     "name": "首期",
     "status": "recruiting",
     "start": "11 月 27 日",
@@ -37,7 +37,7 @@
   },
   {
     "id": "production-internship-1",
-    "course": "生产实习",
+    "course": "production-internship",
     "name": "首期",
     "status": "running",
     "start": "11 月 30 日",

@@ -23,7 +23,7 @@ Studio 课程列表的数据源形态。聚合课程云课程实体，按 `sortO
 {
   "courses": [
     {
-      "id": "prod",
+      "id": "production-internship",
       "name": "生产实习",
       "desc": "走进真实业务",
       "status": "open"

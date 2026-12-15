@@ -18,7 +18,7 @@ void main() {
   testWidgets('CourseService 加载 5 门课', (tester) async {
     expect(CourseService.all, hasLength(5));
     final names = [for (final c in CourseService.all) c.name];
-    expect(names, ['知识工作', '氛围编程', '大数据导论', '数据工程', '生产实习']);
+    expect(names, ['知识工作', 'AI编程', '大数据导论', '数据工程', '生产实习']);
   });
 
   testWidgets('难度标签渲染 4 种变体', (tester) async {

@@ -43,7 +43,7 @@
     },
     {
       "id": "vibe-coding",
-      "name": "氛围编程",
+      "name": "AI编程",
       "icon": "🎧",
       "badge": "入门",
       "badgeClass": "beginner",
@@ -166,7 +166,7 @@
       ]
     },
     {
-      "id": "prod",
+      "id": "production-internship",
       "name": "生产实习",
       "icon": "🏭",
       "badge": "生产实习 · 微型创业",

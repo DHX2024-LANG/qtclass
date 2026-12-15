@@ -39,17 +39,17 @@ describe('课时详情', () => {
 
   it('已发布课时按 name 排序，draft 课时不对外', async () => {
     const { publishedLessonsOf } = await import('../models/lesson')
-    expect(publishedLessonsOf('示例创意').map((item) => item.name)).toEqual([
+    expect(publishedLessonsOf('demo-create').map((item) => item.name)).toEqual([
       'create-01-one',
       'create-02-two',
       'create-03-three',
       'create-04-four',
     ])
-    expect(publishedLessonsOf('示例办公').map((item) => item.name)).toEqual([
+    expect(publishedLessonsOf('demo-office').map((item) => item.name)).toEqual([
       'office-01-one',
       'office-02-two',
     ])
-    expect(publishedLessonsOf('示例办公').some((item) => item.name === 'office-99-draft')).toBe(false)
+    expect(publishedLessonsOf('demo-office').some((item) => item.name === 'office-99-draft')).toBe(false)
   })
 
   it('示例实习课时渲染页眉与正文', () => {

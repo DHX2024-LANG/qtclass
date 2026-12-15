@@ -28,7 +28,7 @@ class HomeContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 课程标签
-              const CourseTag(label: '氛围编程 · Vibe Coding'),
+              const CourseTag(label: 'AI编程 · Vibe Coding'),
               const SizedBox(height: 16),
               // 标题
               CourseTitle(text: CourseData.title),

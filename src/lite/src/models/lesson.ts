@@ -30,7 +30,7 @@ export interface LessonStep {
 export interface Lesson {
   // 课时名，符合 slug 标准，兼可读路径与编排，不另设 slug 字段
   name: string
-  // 所属课程名，与课堂页 courses.name 同源
+  // 所属课程的路由短名，与 courses.slug 同源
   course: string
   title: string
   description: string
@@ -58,6 +58,6 @@ export function getLesson(name: string): Lesson | undefined {
 }
 
 // 某门课程下已发布的课时，课程清单卡用它出入口；draft 不对外
-export function publishedLessonsOf(courseName: string): Lesson[] {
-  return allLessons().filter((item) => item.course === courseName && item.status === 'published')
+export function publishedLessonsOf(courseSlug: string): Lesson[] {
+  return allLessons().filter((item) => item.course === courseSlug && item.status === 'published')
 }

@@ -6,7 +6,7 @@ export type CohortStatus = 'recruiting' | 'running' | 'closed'
 export interface Cohort {
   // 班级唯一标识，如 'ai-programming-1'
   id: string
-  // 关联课程名，与 lesson.course 同款弱关联
+  // 关联课程的路由短名，与 courses.slug 同源
   course: string
   // 期名，如「首期」
   name: string
@@ -38,8 +38,8 @@ export const COHORT_STATUS_LABEL: Record<CohortStatus, string> = {
 }
 
 // 某门课程下的班级，按记录先后
-export function cohortsOf(courseName: string): Cohort[] {
-  return allCohorts().filter((item) => item.course === courseName)
+export function cohortsOf(courseSlug: string): Cohort[] {
+  return allCohorts().filter((item) => item.course === courseSlug)
 }
 
 // 按 id 找班级（「我报的班」把报名记录的 cohortId 映回可读班名）；找不到返回 undefined，由调用方降级

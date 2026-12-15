@@ -140,7 +140,7 @@ class CourseData {
 
   /// 内置默认数据（fallback / 测试默认，与 `assets/course.json` 一致）
   static Map<String, dynamic> get defaultJson => {
-    'title': '氛围编程 — 课时1：开发环境搭建',
+    'title': 'AI编程 — 课时1：开发环境搭建',
     'description':
         '完成 Zed 编辑器的下载安装与基础配置，注册 DeepSeek 账号并获取 API 密钥，最后在 Zed 的 Assistant 面板中填入密钥并验证连接。',
     'objectives': [
@@ -155,7 +155,7 @@ class CourseData {
         'duration': 14,
         'title': '你的学习路径，将由你的选择展开。',
         'caption':
-            '氛围编程（Vibe Coding）课时1：开发环境搭建。不同学习者的设备与卡点各不相同，互动节点将帮助你识别当前状态，提供对应的解决路径。',
+            'AI编程（Vibe Coding）课时1：开发环境搭建。不同学习者的设备与卡点各不相同，互动节点将帮助你识别当前状态，提供对应的解决路径。',
         'chapter': '课时1 · 开发环境搭建',
         'pathStepId': 'pathIntro',
         'next': 'install-zed',

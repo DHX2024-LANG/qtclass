@@ -1,7 +1,7 @@
 [
   {
     "id": "demo-programming-1",
-    "course": "示例编程",
+    "course": "demo-code",
     "name": "首期",
     "status": "recruiting",
     "quota": "免费 3~5 名",
@@ -14,7 +14,7 @@
   },
   {
     "id": "demo-office-1",
-    "course": "示例办公",
+    "course": "demo-office",
     "name": "首期",
     "status": "recruiting",
     "start": "示例开班日",
@@ -25,7 +25,7 @@
   },
   {
     "id": "demo-intern-1",
-    "course": "示例实习",
+    "course": "demo-intern",
     "name": "首期",
     "status": "running",
     "start": "示例开班日",

@@ -30,7 +30,7 @@ void main() {
         wrap(
           Column(
             children: const [
-              CourseTag(label: '氛围编程 · Vibe Coding'),
+              CourseTag(label: 'AI编程 · Vibe Coding'),
               CourseTitle(text: '课程标题'),
               CourseSubtitle(text: '课程简介'),
               MethodLabel(text: '互动节点 · 状态反馈'),
@@ -39,7 +39,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('氛围编程 · Vibe Coding'), findsOneWidget);
+      expect(find.text('AI编程 · Vibe Coding'), findsOneWidget);
       expect(find.text('课程标题'), findsOneWidget);
       expect(find.text('课程简介'), findsOneWidget);
       expect(find.text('互动节点 · 状态反馈'), findsOneWidget);

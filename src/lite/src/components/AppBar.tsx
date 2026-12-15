@@ -21,7 +21,7 @@ function AppBar() {
     const lessonMatch = matchPath(ROUTE_PATHS.lessonItem, pathname)
     const lessonName = lessonMatch?.params.name
     const lesson = lessonName ? getLesson(lessonName) : undefined
-    const course = lesson ? allCourses().find((item) => item.name === lesson.course) : undefined
+    const course = lesson ? allCourses().find((item) => item.slug === lesson.course) : undefined
     if (course) {
       navigate(coursePath(course.slug))
       return

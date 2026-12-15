@@ -53,13 +53,13 @@ function CourseDetail() {
 
   // 课时按阶段分组：连续同一阶段归一组，不分阶段的课时单独成行不带头
   const lessonGroups: { phase?: string; items: Lesson[] }[] = []
-  for (const lesson of publishedLessonsOf(course.name)) {
+  for (const lesson of publishedLessonsOf(course.slug)) {
     const last = lessonGroups[lessonGroups.length - 1]
     if (last && last.phase === lesson.phase) last.items.push(lesson)
     else lessonGroups.push({ phase: lesson.phase, items: [lesson] })
   }
-  const cohorts = cohortsOf(course.name)
-  const examples = examplesOf(course.name)
+  const cohorts = cohortsOf(course.slug)
+  const examples = examplesOf(course.slug)
 
   return (
     <main>

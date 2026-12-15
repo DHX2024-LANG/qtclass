@@ -6,6 +6,7 @@ import { useAuth } from 'react-quanttide-auth'
 import LoginDialog from '../components/LoginDialog'
 import { useEnrollments } from '../components/enrollmentContext'
 import { cohortById, COHORT_STATUS_LABEL } from '../models/cohort'
+import { getCourse } from '../models/course'
 import { ROUTE_PATHS } from '../routes'
 
 function Mine() {
@@ -51,7 +52,7 @@ function Mine() {
               return (
                 <li key={id} className="mineEnrollItem">
                   <span className="mineEnrollName">
-                    {cohort ? `${cohort.course} · ${cohort.name}` : id}
+                    {cohort ? `${getCourse(cohort.course)?.name ?? cohort.course} · ${cohort.name}` : id}
                   </span>
                   {cohort && (
                     <span className={`cohortBadge ${cohort.status}`}>

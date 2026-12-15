@@ -41,7 +41,7 @@ class Course {
   );
 
   /// 是否为生产实习课（专用形态 view-front）
-  bool get isProd => id == 'prod';
+  bool get isProd => id == 'production-internship';
 }
 
 /// 课程元信息 — Hero 区展示的模块数 / 时长 / 人数

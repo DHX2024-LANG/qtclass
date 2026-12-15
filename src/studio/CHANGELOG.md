@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 课程键统一：`prod` 迁为 `production-internship`（`isProd` 判定、资产清单与测试同步）；`vibe-coding` 显示名统一为「AI编程」（资产清单、首页课程标签与测试同步）
+
 ## [0.2.3] - 2026-12-09
 
 ### Removed

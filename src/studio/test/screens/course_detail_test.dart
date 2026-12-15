@@ -54,7 +54,7 @@ void main() {
   });
 
   testWidgets('生产实习显示组队广场按钮', (tester) async {
-    await pumpDetail(tester, 'prod');
+    await pumpDetail(tester, 'production-internship');
     expect(find.byType(CourseHero), findsOneWidget);
     expect(find.text('组队广场'), findsOneWidget);
     expect(find.text('📚 5 个模块 · ⏱ 2 周 · 38 人在学'), findsOneWidget);

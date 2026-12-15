@@ -1,7 +1,7 @@
 [
   {
     "name": "create-01-one",
-    "course": "示例创意",
+    "course": "demo-create",
     "title": "示例创意第一课",
     "description": "示例创意第一课描述",
     "status": "published",
@@ -57,7 +57,7 @@
   },
   {
     "name": "create-02-two",
-    "course": "示例创意",
+    "course": "demo-create",
     "title": "示例创意第二课",
     "description": "示例创意第二课描述",
     "status": "published",
@@ -80,7 +80,7 @@
   },
   {
     "name": "create-03-three",
-    "course": "示例创意",
+    "course": "demo-create",
     "title": "示例创意第三课",
     "description": "示例创意第三课描述",
     "status": "published",
@@ -103,7 +103,7 @@
   },
   {
     "name": "create-04-four",
-    "course": "示例创意",
+    "course": "demo-create",
     "title": "示例创意第四课",
     "description": "示例创意第四课描述",
     "status": "published",
@@ -126,7 +126,7 @@
   },
   {
     "name": "office-01-one",
-    "course": "示例办公",
+    "course": "demo-office",
     "title": "示例办公第一课",
     "description": "示例办公第一课描述",
     "status": "published",
@@ -149,7 +149,7 @@
   },
   {
     "name": "office-02-two",
-    "course": "示例办公",
+    "course": "demo-office",
     "title": "示例办公第二课",
     "description": "示例办公第二课描述",
     "status": "published",
@@ -172,7 +172,7 @@
   },
   {
     "name": "office-99-draft",
-    "course": "示例办公",
+    "course": "demo-office",
     "title": "草稿课时",
     "description": "草稿课时描述",
     "status": "draft",
@@ -195,7 +195,7 @@
   },
   {
     "name": "code-01-first",
-    "course": "示例编程",
+    "course": "demo-code",
     "title": "示例编程第一课",
     "description": "示例编程第一课描述",
     "status": "published",
@@ -235,7 +235,7 @@
   },
   {
     "name": "code-02-second",
-    "course": "示例编程",
+    "course": "demo-code",
     "title": "示例编程第二课",
     "description": "示例编程第二课描述",
     "status": "published",
@@ -258,7 +258,7 @@
   },
   {
     "name": "code-03-third",
-    "course": "示例编程",
+    "course": "demo-code",
     "title": "示例编程第三课",
     "description": "示例编程第三课描述",
     "status": "published",
@@ -281,7 +281,7 @@
   },
   {
     "name": "write-01-one",
-    "course": "示例写作",
+    "course": "demo-write",
     "title": "示例写作第一课",
     "description": "示例写作第一课描述",
     "status": "published",
@@ -304,7 +304,7 @@
   },
   {
     "name": "write-02-two",
-    "course": "示例写作",
+    "course": "demo-write",
     "title": "示例写作第二课",
     "description": "示例写作第二课描述",
     "status": "published",
@@ -327,7 +327,7 @@
   },
   {
     "name": "intern-01-week1",
-    "course": "示例实习",
+    "course": "demo-intern",
     "title": "第一周：示例任务",
     "description": "第一周示例描述",
     "status": "published",
@@ -350,7 +350,7 @@
   },
   {
     "name": "intern-02-week2",
-    "course": "示例实习",
+    "course": "demo-intern",
     "title": "第二周：示例任务",
     "description": "第二周示例描述",
     "status": "published",
@@ -373,7 +373,7 @@
   },
   {
     "name": "intern-03-week3",
-    "course": "示例实习",
+    "course": "demo-intern",
     "title": "第三周：示例任务",
     "description": "第三周示例描述",
     "status": "published",
@@ -396,7 +396,7 @@
   },
   {
     "name": "intern-04-week4",
-    "course": "示例实习",
+    "course": "demo-intern",
     "title": "第四周：示例任务",
     "description": "第四周示例描述",
     "status": "published",

@@ -6,7 +6,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Course.fromJson 解析完整字段', () {
     final course = Course.fromJson({
-      'id': 'prod',
+      'id': 'production-internship',
       'name': '生产实习',
       'icon': '🏭',
       'badge': '生产实习 · 微型创业',
@@ -29,7 +29,7 @@ void main() {
       ],
     });
 
-    expect(course.id, 'prod');
+    expect(course.id, 'production-internship');
     expect(course.isProd, isTrue);
     expect(course.name, '生产实习');
     expect(course.badgeClass, 'capstone');
@@ -60,7 +60,7 @@ void main() {
     await CourseService.load();
     expect(CourseService.loaded, isTrue);
     expect(CourseService.all, hasLength(5));
-    expect(CourseService.byId('prod')?.isProd, isTrue);
-    expect(CourseService.byId('prod')?.stages, hasLength(5));
+    expect(CourseService.byId('production-internship')?.isProd, isTrue);
+    expect(CourseService.byId('production-internship')?.stages, hasLength(5));
   });
 }

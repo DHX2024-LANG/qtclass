@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 内容外键改绑课程键：`lessons` / `cohorts` / `examples` 的 `course` 从中文课名改为 `courses.slug`（`vibe-coding` / `production-internship` 等）；模型与页面（课程主页 / 课堂 / 顶栏返回 / 我的）改按 `slug` 认亲，展示仍取课程名
+- 课程清单口径同步：Studio 目录 `vibe-coding` 显示名统一为「AI编程」、`prod` 迁为 `production-internship`；Lite 课程卡的 `level` 保留为标准字段（语义为难度），段继续用 `track`（映射课程云 `Course.level`）
+
 ### Added
 
 - 任务详情「任务输入」里的站点与仓库地址改为可点击外链，新标签页打开；相对路径保持纯文本

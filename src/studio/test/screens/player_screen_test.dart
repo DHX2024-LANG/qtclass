@@ -117,7 +117,7 @@ void main() {
       final client = MockClient((request) async {
         expect(
           request.url.toString(),
-          'https://course.test/courses/prod/player',
+          'https://course.test/courses/production-internship/player',
         );
         return http.Response(
           '''
@@ -164,7 +164,7 @@ void main() {
       await tester.pumpWidget(
         wrapWithProviders(
           PlayerScreen(
-            courseId: 'prod',
+            courseId: 'production-internship',
             lessonId: 'less-9',
             lessonTitle: '我们从哪里来：量潮的创立故事',
             courseApiUrl: 'https://course.test',

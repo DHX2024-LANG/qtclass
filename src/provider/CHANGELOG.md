@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 合成夹具键一致性测试（`internal/content/consistency_test.go`）：同键必同名、`course` 外键必在册
+- 课程模型统一决策文档 `docs/dev-guide/course-model-unification-2026-12-15.md`（键、显示名、`level` 映射、元数据侧车、课时正文形态、下发路径）
+
 ### Changed
 
 - 测试夹具改为合成数据（`tests/fixtures/sample-content/`），单测与 e2e 不再读取 `tests/fixtures/content/` 内容同步快照
