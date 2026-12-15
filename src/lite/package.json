@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "quanttide-auth": "0.1.2",
-    "quanttide-course": "0.1.0-rc.3",
+    "quanttide-course": "0.1.0-rc.5",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-quanttide-auth": "0.1.2",
