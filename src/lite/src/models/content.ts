@@ -20,7 +20,7 @@ export interface Content {
 }
 
 /** 本端能渲染的内容契约版本；服务端版本不认识时不猜字段，页面给提示 */
-export const SUPPORTED_CONTENT_VERSION = 2
+export const SUPPORTED_CONTENT_VERSION = 3
 
 export type ContentErrorKind = 'http' | 'network' | 'parse'
 

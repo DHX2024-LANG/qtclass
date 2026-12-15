@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,47 +15,79 @@ import (
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
 
-// Cloud 是课程云内容实体（Course / Lesson）的读取面。
+// Cloud 是课程云内容实体（Course / Lesson / Scene / Criterion）的读取面。
 // 内容实体归课程云，qtclass 只做聚合与展示投影。
 type Cloud interface {
 	Load(ctx context.Context) ([]course.Course, []course.Lesson, error)
+	LessonContent(ctx context.Context, lessonID string) ([]course.Scene, []course.Criterion, error)
 }
 
-// ── 本地目录（开发 / e2e）：读 courses.json 与 lessons.json ──
+// ── 本地目录（开发 / e2e）：读 courses.json、lessons.json、scenes.json、criteria.json ──
 
 type dirCloud struct{ dir string }
 
-// NewDirCloud 目录直读课程云导出文件（courses.json / lessons.json），每次读盘。
+// NewDirCloud 目录直读课程云导出文件，每次读盘。
 func NewDirCloud(dir string) Cloud { return &dirCloud{dir: dir} }
 
-func (c *dirCloud) Load(_ context.Context) ([]course.Course, []course.Lesson, error) {
-	read := func(name string, out any) error {
-		raw, err := os.ReadFile(filepath.Join(c.dir, name))
-		if err != nil {
-			return fmt.Errorf("content: 读课程云 %s: %w", name, err)
-		}
-		if len(raw) == 0 {
-			return fmt.Errorf("content: 课程云 %s 是空的", name)
-		}
-		if err := json.Unmarshal(raw, out); err != nil {
-			return fmt.Errorf("content: 解析课程云 %s: %w", name, err)
-		}
-		return nil
+func (c *dirCloud) read(name string, out any) error {
+	raw, err := os.ReadFile(filepath.Join(c.dir, name))
+	if err != nil {
+		return fmt.Errorf("content: 读课程云 %s: %w", name, err)
 	}
+	if len(raw) == 0 {
+		return fmt.Errorf("content: 课程云 %s 是空的", name)
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("content: 解析课程云 %s: %w", name, err)
+	}
+	return nil
+}
+
+func (c *dirCloud) Load(_ context.Context) ([]course.Course, []course.Lesson, error) {
 	var courses []course.Course
-	if err := read("courses.json", &courses); err != nil {
+	if err := c.read("courses.json", &courses); err != nil {
 		return nil, nil, err
 	}
 	var lessons []course.Lesson
-	if err := read("lessons.json", &lessons); err != nil {
+	if err := c.read("lessons.json", &lessons); err != nil {
 		return nil, nil, err
 	}
 	return courses, lessons, nil
 }
 
-// ── HTTP（生产）：课程云 provider 的 /courses 与 /lessons ──
+func (c *dirCloud) LessonContent(_ context.Context, lessonID string) ([]course.Scene, []course.Criterion, error) {
+	var allScenes []course.Scene
+	if err := c.read("scenes.json", &allScenes); err != nil {
+		return nil, nil, err
+	}
+	var allCriteria []course.Criterion
+	if err := c.read("criteria.json", &allCriteria); err != nil {
+		return nil, nil, err
+	}
+	scenes := []course.Scene{}
+	for _, scene := range allScenes {
+		if scene.LessonID == lessonID {
+			scenes = append(scenes, scene)
+		}
+	}
+	criteria := []course.Criterion{}
+	for _, criterion := range allCriteria {
+		if criterion.LessonID == lessonID {
+			criteria = append(criteria, criterion)
+		}
+	}
+	return scenes, criteria, nil
+}
+
+// ── HTTP（生产）：课程云 provider 的 /courses、/lessons、/lessons/{id}/scenes、criteria ──
 
 const cloudCacheTTL = 60 * time.Second
+
+type cachedLessonContent struct {
+	scenes    []course.Scene
+	criteria  []course.Criterion
+	fetchedAt time.Time
+}
 
 type HTTPCloud struct {
 	BaseURL string
@@ -66,6 +99,7 @@ type HTTPCloud struct {
 	fetchedAt time.Time
 	courses   []course.Course
 	lessons   []course.Lesson
+	contents  map[string]cachedLessonContent
 }
 
 // NewHTTPCloud 对接课程云 provider。基址为 <API_BASE>/qtcloud-course。
@@ -73,9 +107,10 @@ type HTTPCloud struct {
 // 从没拉到过才报错（由 handler 回 503），不把上游失联伪装成内容不存在。
 func NewHTTPCloud(baseURL string) *HTTPCloud {
 	return &HTTPCloud{
-		BaseURL: strings.TrimRight(baseURL, "/"),
-		HTTP:    &http.Client{Timeout: 5 * time.Second},
-		ttl:     cloudCacheTTL,
+		BaseURL:  strings.TrimRight(baseURL, "/"),
+		HTTP:     &http.Client{Timeout: 5 * time.Second},
+		ttl:      cloudCacheTTL,
+		contents: map[string]cachedLessonContent{},
 	}
 }
 
@@ -100,6 +135,41 @@ func (c *HTTPCloud) Load(ctx context.Context) ([]course.Course, []course.Lesson,
 func (c *HTTPCloud) staleOr(err error) ([]course.Course, []course.Lesson, error) {
 	if c.cached {
 		return c.courses, c.lessons, nil
+	}
+	return nil, nil, err
+}
+
+// LessonContent 读取课时的场景与验收标准；按课时缓存，失败时用上一份好的。
+func (c *HTTPCloud) LessonContent(ctx context.Context, lessonID string) ([]course.Scene, []course.Criterion, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if entry, ok := c.contents[lessonID]; ok && time.Since(entry.fetchedAt) < c.ttl {
+		return entry.scenes, entry.criteria, nil
+	}
+	var scenes []course.Scene
+	if err := fetchJSON(ctx, c.HTTP, c.BaseURL+course.LessonScenesPath(url.PathEscape(lessonID)), &scenes); err != nil {
+		return c.staleContentOr(lessonID, err)
+	}
+	var criteria []course.Criterion
+	if err := fetchJSON(ctx, c.HTTP, c.BaseURL+course.LessonCriteriaPath(url.PathEscape(lessonID)), &criteria); err != nil {
+		return c.staleContentOr(lessonID, err)
+	}
+	if scenes == nil {
+		scenes = []course.Scene{}
+	}
+	if criteria == nil {
+		criteria = []course.Criterion{}
+	}
+	if c.contents == nil {
+		c.contents = map[string]cachedLessonContent{}
+	}
+	c.contents[lessonID] = cachedLessonContent{scenes: scenes, criteria: criteria, fetchedAt: time.Now()}
+	return scenes, criteria, nil
+}
+
+func (c *HTTPCloud) staleContentOr(lessonID string, err error) ([]course.Scene, []course.Criterion, error) {
+	if entry, ok := c.contents[lessonID]; ok {
+		return entry.scenes, entry.criteria, nil
 	}
 	return nil, nil, err
 }

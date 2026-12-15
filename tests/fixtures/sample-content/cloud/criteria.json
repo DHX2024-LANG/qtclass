@@ -1,0 +1,105 @@
+[
+  {
+    "id": "create-01-one-c1",
+    "lessonId": "create-01-one",
+    "title": "完成：示例创意第一课",
+    "description": "完成课时「示例创意第一课」的全部场景"
+  },
+  {
+    "id": "create-01-one-s1-c1",
+    "lessonId": "create-01-one",
+    "sceneId": "create-01-one-s1",
+    "title": "完成第一步",
+    "description": "完成示例创意第一课第一步"
+  },
+  {
+    "id": "create-02-two-c1",
+    "lessonId": "create-02-two",
+    "title": "完成：示例创意第二课",
+    "description": "完成课时「示例创意第二课」的全部场景"
+  },
+  {
+    "id": "create-03-three-c1",
+    "lessonId": "create-03-three",
+    "title": "完成：示例创意第三课",
+    "description": "完成课时「示例创意第三课」的全部场景"
+  },
+  {
+    "id": "create-04-four-c1",
+    "lessonId": "create-04-four",
+    "title": "完成：示例创意第四课",
+    "description": "完成课时「示例创意第四课」的全部场景"
+  },
+  {
+    "id": "office-01-one-c1",
+    "lessonId": "office-01-one",
+    "title": "完成：示例办公第一课",
+    "description": "完成课时「示例办公第一课」的全部场景"
+  },
+  {
+    "id": "office-02-two-c1",
+    "lessonId": "office-02-two",
+    "title": "完成：示例办公第二课",
+    "description": "完成课时「示例办公第二课」的全部场景"
+  },
+  {
+    "id": "office-99-draft-c1",
+    "lessonId": "office-99-draft",
+    "title": "完成：草稿课时",
+    "description": "完成课时「草稿课时」的全部场景"
+  },
+  {
+    "id": "code-01-first-c1",
+    "lessonId": "code-01-first",
+    "title": "完成：示例编程第一课",
+    "description": "完成课时「示例编程第一课」的全部场景"
+  },
+  {
+    "id": "code-02-second-c1",
+    "lessonId": "code-02-second",
+    "title": "完成：示例编程第二课",
+    "description": "完成课时「示例编程第二课」的全部场景"
+  },
+  {
+    "id": "code-03-third-c1",
+    "lessonId": "code-03-third",
+    "title": "完成：示例编程第三课",
+    "description": "完成课时「示例编程第三课」的全部场景"
+  },
+  {
+    "id": "write-01-one-c1",
+    "lessonId": "write-01-one",
+    "title": "完成：示例写作第一课",
+    "description": "完成课时「示例写作第一课」的全部场景"
+  },
+  {
+    "id": "write-02-two-c1",
+    "lessonId": "write-02-two",
+    "title": "完成：示例写作第二课",
+    "description": "完成课时「示例写作第二课」的全部场景"
+  },
+  {
+    "id": "intern-01-week1-c1",
+    "lessonId": "intern-01-week1",
+    "title": "完成：第一周：示例任务",
+    "description": "完成课时「第一周：示例任务」的全部场景"
+  },
+  {
+    "id": "intern-02-week2-c1",
+    "lessonId": "intern-02-week2",
+    "title": "完成：第二周：示例任务",
+    "description": "完成课时「第二周：示例任务」的全部场景"
+  },
+  {
+    "id": "intern-03-week3-c1",
+    "lessonId": "intern-03-week3",
+    "title": "完成：第三周：示例任务",
+    "description": "完成课时「第三周：示例任务」的全部场景"
+  },
+  {
+    "id": "intern-04-week4-c1",
+    "lessonId": "intern-04-week4",
+    "title": "完成：第四周：示例任务",
+    "description": "完成课时「第四周：示例任务」的全部场景"
+  }
+]

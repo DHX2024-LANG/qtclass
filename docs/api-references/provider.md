@@ -72,7 +72,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "courses": [
     {
       "id": "vibe-coding",
@@ -95,18 +95,36 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
       "sourceLessonId": "<课程云 Lesson.id>",
       "name": "production-internship-first-tasks",
       "course": "production-internship",
-      "title": "第一周：四条业务线各试用一遍",
-      "description": "四份测评是必做任务……",
       "status": "published",
       "kicker": "生产实习 · 第 1 周",
       "phase": "Phase 1 · 四周",
       "lede": "这一周不考技能，只摸底……",
-      "steps": [
+      "content": {
+        "id": "<课程云 Lesson.id>",
+        "courseId": "<课程云 Course.id>",
+        "title": "第一周：四条业务线各试用一遍",
+        "description": "四份测评是必做任务……",
+        "status": "published",
+        "criteria": ["<课时级 Criterion.id>"]
+      },
+      "scenes": [
         {
-          "num": 1,
+          "id": "<Criterion.id>",
+          "lessonId": "<课程云 Lesson.id>",
           "title": "领任务：四个测评是必做，不是四选一",
-          "do": "从实践页领任务。",
-          "blocks": [ { "kind": "note", "label": "四个站与各自的主路径", "lines": ["……"] } ]
+          "slug": "…",
+          "body": "Markdown 正文……",
+          "choices": [],
+          "sortOrder": 1,
+          "criteria": ["<场景级 Criterion.id>"]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "<Criterion.id>",
+          "lessonId": "<课程云 Lesson.id>",
+          "title": "完成课时",
+          "description": "完成本课时全部场景"
         }
       ],
       "tip": "……",
@@ -127,7 +145,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 字段说明：
 
-- `version`：内容载荷契约版本，当前 `2`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
+- `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `cohorts` / `taskProgress`：学习云数据的快照（班级、学员任务进度），事实源在学习云；
 - `examples`：qtclass 侧车数据；`tasks` 是众包（crowd）任务定义，不包含学员进度；
@@ -137,7 +155,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 - 课程：侧车 `course-meta.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项），否则不下发；
 - 课时：云上有、侧车有 `lesson-display` 且 `status=published` 才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
-- `lessons[].steps` 为课时块结构（展示投影），缺省时由课时正文合成单步；
+- `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
 - `lessons[].status` 固定回 `published`（能出现在载荷里的都已过白名单）。
 
 ### 班级

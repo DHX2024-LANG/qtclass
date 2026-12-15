@@ -80,7 +80,7 @@ function CourseDetail() {
                 {group.phase && <p className="lessonPhase">{group.phase}</p>}
                 {group.items.map((lesson) => (
                   <Link key={lesson.name} to={lessonPath(lesson.name)} className="lessonLink">
-                    <span>{lesson.title}</span>
+                    <span>{lesson.content.title}</span>
                     <span aria-hidden="true">›</span>
                   </Link>
                 ))}

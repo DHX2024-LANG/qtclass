@@ -15,7 +15,7 @@ import (
 
 // ContentVersion 内容载荷契约版本。
 // Lite 按它判断自己能否渲染：版本不认识时页面给提示，不猜字段。
-const ContentVersion = 2
+const ContentVersion = 3
 
 // Source 是对外下发的三个契约入口（Studio 目录 / 班级 / Lite 载荷）。
 type Source interface {
@@ -58,18 +58,17 @@ type CourseMeta struct {
 // LessonDisplay 是课时的展示投影（Lite 页面形态）：
 // 课时实体（标题/归属/顺序）来自课程云，这里放块结构等展示字段。
 type LessonDisplay struct {
-	LessonID    string          `json:"lessonId,omitempty"`
-	Course      string          `json:"course,omitempty"`
-	Name        string          `json:"name"`
-	Title       string          `json:"title,omitempty"`
-	Description string          `json:"description,omitempty"`
-	Status      string          `json:"status,omitempty"`
-	Kicker      string          `json:"kicker,omitempty"`
-	Phase       string          `json:"phase,omitempty"`
-	Lede        string          `json:"lede,omitempty"`
-	Steps       json.RawMessage `json:"steps,omitempty"`
-	Tip         string          `json:"tip,omitempty"`
-	Foot        string          `json:"foot,omitempty"`
+	LessonID    string `json:"lessonId,omitempty"`
+	Course      string `json:"course,omitempty"`
+	Name        string `json:"name"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+	Status      string `json:"status,omitempty"`
+	Kicker      string `json:"kicker,omitempty"`
+	Phase       string `json:"phase,omitempty"`
+	Lede        string `json:"lede,omitempty"`
+	Tip         string `json:"tip,omitempty"`
+	Foot        string `json:"foot,omitempty"`
 }
 
 // ── 下发契约模型 ──
@@ -116,19 +115,28 @@ type liteCoursePayload struct {
 }
 
 type liteLessonPayload struct {
-	ID             string          `json:"id"`
-	SourceLessonID string          `json:"sourceLessonId,omitempty"`
-	Name           string          `json:"name"`
-	Course         string          `json:"course"`
-	Title          string          `json:"title"`
-	Description    string          `json:"description"`
-	Status         string          `json:"status"`
-	Kicker         string          `json:"kicker,omitempty"`
-	Phase          string          `json:"phase,omitempty"`
-	Lede           string          `json:"lede,omitempty"`
-	Steps          json.RawMessage `json:"steps"`
-	Tip            string          `json:"tip,omitempty"`
-	Foot           string          `json:"foot,omitempty"`
+	ID             string             `json:"id"`
+	SourceLessonID string             `json:"sourceLessonId,omitempty"`
+	Name           string             `json:"name"`
+	Course         string             `json:"course"`
+	Status         string             `json:"status"`
+	Kicker         string             `json:"kicker,omitempty"`
+	Phase          string             `json:"phase,omitempty"`
+	Lede           string             `json:"lede,omitempty"`
+	Tip            string             `json:"tip,omitempty"`
+	Foot           string             `json:"foot,omitempty"`
+	Content        liteLessonContent  `json:"content"`
+	Scenes         []course.Scene     `json:"scenes"`
+	Criteria       []course.Criterion `json:"criteria"`
+}
+
+type liteLessonContent struct {
+	ID          string   `json:"id"`
+	CourseID    string   `json:"courseId"`
+	Title       string   `json:"title"`
+	Description string   `json:"description,omitempty"`
+	Status      string   `json:"status,omitempty"`
+	Criteria    []string `json:"criteria,omitempty"`
 }
 
 type liteTask struct {
@@ -426,14 +434,25 @@ func (a *aggregate) Content() ([]byte, error) {
 			name = l.ID
 		}
 		status := "published"
-		steps := disp.Steps
-		if len(steps) == 0 {
-			steps = fallbackSteps(l)
+		scenes, criteria, err := a.cloud.LessonContent(context.Background(), l.ID)
+		if err != nil {
+			return nil, err
+		}
+		lessonCriteria := []string{}
+		for _, criterion := range criteria {
+			if criterion.SceneID == "" {
+				lessonCriteria = append(lessonCriteria, criterion.ID)
+			}
 		}
 		liteLessons = append(liteLessons, liteLessonPayload{
-			ID: name, SourceLessonID: l.ID, Name: name, Course: key, Title: title, Description: disp.Description,
+			ID: name, SourceLessonID: l.ID, Name: name, Course: key,
 			Status: status, Kicker: disp.Kicker, Phase: disp.Phase, Lede: disp.Lede,
-			Steps: steps, Tip: disp.Tip, Foot: disp.Foot,
+			Tip: disp.Tip, Foot: disp.Foot,
+			Content: liteLessonContent{
+				ID: l.ID, CourseID: l.CourseID, Title: title, Description: disp.Description,
+				Status: status, Criteria: lessonCriteria,
+			},
+			Scenes: scenes, Criteria: criteria,
 		})
 	}
 
@@ -468,17 +487,4 @@ func splitTasks(raw []byte) ([]liteTask, []liteTaskProgress, error) {
 		progress = append(progress, liteTaskProgress{TaskSlug: row.Slug, Status: status})
 	}
 	return tasks, progress, nil
-}
-
-func fallbackSteps(l course.Lesson) json.RawMessage {
-	line := l.Content
-	if line == "" {
-		line = l.Title
-	}
-	steps := []map[string]any{{
-		"num": 1, "title": l.Title, "do": "",
-		"blocks": []map[string]any{{"kind": "note", "label": "课件", "lines": []string{line}}},
-	}}
-	raw, _ := json.Marshal(steps)
-	return raw
 }

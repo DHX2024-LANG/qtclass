@@ -102,6 +102,33 @@ func TestSampleContent_KeyConsistency(t *testing.T) {
 		}
 	}
 
+	var scenes []struct {
+		ID       string `json:"id"`
+		LessonID string `json:"lessonId"`
+	}
+	read("cloud/scenes.json", &scenes)
+	for i, sc := range scenes {
+		if sc.ID == "" {
+			t.Fatalf("scenes[%d] 缺 id", i)
+		}
+		if _, ok := lessonCourse[sc.LessonID]; !ok {
+			t.Fatalf("scenes[%d] lessonId=%q 不在课程云课时集", i, sc.LessonID)
+		}
+	}
+	var criteria []struct {
+		ID       string `json:"id"`
+		LessonID string `json:"lessonId"`
+	}
+	read("cloud/criteria.json", &criteria)
+	for i, cr := range criteria {
+		if cr.ID == "" {
+			t.Fatalf("criteria[%d] 缺 id", i)
+		}
+		if _, ok := lessonCourse[cr.LessonID]; !ok {
+			t.Fatalf("criteria[%d] lessonId=%q 不在课程云课时集", i, cr.LessonID)
+		}
+	}
+
 	for _, rel := range []string{"course/examples.json", "learn/cohorts.json"} {
 		var list []struct {
 			Course string `json:"course"`

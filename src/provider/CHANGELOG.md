@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed （破坏性：/content version 2 → 3）
+
+- 课堂课时内容收敛到课程云模型：每课时新增 `content`（`LessonContent`）、`scenes`（`Scene[]`）、`criteria`（`Criterion[]`）；旧 `steps[].blocks` 展示投影退出 `/content` 契约，课时页改由课程云模型驱动
+- 课程云读取面扩展 `LessonContent`：HTTP 调 `/lessons/{id}/scenes` 与 `/lessons/{id}/criteria`（60 秒缓存 + 陈旧降级）；目录直读读取 `cloud/scenes.json` 与 `cloud/criteria.json`
+- 合成夹具补 `cloud/scenes.json`、`cloud/criteria.json` 并纳入键一致性守卫
+
 ### Changed （破坏性：/content version 1 → 2）
 
 - `/content` 载荷把任务定义与学员进度拆开：`tasks` 不再带 `status`，进度单独下发为 `taskProgress`（`{taskSlug, status}`）；`version` 升 2

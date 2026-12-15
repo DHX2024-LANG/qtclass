@@ -111,7 +111,7 @@ func TestContent(t *testing.T) {
 	if err := json.Unmarshal(body, &payload); err != nil {
 		t.Fatalf("payload is not valid JSON: %v", err)
 	}
-	if payload.Version != 2 {
+	if payload.Version != 3 {
 		t.Fatalf("version = %d", payload.Version)
 	}
 	// 五类集合一次给全，缺一类页面就少一块
@@ -133,6 +133,11 @@ func TestContent(t *testing.T) {
 	}
 	if strings.Contains(string(body), "demo-hidden") {
 		t.Fatal("online=false 课程不应下发到课堂载荷")
+	}
+	if !strings.Contains(string(body), `"sourceLessonId":"create-01-one"`) ||
+		!strings.Contains(string(body), `"scenes":[`) ||
+		!strings.Contains(string(body), `"criteria":[`) {
+		t.Fatal("课时载荷缺课程云内容（content / scenes / criteria）")
 	}
 }
 

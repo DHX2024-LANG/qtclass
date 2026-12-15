@@ -23,7 +23,7 @@ function toTask(raw: RawTask): Task {
 }
 
 export const testContent: Content = {
-  version: 2,
+  version: 3,
   courses: courses as unknown as Course[],
   cohorts: cohorts as unknown as Cohort[],
   examples: examples as unknown as Example[],

@@ -173,7 +173,7 @@ describe('任务详情', () => {
 
   it('任务输入里的站点与仓库地址可点开，相对路径保持纯文本', () => {
     setContentForTest({
-      version: 2,
+      version: 3,
       courses: [],
       cohorts: [],
       examples: [],

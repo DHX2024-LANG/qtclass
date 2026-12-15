@@ -45,10 +45,12 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 		t.Fatalf("Content: %v", err)
 	}
 	for _, want := range []string{
-		`"version":2`, `"courses":`, `"cohorts":`, `"examples":`, `"lessons":`,
-		`"tasks":`, `"taskProgress":`, `"sourceCourseId":"c1"`, `"sourceLessonId":"l1"`,
-		`"tasks":[{"slug":"t1","title":"任务一","description":"摘要","detail":`,
-		`"taskProgress":[{"taskSlug":"t1","status":"doing"}]`,
+		`"version":3`, `"courses":`, `"cohorts":`, `"examples":`, `"lessons":`,
+		`"tasks":`, `"taskProgress":`, `"sourceCourseId":"demo-create"`, `"sourceLessonId":"create-01-one"`,
+		`"content":{"id":"create-01-one","courseId":"demo-create","title":"示例创意第一课","description":"示例创意第一课描述","status":"published","criteria":["create-01-one-c1"]}`,
+		`"scenes":[{`, `"criteria":[{`,
+		`"tasks":[{"slug":"sample-task-1","title":"示例任务一","description":"示例任务一摘要","detail":`,
+		`"taskProgress":[{"taskSlug":"sample-task-1","status":"todo"}`,
 	} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("content 载荷缺 %s", want)
@@ -61,12 +63,14 @@ func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
 		"course/course-meta.json":    `[{"key":"c1","icon":"📁","track":"通识","level":"入门","online":true}]`,
-		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","status":"published","steps":[]}]`,
+		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","description":"课时描述","status":"published"}]`,
 		"course/examples.json":       `[]`,
 		"learn/cohorts.json":         `[]`,
 		"crowd/tasks.json":           `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
 		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介"}]`,
 		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":""}]`,
+		"cloud/scenes.json":          `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
+		"cloud/criteria.json":        `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
 	}
 	for rel, body := range files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
@@ -93,7 +97,7 @@ func TestDirSourceReadsFresh(t *testing.T) {
 	}
 	// 改展示投影后不重启再读，就是新值
 	path := filepath.Join(dir, "course", "lesson-display.json")
-	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","status":"published","steps":[]}]`
+	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","description":"课时描述","status":"published"}]`
 	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
 		t.Fatal(err)
 	}

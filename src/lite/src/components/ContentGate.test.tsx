@@ -54,42 +54,36 @@ describe('内容闸门', () => {
   })
 })
 
-describe('未知块降级', () => {
+describe('未知字段降级', () => {
   beforeEach(resetContentForTest)
 
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('课时里出现本端不认识的块：跳过并明示，其余步骤照常渲染', () => {
+  it('场景里出现本端不认识的字段：忽略额外字段，其余照常渲染', () => {
     const lesson = testContent.lessons.find((item) => item.name === 'code-01-first')
     if (!lesson) throw new Error('夹具缺 code-01-first 课时')
-    const withUnknown = {
+    const withExtra = {
       ...testContent,
       lessons: testContent.lessons.map((item) =>
         item.name === 'code-01-first'
           ? {
               ...item,
-              steps: [
-                {
-                  ...item.steps[0],
-                  blocks: [
-                    ...item.steps[0].blocks,
-                    { kind: 'future-block', label: '未来块' } as unknown as (typeof item.steps)[0]['blocks'][number],
-                  ],
-                },
-                ...item.steps.slice(1),
-              ],
+              scenes: item.scenes.map((scene, index) =>
+                index === 0
+                  ? { ...scene, futureField: { kind: 'future' } }
+                  : scene,
+              ),
             }
           : item,
       ),
     }
-    setContentForTest(withUnknown)
+    setContentForTest(withExtra)
 
     window.history.pushState({}, '', '/lessons/code-01-first')
     render(<App />)
-    expect(screen.getAllByText('这一块内容需要更新版本才能查看').length).toBeGreaterThan(0)
-    // 页面其余部分还在：课时标题仍渲染
-    expect(screen.getAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0)
+    expect(screen.getByText('示例编程第一课')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /第一步/ })).toBeInTheDocument()
   })
 })

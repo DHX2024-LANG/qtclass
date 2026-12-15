@@ -1,0 +1,172 @@
+[
+  {
+    "id": "create-01-one-s1",
+    "lessonId": "create-01-one",
+    "title": "第一步：准备材料",
+    "slug": "create-01-one-s1",
+    "body": "示例动作一\n\n**复制示例指令**\n\n```\n示例复制文本一\n```\n\n**做完你会看到**\n\n示例结果一",
+    "choices": [],
+    "sortOrder": 1,
+    "verifyTip": "示例验证",
+    "fallback": {
+      "title": "示例卡点",
+      "description": "示例救援"
+    },
+    "criteria": [
+      "create-01-one-s1-c1"
+    ]
+  },
+  {
+    "id": "create-01-one-s2",
+    "lessonId": "create-01-one",
+    "title": "第二步：完成作品",
+    "slug": "create-01-one-s2",
+    "body": "示例动作二\n\n**示例运行**\n\n```\n示例运行行\n示例完成行\n```\n\n**示例链接**：[https://demo.example.com/result](https://demo.example.com/result)\n\n示例提示\n\n**示例对照图**\n\n![示例对照图](/lessons/create-01-one/demo-shot.png)\n\n示例图提示",
+    "choices": [],
+    "sortOrder": 2
+  },
+  {
+    "id": "create-02-two-s1",
+    "lessonId": "create-02-two",
+    "title": "第一步：继续练习",
+    "slug": "create-02-two-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例结果二",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "create-03-three-s1",
+    "lessonId": "create-03-three",
+    "title": "第一步：进入进阶",
+    "slug": "create-03-three-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例结果三",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "create-04-four-s1",
+    "lessonId": "create-04-four",
+    "title": "第一步：收尾",
+    "slug": "create-04-four-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例结果四",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "office-01-one-s1",
+    "lessonId": "office-01-one",
+    "title": "打开示例工具",
+    "slug": "office-01-one-s1",
+    "body": "示例办公动作\n\n**复制示例办公指令**\n\n```\n示例办公指令\n```",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "office-02-two-s1",
+    "lessonId": "office-02-two",
+    "title": "整理示例结果",
+    "slug": "office-02-two-s1",
+    "body": "示例办公动作二\n\n**做完你会看到**\n\n示例办公结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "office-99-draft-s1",
+    "lessonId": "office-99-draft",
+    "title": "草稿步骤",
+    "slug": "office-99-draft-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n草稿结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "code-01-first-s1",
+    "lessonId": "code-01-first",
+    "title": "第一步：打开示例工具",
+    "slug": "code-01-first-s1",
+    "body": "示例动作\n\n**复制示例编程指令**\n\n```\n示例编程指令一\n```\n\n**做完你会看到**\n\n示例编程结果一",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "code-01-first-s2",
+    "lessonId": "code-01-first",
+    "title": "第二步：完成示例",
+    "slug": "code-01-first-s2",
+    "body": "示例动作二\n\n**做完你会看到**\n\n示例编程结果二",
+    "choices": [],
+    "sortOrder": 2
+  },
+  {
+    "id": "code-02-second-s1",
+    "lessonId": "code-02-second",
+    "title": "第一步：继续示例",
+    "slug": "code-02-second-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例编程结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "code-03-third-s1",
+    "lessonId": "code-03-third",
+    "title": "复制示例提示词",
+    "slug": "code-03-third-s1",
+    "body": "示例动作\n\n**复制示例编程提示词**\n\n```\n示例编程提示词三\n```",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "write-01-one-s1",
+    "lessonId": "write-01-one",
+    "title": "第一步：写一段示例",
+    "slug": "write-01-one-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例写作结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "write-02-two-s1",
+    "lessonId": "write-02-two",
+    "title": "第一步：改一版示例",
+    "slug": "write-02-two-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例写作结果二",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "intern-01-week1-s1",
+    "lessonId": "intern-01-week1",
+    "title": "记录示例清单",
+    "slug": "intern-01-week1-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例站点 demo.example.com",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "intern-02-week2-s1",
+    "lessonId": "intern-02-week2",
+    "title": "整理示例材料",
+    "slug": "intern-02-week2-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "intern-03-week3-s1",
+    "lessonId": "intern-03-week3",
+    "title": "提交示例成果",
+    "slug": "intern-03-week3-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例结果",
+    "choices": [],
+    "sortOrder": 1
+  },
+  {
+    "id": "intern-04-week4-s1",
+    "lessonId": "intern-04-week4",
+    "title": "记录示例反馈",
+    "slug": "intern-04-week4-s1",
+    "body": "示例动作\n\n**做完你会看到**\n\n示例反馈",
+    "choices": [],
+    "sortOrder": 1
+  }
+]

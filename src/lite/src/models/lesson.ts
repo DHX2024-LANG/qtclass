@@ -1,23 +1,9 @@
-// 课堂课时展示契约（应用侧模型，不属于课程云事实源）。
-// sourceLessonId / course 复用课程云 SDK 的类型约定；数据由 GET /content 下发。
-import type { CourseKey, LessonId } from 'quanttide-course'
+// 课堂课时：应用侧展示元数据 + 课程云课时内容（LessonContent / Scene / Criterion）。
+// 内容实体归课程云；课堂只保留上架状态、阶段与页眉页脚等展示字段。
+import type { Criterion, CourseKey, LessonContent, LessonId, Scene } from 'quanttide-course'
 import { currentContent } from '../services/content'
 
 export type LessonStatus = 'draft' | 'published'
-
-export type LessonBlock =
-  | { kind: 'note'; label: string; lines: string[] }
-  | { kind: 'copy'; label: string; text: string }
-  | { kind: 'code'; label?: string; lines: { tone?: 'run' | 'ok'; text: string }[] }
-  | { kind: 'link'; label: string; url: string; tip?: string }
-  | { kind: 'image'; label: string; src: string; alt: string; tip?: string }
-
-export interface LessonStep {
-  num: number
-  title: string
-  do: string
-  blocks: LessonBlock[]
-}
 
 export interface Lesson {
   /** 课堂展示课时自身标识 */
@@ -28,15 +14,18 @@ export interface Lesson {
   name: string
   /** 所属课程键（课程云 Course.name） */
   course: CourseKey
-  title: string
-  description: string
   status: LessonStatus
   kicker?: string
   phase?: string
   lede?: string
-  steps: LessonStep[]
   tip?: string
   foot?: string
+  /** 课程云课时内容 */
+  content: LessonContent
+  /** 课程云场景，按 sortOrder 升序 */
+  scenes: Scene[]
+  /** 课程云验收标准：课时级 + 场景级 */
+  criteria: Criterion[]
 }
 
 export function allLessons(): Lesson[] {

@@ -35,7 +35,7 @@ flowchart TD
 
     AUTH["qtcloud-auth · JWT 签发 / role 判定"]
 
-    PC -- "GET /courses · /lessons · 超时 5s · 缓存 60s" --> PQ
+    PC -- "GET /courses · /lessons · /lessons/{id}/scenes · /criteria · 超时 5s · 缓存 60s" --> PQ
     AUTH -- "GET /userinfo" --> PQ
 
     PQ --> STUDIO["Studio · 目录与编排"]
@@ -54,7 +54,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | qtclass 端点 | 课程云来源 | 侧车来源 |
 |---|---|---|
 | `GET /courses` | `/courses` + `/lessons` | `course-meta` |
-| `GET /content` | `/courses` + `/lessons` | `course-meta`、`lesson-display`、`examples`、`cohorts`（学习云快照）、`tasks`（拆出 `taskProgress`） |
+| `GET /content` | `/courses` + `/lessons` + `/lessons/{id}/scenes` + `/lessons/{id}/criteria` | `course-meta`、`lesson-display`、`examples`、`cohorts`（学习云快照）、`tasks`（拆出 `taskProgress`） |
 | `GET /cohorts` | — | `learn/cohorts.json` |
 
 内容读取面二选一：生产走 `<API_BASE>/qtcloud-course` 的 HTTP，本地与 e2e 走 `QTCLASS_COURSE_DIR` 目录直读（缺省 `<ContentDir>/cloud`）。两者都没配则启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
@@ -171,7 +171,7 @@ flowchart TD
 - qtclass 不直读课程云的 OSS 桶，只走 API；
 - qtcloud-course 不知道侧车的存在，也就不会知道「上架」这件事；
 - 展示/编排元数据（`icon` `badge` `meta` `track` `audience` `online` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；
-- 课时正文以课程云 `Scene.body` Markdown 为正本，qtclass 的块结构 `steps[].blocks` 是展示投影，回灌时由应用侧转换。
+- 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；旧课堂侧块结构 `steps[].blocks` 展示投影已退出 `/content` 契约。
 
 ## 八、回归状态
 

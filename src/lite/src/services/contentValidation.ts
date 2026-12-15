@@ -1,13 +1,12 @@
 // 课堂内容载荷的运行时校验（应用侧契约）。
 // 校验深度：顶层对象、版本、六类集合存在性，以及每类元素的必填字段、字段类型、
-// 枚举值、嵌套对象与数组结构；额外未知字段忽略。
+// 枚举值、嵌套对象与数组结构；课时内容按课程云 LessonContent / Scene / Criterion 校验。
 import { LEVELS } from 'quanttide-course'
 import {
   ContentError,
   SUPPORTED_CONTENT_VERSION,
   type Content,
 } from '../models/content'
-
 
 type Obj = Record<string, unknown>
 
@@ -42,6 +41,12 @@ function expectBoolean(obj: Obj, key: string, path: string): void {
 
 function expectNumber(obj: Obj, key: string, path: string): void {
   if (typeof obj[key] !== 'number') fail(`内容载荷字段不合法：${path}.${key} 应为数字`)
+}
+
+function optionalNumber(obj: Obj, key: string, path: string): void {
+  if (obj[key] !== undefined && typeof obj[key] !== 'number') {
+    fail(`内容载荷字段不合法：${path}.${key} 应为数字`)
+  }
 }
 
 function expectArray(value: unknown, path: string): unknown[] {
@@ -122,49 +127,71 @@ function validateExample(raw: unknown, path: string): void {
   }
 }
 
-function validateBlock(raw: unknown, path: string): void {
-  const block = expectObj(raw, path)
-  const kind = expectString(block, 'kind', path)
-  switch (kind) {
-    case 'note': {
-      expectString(block, 'label', path)
-      expectStringArray(block, 'lines', path)
-      return
-    }
-    case 'copy': {
-      expectString(block, 'label', path)
-      expectString(block, 'text', path)
-      return
-    }
-    case 'code': {
-      optionalString(block, 'label', path)
-      const lines = expectArray(block.lines, `${path}.lines`)
-      lines.forEach((rawLine, i) => {
-        const linePath = `${path}.lines[${i}]`
-        const line = expectObj(rawLine, linePath)
-        expectString(line, 'text', linePath)
-        if (line.tone !== undefined && line.tone !== 'run' && line.tone !== 'ok') {
-          fail(`内容载荷字段不合法：${linePath}.tone 取值不支持（${String(line.tone)}）`)
-        }
-      })
-      return
-    }
-    case 'link': {
-      expectString(block, 'label', path)
-      expectString(block, 'url', path)
-      optionalString(block, 'tip', path)
-      return
-    }
-    case 'image': {
-      expectString(block, 'label', path)
-      expectString(block, 'src', path)
-      expectString(block, 'alt', path)
-      optionalString(block, 'tip', path)
-      return
-    }
-    default:
-      fail(`内容载荷字段不合法：${path}.kind 不支持（${kind}）`)
+function validateLessonContent(raw: unknown, path: string): void {
+  const content = expectObj(raw, path)
+  expectString(content, 'id', path)
+  expectString(content, 'courseId', path)
+  expectString(content, 'title', path)
+  for (const key of ['description', 'status', 'method', 'onFail']) {
+    optionalString(content, key, path)
   }
+  optionalNumber(content, 'sortOrder', path)
+  if (content.criteria !== undefined) {
+    expectStringArray(content, 'criteria', path)
+  }
+}
+
+function validateStep(raw: unknown, path: string): void {
+  const step = expectObj(raw, path)
+  expectNumber(step, 'order', path)
+  expectString(step, 'content', path)
+}
+
+function validateFallback(raw: unknown, path: string): void {
+  const fallback = expectObj(raw, path)
+  expectString(fallback, 'title', path)
+  expectString(fallback, 'description', path)
+}
+
+function validateChoice(raw: unknown, path: string): void {
+  const choice = expectObj(raw, path)
+  expectString(choice, 'label', path)
+  expectString(choice, 'targetSceneId', path)
+}
+
+function validateScene(raw: unknown, path: string): void {
+  const scene = expectObj(raw, path)
+  expectString(scene, 'id', path)
+  expectString(scene, 'lessonId', path)
+  optionalString(scene, 'title', path)
+  expectString(scene, 'slug', path)
+  for (const key of ['videoUrl', 'body', 'verifyTip']) {
+    optionalString(scene, key, path)
+  }
+  if (scene.steps !== undefined) {
+    expectArray(scene.steps, `${path}.steps`).forEach((item, i) =>
+      validateStep(item, `${path}.steps[${i}]`),
+    )
+  }
+  if (scene.fallback !== undefined) {
+    validateFallback(scene.fallback, `${path}.fallback`)
+  }
+  expectArray(scene.choices, `${path}.choices`).forEach((item, i) =>
+    validateChoice(item, `${path}.choices[${i}]`),
+  )
+  optionalNumber(scene, 'sortOrder', path)
+  if (scene.criteria !== undefined) {
+    expectStringArray(scene, 'criteria', path)
+  }
+}
+
+function validateCriterion(raw: unknown, path: string): void {
+  const criterion = expectObj(raw, path)
+  expectString(criterion, 'id', path)
+  expectString(criterion, 'lessonId', path)
+  optionalString(criterion, 'sceneId', path)
+  expectString(criterion, 'title', path)
+  expectString(criterion, 'description', path)
 }
 
 function validateLesson(raw: unknown, path: string): void {
@@ -173,22 +200,17 @@ function validateLesson(raw: unknown, path: string): void {
   optionalString(lesson, 'sourceLessonId', path)
   expectString(lesson, 'name', path)
   expectString(lesson, 'course', path)
-  expectString(lesson, 'title', path)
-  expectString(lesson, 'description', path)
   expectEnum(lesson, 'status', LESSON_STATUSES, path)
   for (const key of ['kicker', 'phase', 'lede', 'tip', 'foot']) {
     optionalString(lesson, key, path)
   }
-  const steps = expectArray(lesson.steps, `${path}.steps`)
-  steps.forEach((rawStep, i) => {
-    const stepPath = `${path}.steps[${i}]`
-    const step = expectObj(rawStep, stepPath)
-    expectNumber(step, 'num', stepPath)
-    expectString(step, 'title', stepPath)
-    expectString(step, 'do', stepPath)
-    const blocks = expectArray(step.blocks, `${stepPath}.blocks`)
-    blocks.forEach((block, j) => validateBlock(block, `${stepPath}.blocks[${j}]`))
-  })
+  validateLessonContent(lesson.content, `${path}.content`)
+  expectArray(lesson.scenes, `${path}.scenes`).forEach((item, i) =>
+    validateScene(item, `${path}.scenes[${i}]`),
+  )
+  expectArray(lesson.criteria, `${path}.criteria`).forEach((item, i) =>
+    validateCriterion(item, `${path}.criteria[${i}]`),
+  )
 }
 
 function validateTaskDetail(raw: unknown, path: string): void {
