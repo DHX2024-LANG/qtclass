@@ -38,10 +38,9 @@ enum SkillsAction {
 }
 
 /// 内置 skills 清单：目录名与 SKILL.md frontmatter 的 name 一致，均为 qtclass- 前缀。
-const SKILLS: &[(&str, &str)] = &[(
-    "qtclass-crowd-task-clarify",
-    include_str!("../skills/qtclass-crowd-task-clarify/SKILL.md"),
-)];
+/// 当前为空——首个 skill `qtclass-crowd-task-clarify` 已迁出至 qtcloud-crowd
+/// （`assets/skills/qtcloud-crowd-clarify`），本仓不再内置 skill。
+const SKILLS: &[(&str, &str)] = &[];
 
 /// 命令错误：消息 + 退出码（语义单点定义在 core::exit，命令不自带字面量）。
 struct CmdError {

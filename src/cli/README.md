@@ -11,7 +11,7 @@
 ```bash
 qtclass skills list                                      # 列出内置 skills
 qtclass skills install                                   # 安装全部到当前目录
-qtclass skills install --skill qtclass-crowd-task-clarify    # 只装指定的
+qtclass skills install --skill <名称>                # 只装指定的
 qtclass skills install --dir /path/to/repo               # 装到指定仓
 ```
 
