@@ -1,28 +1,39 @@
-// 班级：模型与纯取法来自 quanttide-course 标准库，本仓只留基于内存内容的取法。
-// 数据由 qtclass-provider 下发（GET /content 的 cohorts）
-import {
-  COHORT_STATUS_LABEL,
-  allCohorts as allCohortsIn,
-  cohortById as cohortByIdIn,
-  cohortsOf as cohortsOfIn,
-  type Cohort,
-  type CohortStatus,
-} from 'quanttide-course'
+// 班级：学习云实体（不属于课程云，也不属于 qtclass 内容事实源）。
+// 当前由 qtclass-provider 随 /content 下发班级快照；course 复用课程云课程键类型。
+import type { CourseKey } from 'quanttide-course'
 import { currentContent } from '../services/content'
 
-export { COHORT_STATUS_LABEL }
-export type { Cohort, CohortStatus }
+export type CohortStatus = 'recruiting' | 'running' | 'closed'
+
+export interface Cohort {
+  id: string
+  /** 关联课程键（课程云 Course.name / 课堂课程 slug） */
+  course: CourseKey
+  name: string
+  status: CohortStatus
+  start?: string
+  quota?: string
+  window?: string
+  apply?: string
+  signup?: { label: string; href: string }
+  note?: string
+  sections?: { label: string; items: string[] }[]
+}
+
+export const COHORT_STATUS_LABEL: Record<CohortStatus, string> = {
+  recruiting: '招生中',
+  running: '进行中',
+  closed: '已结课',
+}
 
 export function allCohorts(): Cohort[] {
-  return allCohortsIn(currentContent())
+  return currentContent().cohorts
 }
 
-// 某门课程下的班级，按记录先后
 export function cohortsOf(courseSlug: string): Cohort[] {
-  return cohortsOfIn(currentContent(), courseSlug)
+  return allCohorts().filter((item) => item.course === courseSlug)
 }
 
-// 按 id 找班级（「我报的班」把报名记录的 cohortId 映回可读班名）；找不到返回 undefined，由调用方降级
 export function cohortById(id: string): Cohort | undefined {
-  return cohortByIdIn(currentContent(), id)
+  return allCohorts().find((item) => item.id === id)
 }

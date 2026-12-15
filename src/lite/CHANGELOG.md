@@ -4,7 +4,8 @@
 
 ### Changed
 
-- 课程、班级、示例、课时、任务模型与内容客户端改用 `quanttide-course@0.1.0-rc.2` 标准库；`ContentGate` 改用 `react-quanttide-course@0.1.0-alpha.2` 的通用闸门
+- 课程、班级、示例、课时、任务模型收归本仓各自业务域；只从 `quanttide-course@0.1.0-rc.3` 复用课程云类型（CourseId / CourseKey / LessonId / Level）；`ContentGate` 改用 `react-quanttide-course@0.1.0-alpha.2` 的通用闸门
+- 课堂内容校验（version 2）由 `services/contentValidation.ts` 负责，区分 http / network / parse 错误
 - 内容契约升 version 2：任务定义与学员进度拆分（`tasks` / `taskProgress`），页面按 `taskStatusOf` 取进度
 - 课堂课程/课时模型补来源标识（`sourceCourseId` / `sourceLessonId`），与课程云实体显式关联
 - 主题色对齐课程云 Lite 蓝色系：主色改为 `#10356b`，背景、边框与文字色同步；课时页的步骤编号、结果块、复制框、kicker、callout、阶段标签去掉橙色 `#ff8b3d` / 琥珀色，统一用蓝系

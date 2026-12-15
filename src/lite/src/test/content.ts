@@ -8,10 +8,10 @@ import lessons from './fixtures/lessons.json'
 import rawTasks from '../../../../tests/fixtures/sample-content/crowd/tasks.json'
 import { setContentForTest } from '../services/content'
 import type { Content } from '../services/content'
-import type { ClassroomCourse as Course } from 'quanttide-course'
+import type { Course } from '../models/course'
 import type { Cohort } from '../models/cohort'
 import type { Example } from '../models/example'
-import type { ClassroomLesson as Lesson } from 'quanttide-course'
+import type { Lesson } from '../models/lesson'
 import type { Task, TaskStatus } from '../models/task'
 
 type RawTask = Task & { status: TaskStatus }

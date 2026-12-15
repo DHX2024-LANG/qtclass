@@ -1,9 +1,16 @@
-// 示例：模型与纯取法来自 quanttide-course 标准库，本仓只留基于内存内容的取法。
-import { examplesOf as examplesOfIn, type Example } from 'quanttide-course'
+// 示例：qtclass 课堂侧数据（不属于课程云内容实体）。
+// course 复用课程云课程键类型。
+import type { CourseKey } from 'quanttide-course'
 import { currentContent } from '../services/content'
 
-export type { Example }
+export interface Example {
+  course: CourseKey
+  title: string
+  action: string
+  url: string
+  note: string
+}
 
 export function examplesOf(course: string): Example[] {
-  return examplesOfIn(currentContent(), course)
+  return currentContent().examples.filter((example) => example.course === course)
 }

@@ -1,28 +1,52 @@
-// 课时契约：模型来自 quanttide-course 标准库，本仓只留基于内存内容的取法。
-// 数据由 qtclass-provider 下发（GET /content 的 lessons）
-import {
-  allClassroomLessons,
-  classroomLessonByName,
-  publishedClassroomLessonsOf,
-  type ClassroomLesson as Lesson,
-  type LessonBlock,
-  type LessonStatus,
-  type LessonStep,
-} from 'quanttide-course'
+// 课堂课时展示契约（应用侧模型，不属于课程云事实源）。
+// sourceLessonId / course 复用课程云 SDK 的类型约定；数据由 GET /content 下发。
+import type { CourseKey, LessonId } from 'quanttide-course'
 import { currentContent } from '../services/content'
 
-export type { Lesson, LessonBlock, LessonStatus, LessonStep }
+export type LessonStatus = 'draft' | 'published'
 
-// 课时内容库：provider 一次下发全量，按 name 排序（顺序靠课时名前缀）
+export type LessonBlock =
+  | { kind: 'note'; label: string; lines: string[] }
+  | { kind: 'copy'; label: string; text: string }
+  | { kind: 'code'; label?: string; lines: { tone?: 'run' | 'ok'; text: string }[] }
+  | { kind: 'link'; label: string; url: string; tip?: string }
+  | { kind: 'image'; label: string; src: string; alt: string; tip?: string }
+
+export interface LessonStep {
+  num: number
+  title: string
+  do: string
+  blocks: LessonBlock[]
+}
+
+export interface Lesson {
+  /** 课堂展示课时自身标识 */
+  id: string
+  /** 课程云 Lesson.id；课堂自主编排的课时可省略 */
+  sourceLessonId?: LessonId
+  /** 课时展示路由短名 */
+  name: string
+  /** 所属课程键（课程云 Course.name） */
+  course: CourseKey
+  title: string
+  description: string
+  status: LessonStatus
+  kicker?: string
+  phase?: string
+  lede?: string
+  steps: LessonStep[]
+  tip?: string
+  foot?: string
+}
+
 export function allLessons(): Lesson[] {
-  return allClassroomLessons(currentContent())
+  return currentContent().lessons.slice().sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function getLesson(name: string): Lesson | undefined {
-  return classroomLessonByName(currentContent(), name)
+  return allLessons().find((item) => item.name === name)
 }
 
-// 某门课程下已发布的课时，课程清单卡用它出入口；draft 不对外
 export function publishedLessonsOf(courseSlug: string): Lesson[] {
-  return publishedClassroomLessonsOf(currentContent(), courseSlug)
+  return allLessons().filter((item) => item.course === courseSlug && item.status === 'published')
 }

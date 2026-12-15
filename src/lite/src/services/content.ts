@@ -1,19 +1,18 @@
-// 内容服务：课堂 Lite 只留壳，课程、班级、示例、课时、任务全部由 qtclass-provider 下发。
-// 内容契约与客户端在 quanttide-course 标准库，本仓只保留内存缓存与装载入口。
+// 内容服务：课堂 Lite 只留壳，课程、班级、示例、课时、任务由 qtclass-provider 下发。
+// 本仓保留内存缓存、装载与载荷校验；字段归属见 models/content.ts。
 import {
-  ClassroomClient,
   ContentError,
   SUPPORTED_CONTENT_VERSION,
   type Content,
-} from 'quanttide-course'
+  type ContentErrorKind,
+} from '../models/content'
+import { parseContent } from './contentValidation'
 
 export const API_BASE_URL: string =
   import.meta.env.VITE_QTCLASS_API_BASE_URL ?? 'http://localhost:8080'
 
 export { ContentError, SUPPORTED_CONTENT_VERSION }
-export type { Content }
-
-const client = new ClassroomClient({ baseUrl: API_BASE_URL })
+export type { Content, ContentErrorKind }
 
 let loaded: Content | null = null
 let inflight: Promise<Content> | null = null
@@ -43,14 +42,35 @@ export function setContentForTest(content: Content): void {
   inflight = null
 }
 
+async function fetchContent(): Promise<Content> {
+  let resp: Response
+  try {
+    resp = await fetch(`${API_BASE_URL}/content`, {
+      headers: { Accept: 'application/json' },
+    })
+  } catch (error) {
+    const message = error instanceof Error && error.message ? error.message : '内容服务不可用'
+    throw new ContentError(message, undefined, 'network')
+  }
+  if (!resp.ok) {
+    throw new ContentError('内容加载失败', resp.status, 'http')
+  }
+  let body: unknown
+  try {
+    body = await resp.json()
+  } catch {
+    throw new ContentError('内容载荷不是合法 JSON', undefined, 'parse')
+  }
+  return parseContent(body)
+}
+
 /** 装载内容：并发调用合并成一次请求，装好后复用 */
 export function loadContent(): Promise<Content> {
   if (loaded) {
     return Promise.resolve(loaded)
   }
   if (!inflight) {
-    inflight = client
-      .fetchContent()
+    inflight = fetchContent()
       .then((content) => {
         loaded = content
         return content
