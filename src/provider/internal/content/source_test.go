@@ -186,6 +186,24 @@ func TestHTTPCloud_StaleFallback(t *testing.T) {
 	}
 }
 
+// 课堂上架白名单：云上有课时但侧车无展示投影 → 不下发。
+func TestAggregate_UnlistedLessonHidden(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	// 再加一条云课时，但不给它写 lesson-display
+	cloud := filepath.Join(dir, "cloud", "lessons.json")
+	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":""},{"title":"未上架课时","id":"l2","courseId":"c1","content":""}]`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	body, err := NewDirSource(dir).Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), `"l2"`) {
+		t.Fatalf("无展示投影的课时不应下发: %.200s", body)
+	}
+}
+
 // 解析校验：侧车不是合法 JSON 时不静默吞掉。
 func TestAggregate_InvalidSidecar(t *testing.T) {
 	dir := t.TempDir()

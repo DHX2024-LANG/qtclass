@@ -68,6 +68,11 @@ oss://qtclass-provider/content/
 
 `course-meta.json` 存课程展示/编排元数据（图标/徽标/课程卡文案/难度/阶段编排），`lesson-display.json` 存课时展示投影（Lite 块结构）；课程与课时实体（标题/归属/顺序）一律来自课程云。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 退出事实源。
 
+**课堂上架由侧车白名单控制**（课程云是内容库，不等于课堂货架）：
+- 课程级：`course-meta.online` 为 `true` 才进课堂；
+- 课时级：必须在 `lesson-display` 里有投影且 `status=published`；云上有但无投影、或 `draft` 的课时不会下发到 `/content`（深链也取不到）；
+- 上架/下架只改侧车：改 `online` 或 `status` 后最多 60 秒生效；Studio `/courses` 仍看课程云全量。
+
 侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。改侧车：
 
 ```bash

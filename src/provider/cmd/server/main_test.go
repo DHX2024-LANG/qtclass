@@ -123,8 +123,15 @@ func TestContent(t *testing.T) {
 			t.Fatalf("content.%s is empty", name)
 		}
 	}
-	if len(payload.Lessons) != 16 {
-		t.Fatalf("lessons = %d, want 16", len(payload.Lessons))
+	// 课堂货架：只有 online 课程 + lesson-display 存在且 published 的课时下发（draft 不出现）
+	if len(payload.Lessons) != 15 {
+		t.Fatalf("lessons = %d, want 15", len(payload.Lessons))
+	}
+	if strings.Contains(string(body), "office-99-draft") {
+		t.Fatal("draft 课时不应下发到课堂载荷")
+	}
+	if strings.Contains(string(body), "demo-hidden") {
+		t.Fatal("online=false 课程不应下发到课堂载荷")
 	}
 }
 

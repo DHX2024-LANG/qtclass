@@ -339,8 +339,8 @@ func (a *aggregate) Content() ([]byte, error) {
 	for _, c := range courses {
 		key := courseKey(c)
 		meta, ok := metas[key]
-		if !ok || (meta.Track == "" && meta.Audience == "" && meta.Summary == "" && !meta.Online && len(meta.Modules) == 0) {
-			continue // 没有 Lite 展示元数据的课程不进 Lite（课程卡需要 track/audience/summary）
+		if !ok || !meta.Online || (meta.Track == "" && meta.Audience == "" && meta.Summary == "" && len(meta.Modules) == 0) {
+			continue // 课堂侧车未上架（online=false）或缺 Lite 展示元数据的课程不进课堂
 		}
 		keyOfCourseID[c.ID] = key
 		name := c.Title
@@ -379,8 +379,10 @@ func (a *aggregate) Content() ([]byte, error) {
 			disp, found = byCourseTitle[key+"\x00"+l.Title]
 		}
 		if !found {
-			liteLessons = append(liteLessons, fallbackLesson(l, key))
-			continue
+			continue // 云上有但侧车无展示投影：未上架课堂，不下发
+		}
+		if disp.Status != "" && disp.Status != "published" {
+			continue // draft 等未上架状态不下发（不仅是列表隐藏，深链也取不到）
 		}
 		title := l.Title
 		if title == "" {
@@ -390,10 +392,7 @@ func (a *aggregate) Content() ([]byte, error) {
 		if name == "" {
 			name = l.ID
 		}
-		status := disp.Status
-		if status == "" {
-			status = "published"
-		}
+		status := "published"
 		steps := disp.Steps
 		if len(steps) == 0 {
 			steps = fallbackSteps(l)
@@ -426,10 +425,4 @@ func fallbackSteps(l course.Lesson) json.RawMessage {
 	}}
 	raw, _ := json.Marshal(steps)
 	return raw
-}
-
-func fallbackLesson(l course.Lesson, key string) liteLessonPayload {
-	return liteLessonPayload{
-		Name: l.ID, Course: key, Title: l.Title, Status: "published", Steps: fallbackSteps(l),
-	}
 }

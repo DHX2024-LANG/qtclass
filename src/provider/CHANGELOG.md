@@ -4,6 +4,9 @@
 
 ### Changed
 
+- **课堂上架白名单由侧车控制**：`/content` 只下发 `course-meta.online=true` 的课程与 `lesson-display` 存在且 `status=published` 的课时；云上有但无投影或 `draft` 的课时不下发（不再自动兜底生成，深链也取不到）；Studio `/courses` 仍看云全量
+- 真实数据迁移后：课堂 5 课 24 条已上架课时（`vibe-coding` 12 条新增档案课时默认 `draft` 不上架）
+
 - **回灌：内容实体改从课程云聚合**——`/courses`、`/content` 的课程/课时实体来自课程云（`<API_BASE>/qtcloud-course` 的 `/courses`、`/lessons`，toolkit `go/v0.1.0`），qtclass 侧只留展示侧车：`course/course-meta.json`（展示/编排元数据）与 `course/lesson-display.json`（课时展示投影）；旧 `course/courses.json` / `lite-courses.json` / `lessons.json` 退出事实源
 - 上游与缓存口径：课程云请求 5 秒超时、60 秒缓存，失败时陈旧降级；侧车保持 60 秒缓存 + 陈旧降级；无缓存才 503（不把上游失联伪装成内容不存在）；本地/e2e 新增 `QTCLASS_COURSE_DIR`（缺省 `ContentDir/cloud`）
 
