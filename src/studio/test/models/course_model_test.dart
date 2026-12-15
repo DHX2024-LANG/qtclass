@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qtclass_studio/models/course.dart';
 import 'package:qtclass_studio/services/course_service.dart';
+import '../course_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,8 +57,8 @@ void main() {
     expect(course.stages, isEmpty);
   });
 
-  test('CourseService 加载 assets 课程列表', () async {
-    await CourseService.load();
+  test('CourseService 加载课程列表', () async {
+    await loadCourseFixture();
     expect(CourseService.loaded, isTrue);
     expect(CourseService.all, hasLength(5));
     expect(CourseService.byId('production-internship')?.isProd, isTrue);

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qtclass_studio/screens/course_list_screen.dart';
 import 'package:qtclass_studio/services/course_service.dart';
+import '../course_fixture.dart';
 import 'package:qtclass_studio/widgets/course/course_card.dart';
 import 'package:qtclass_studio/widgets/course/course_hero.dart';
 import 'package:qtclass_studio/widgets/course/difficulty_badge.dart';
@@ -12,7 +13,7 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
-    await CourseService.load();
+    await loadCourseFixture();
   });
 
   testWidgets('CourseService 加载 5 门课', (tester) async {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qtclass_studio/screens/course_detail_screen.dart';
-import 'package:qtclass_studio/services/course_service.dart';
+import '../course_fixture.dart';
 import 'package:qtclass_studio/widgets/course/course_hero.dart';
 import 'package:qtclass_studio/widgets/course/module_panel.dart';
 import 'package:qtclass_studio/widgets/course/step_bar.dart';
@@ -11,7 +11,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await CourseService.load();
+    await loadCourseFixture();
   });
 
   setUp(() {
