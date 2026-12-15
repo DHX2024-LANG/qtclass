@@ -148,12 +148,12 @@
 .taskStatus.todo,
 .taskStatus.doing {
   color: var(--amber);
-  border-color: #d4a72c66;
+  border-color: #8a5a1266;
 }
 
 .taskStatus.submitted {
   color: var(--accent);
-  border-color: #0969da55;
+  border-color: var(--accent-line);
 }
 
 .taskStatus.returned {
@@ -163,7 +163,7 @@
 
 .taskStatus.passed {
   color: var(--green);
-  border-color: #1a7f3755;
+  border-color: #1c6b3f55;
 }
 
 .taskDesc {
@@ -590,8 +590,9 @@
   display: inline-block;
   font-size: 0.76rem;
   letter-spacing: 0.1em;
-  color: var(--amber);
-  border: 1px solid var(--line);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
   border-radius: 999px;
   padding: 0.16rem 0.6rem;
 }
@@ -628,7 +629,7 @@
   flex: 0 0 30px;
   height: 30px;
   border-radius: 50%;
-  background: #ff8b3d;
+  background: var(--accent);
   color: #fff;
   font-weight: 700;
   display: flex;
@@ -650,9 +651,9 @@
 
 .lessonResult {
   margin: 0.75rem 0 0 2.4rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--amber);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-left: 3px solid var(--accent);
   border-radius: 8px;
   padding: 0.7rem 0.8rem;
 }
@@ -662,7 +663,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .mockInput {
@@ -718,7 +719,7 @@
 .copyBox {
   margin: 0.75rem 0 0 2.4rem;
   background: var(--card);
-  border: 2px dashed #ff8b3d;
+  border: 2px dashed var(--accent-line);
   border-radius: 10px;
   padding: 0.8rem;
 }
@@ -727,7 +728,7 @@
   margin: 0 0 0.45rem;
   font-size: 0.76rem;
   font-weight: 700;
-  color: #ff8b3d;
+  color: var(--accent);
 }
 
 .copyText {
@@ -748,11 +749,15 @@
   padding: 0.6rem;
   border: none;
   border-radius: 8px;
-  background: #ff8b3d;
+  background: var(--accent);
   color: #fff;
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.copyBtn:hover {
+  background: #1a4a92;
 }
 
 .copyBtn.done {
@@ -762,7 +767,8 @@
 .lessonCallout {
   margin: 1.1rem 0 0;
   padding: 0.8rem 0.9rem;
-  background: var(--bg);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
   border-radius: 8px;
   font-size: 0.9rem;
   line-height: 1.7;
@@ -834,7 +840,7 @@
   margin: 0 0 0.3rem;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .lessonLink {

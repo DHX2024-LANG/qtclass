@@ -1,13 +1,15 @@
 :root {
-  --ink: #1f2328;
-  --ink-soft: #59636e;
-  --line: #d8dee4;
-  --bg: #f6f8fa;
+  --ink: #1f2430;
+  --ink-soft: #5b6472;
+  --line: #e4e7ee;
+  --bg: #f6f7fb;
   --card: #ffffff;
-  --accent: #0969da;
-  --green: #1a7f37;
+  --accent: #10356b;
+  --accent-soft: #eef3fb;
+  --accent-line: #c9d8f0;
+  --green: #1c6b3f;
   --red: #cf222e;
-  --amber: #9a6700;
+  --amber: #8a5a12;
   font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: var(--ink);
   background: var(--bg);
