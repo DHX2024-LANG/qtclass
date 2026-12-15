@@ -1,8 +1,8 @@
-// 内容闸门适配：闸门组件在 react-quanttide-course 标准库，本仓只注入课堂内容服务与错误文案。
+// 内容闸门适配：闸门组件在 react-quanttide-course 标准库（SWR 实现），本仓只注入课堂内容服务与错误文案。
 // 只挡内容，不挡登录态：匿名照常浏览，认证仍在 AuthProvider。
 import type { ReactNode } from 'react'
 import { ContentGate as Gate } from 'react-quanttide-course'
-import { ContentError, hasContent, loadContent, reloadContent } from '../services/content'
+import { ContentError, currentContent, hasContent, loadContent } from '../services/content'
 
 function messageOf(err: unknown): string {
   if (err instanceof ContentError) {
@@ -16,7 +16,12 @@ function messageOf(err: unknown): string {
 
 function ContentGate({ children }: { children: ReactNode }) {
   return (
-    <Gate hasContent={hasContent} load={loadContent} reload={reloadContent} errorMessage={messageOf}>
+    <Gate
+      queryKey="qtclass:content"
+      fetcher={loadContent}
+      fallbackData={hasContent() ? currentContent() : undefined}
+      errorMessage={messageOf}
+    >
       {children}
     </Gate>
   )
