@@ -323,10 +323,10 @@ packages:
     dependency: "direct main"
     description:
       name: quanttide_course
-      sha256: "6323aa4987715be443150bd1c3b7de984e8bf33895338a8ea20ecf97cf88d096"
+      sha256: "15a6a8584dbafc7f8e923fe93d8ddb676132695bb4fcd9ac7a2b5fd99545cd12"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0-alpha.2"
+    version: "0.2.0-beta.1"
   shared_preferences:
     dependency: "direct main"
     description:
