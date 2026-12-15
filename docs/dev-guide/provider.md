@@ -13,18 +13,59 @@
 | 办公云 | Artifact | 管理文档、项目、代码等办公产物 |
 | qtclass | 应用侧数据与聚合 | 组织招生、报名、课程展示及多云集成 |
 
+qtclass 与课程云是**聚合方与事实源**的关系，不是对等的上下游：qtclass provider 不自持内容、不直读课程云的桶，只经 API 取回后与自己桶里的应用侧侧车装配下发。**内容归课程云，货架归 qtclass。**
+
+### 总体关系图
+
+```mermaid
+flowchart TD
+    subgraph COURSE["课程云 qtcloud-course · 内容唯一事实源"]
+        OSS1[("OSS 桶 qtcloud-course-provider")]
+        ENT["Course · Lesson · Scene · Criterion"]
+        PC["qtcloud-course provider · 读公开 / 写 RequireAdmin"]
+        OSS1 --> ENT --> PC
+    end
+
+    subgraph QTCLASS["qtclass · 应用集成层，不自持内容"]
+        OSS2[("OSS 桶 qtclass-provider")]
+        SIDE["侧车 course-meta · lesson-display · examples · cohorts · enrollments · tasks"]
+        PQ["qtclass provider · 聚合 + 门槛过滤"]
+        OSS2 --> SIDE --> PQ
+    end
+
+    AUTH["qtcloud-auth · JWT 签发 / role 判定"]
+
+    PC -- "GET /courses · /lessons · 超时 5s · 缓存 60s" --> PQ
+    AUTH -- "GET /userinfo" --> PQ
+
+    PQ --> STUDIO["Studio · 目录与编排"]
+    PQ --> LITE["Lite · 学员面"]
+    PQ --> SITE["Site · 展示"]
+```
+
 ## 二、课程云：内容唯一事实源
 
 课程内容实体（Course / Lesson / Scene / Criterion）唯一存储于课程云 OSS 桶 `qtcloud-course-provider`，由 qtcloud-course provider 经 API 提供。
 
-qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课程云 OSS。采用 5 秒上游超时、60 秒缓存及失败陈旧降级；从未成功读取时返回 503。
+qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课程云 OSS。
 
-课程内容不等于课堂货架。qtclass 通过应用侧投影控制发布：
+### 读链路
 
-- 课程：`course-meta.online=true`。
-- 课时：存在 `lesson-display` 且 `status=published`。
+| qtclass 端点 | 课程云来源 | 侧车来源 |
+|---|---|---|
+| `GET /courses` | `/courses` + `/lessons` | `course-meta` |
+| `GET /content` | `/courses` + `/lessons` | `course-meta`、`lesson-display`、`examples`、`cohorts`、`tasks` |
+| `GET /cohorts` | — | `learn/cohorts.json` |
 
-Studio `/courses` 查看课程云全量内容。
+内容读取面二选一：生产走 `<API_BASE>/qtcloud-course` 的 HTTP，本地与 e2e 走 `QTCLASS_COURSE_DIR` 目录直读（缺省 `<ContentDir>/cloud`）。两者都没配则启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
+
+### 容错与缓存
+
+| 环节 | 策略 |
+|------|------|
+| 课程云请求 | 超时 5 秒，成功缓存 60 秒 |
+| 课程云拉取失败 | 用上一份好的（陈旧降级）；**从没成功过才 503**，不把上游失联伪装成内容不存在 |
+| 侧车 | 每次请求读，缓存 60 秒；任何一份缺失或为空则整体 503，不给半份载荷 |
 
 ## 三、学习云：班级与学生作品
 
@@ -62,6 +103,27 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 
 学习云接入后，班级与学生作品以学习云为准，qtclass 侧车只保留招生和展示投影。
 
+### 数据归属
+
+| 数据 | 归属 | 存放 | 谁写 |
+|------|------|------|------|
+| Course / Lesson / Scene / Criterion | 课程云 | OSS `qtcloud-course-provider` | 课程云写入面，`role=admin` |
+| 课程展示与编排元数据（icon / badge / stages / track / audience） | qtclass 侧车 | `course/course-meta.json` | qtclass 桶直改 |
+| 课时展示投影（Lite 块结构、上架状态） | qtclass 侧车 | `course/lesson-display.json` | qtclass 桶直改 |
+| 示例、班级、报名记录、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | qtclass 桶 / `POST /enroll` |
+
+两侧以**课程云的键为外键**：`course-meta.key` 必须是课程云的课程 id，`lesson-display.lessonId` 必须是课程云的课时 id，且 `lesson-display.course` 要与该课时的 `courseId` 一致。改名不再静默断链。
+
+### 写链路
+
+写入面是分开的，互不越界：
+
+- **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）。带外键校验（Lesson 的 `courseId`、Scene 的 `lessonId`）、Criterion 标题全局唯一（409）、表快照 ETag + `If-Match`（412）。
+- **上架状态、展示元数据、班级** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
+- **报名** → qtclass `POST /enroll`，落 `learn/enrollments/{班}/{sub}`，一条一对象，同人同班同键天然幂等。
+
+qtclass 对内容**只读不写**——这是这条关系里最容易被破坏的一条，破坏了就会出现两份事实源。
+
 ## 五、身份与关联
 
 跨云关联不建立同步表或映射表：
@@ -73,7 +135,45 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 
 班级、课程与作品之间的具体关联字段，以学习云正式 API 契约为准。
 
-## 六、回归状态
+## 六、上架门槛与一致性守卫
+
+课程内容不等于课堂货架。qtclass 通过应用侧投影控制发布，但两个端点的过滤条件**并不相同**：
+
+```mermaid
+flowchart TD
+    REQ["GET /content"] --> CLOUD["课程云 /courses + /lessons"]
+    REQ --> META["侧车 course-meta.json"]
+    REQ --> DISP["侧车 lesson-display.json"]
+
+    CLOUD --> G1{"course-meta 有该课且 online = true"}
+    META --> G1
+    G1 -- "无侧车或未上架" --> DROP1["不进课堂"]
+    G1 -- "通过" --> G2{"lesson-display 有投影"}
+
+    DISP --> G2
+    G2 -- "无" --> DROP2["不下发，深链也取不到"]
+    G2 -- "有" --> G3{"status = published"}
+
+    G3 -- "draft 等" --> DROP2
+    G3 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks"]
+```
+
+- **`/content`（Lite 学员面）**：课程要 `online=true` **且**有 Lite 展示元数据；课时要有 `lesson-display` 投影 **且** `status=published`。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
+- **`/courses`（Studio 目录）**：门槛是「有 Studio 展示元数据」（icon / badge / meta / stages），**不看 `online`**。所以 Studio 能编排尚未上架的课，而学员面看不到——这是有意的，不是漏过滤。
+
+键约束不是靠约定，是有测试拦着的：
+
+- qtclass `internal/content/consistency_test.go`：合成夹具里侧车引用的课程键、课时键必须落在课程云键集内，`lesson-display` 必须绑定到真实存在的课时；
+- 父仓 `scripts/check-content.py`：对真实内容快照做同一组约束，并校验档案 JSON 合法性。
+
+## 七、边界
+
+- qtclass 不直读课程云的 OSS 桶，只走 API；
+- qtcloud-course 不知道侧车的存在，也就不会知道「上架」这件事；
+- 展示/编排元数据（`icon` `badge` `meta` `track` `audience` `online` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；
+- 课时正文以课程云 `Scene.body` Markdown 为正本，qtclass 的块结构 `steps[].blocks` 是展示投影，回灌时由应用侧转换。
+
+## 八、回归状态
 
 | 能力 | 状态 |
 |---|---|
@@ -86,7 +186,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 
 学习云接入按新模型实施，不恢复旧 `Completion`、`criterion_id` 和 `POST /completions` 关联。
 
-## 七、架构原则
+## 九、架构原则
 
 1. 课程云定义教学内容与标准。
 2. 学习云管理班级、学员与学生作品。
