@@ -82,7 +82,8 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
       "track": "通识",
       "level": "入门",
       "audience": "不会写代码、想把想法做成能玩的东西的人",
-      "summary": "编程能力，在这里指的是把想法变成别人打开就能用的东西。",
+      "description": "借助 AI 助手的编程方式，零基础也能产出可用代码。",
+      "summary": "借助 AI 助手的编程方式，零基础也能产出可用代码。",
       "modules": ["照着做", "换个壳", "自己设计", "拿出去"],
       "online": true
     }
@@ -157,6 +158,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 - `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
+- `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
 - `cohorts` / `taskProgress`：学习云数据的快照（班级、学员任务进度），事实源在学习云；
 - `examples`：qtclass 侧车数据；`tasks` 是众包（crowd）任务定义，不包含学员进度；
 - `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。

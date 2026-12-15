@@ -90,7 +90,7 @@ function validateCourse(raw: unknown, path: string): void {
   expectEnum(course, 'track', LEVELS, path)
   expectEnum(course, 'level', DIFFICULTIES, path)
   expectString(course, 'audience', path)
-  expectString(course, 'summary', path)
+  expectString(course, 'description', path)
   expectStringArray(course, 'modules', path)
   expectBoolean(course, 'online', path)
 }

@@ -68,7 +68,7 @@ function CourseDetail() {
           {course.track} · {course.level}
         </span>
         <h1>{course.name}</h1>
-        <p>{course.summary}</p>
+        <p>{course.description}</p>
       </header>
 
       <article className="taskBody">

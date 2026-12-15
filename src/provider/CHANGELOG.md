@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.4.1] - 2026-12-16
+
+### Changed
+
+- `/content` 课程下发 `description`：取自课程云 `Course.description`（后台课程简介），空值时回退侧车 `course-meta.summary`；`summary` 保留同值作为旧 Lite 兼容别名
+
 ## [0.4.0] - 2026-12-15
 
 ### Changed （破坏性：/content version 2 → 3）

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.6.1] - 2026-12-16
+
+### Changed
+
+- 课程卡与课程主页简介改用 `course.description`（课程云 `Course.description`，后台课程简介）；模型、内容校验与测试夹具同步 `description` 字段
+
 ## [0.6.0] - 2026-12-15
 
 ### Changed

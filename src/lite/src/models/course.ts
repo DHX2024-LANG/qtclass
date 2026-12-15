@@ -20,7 +20,8 @@ export interface Course {
   /** 难度 */
   level: Difficulty
   audience: string
-  summary: string
+  /** 课程简介（课程云 Course.description） */
+  description: string
   /** 模块展示名列表，不是模块 ID */
   modules: string[]
   online: boolean

@@ -7,12 +7,12 @@
     "track": "通识",
     "level": "入门",
     "audience": "示例学员",
-    "summary": "示例创意课程摘要",
     "modules": [
       "示例模块一",
       "示例模块二"
     ],
-    "online": true
+    "online": true,
+    "description": "示例创意课程摘要"
   },
   {
     "id": "demo-office",
@@ -22,11 +22,11 @@
     "track": "通识",
     "level": "入门",
     "audience": "示例学员",
-    "summary": "示例办公课程摘要",
     "modules": [
       "示例模块一"
     ],
-    "online": true
+    "online": true,
+    "description": "示例办公课程摘要"
   },
   {
     "id": "demo-code",
@@ -36,12 +36,12 @@
     "track": "通识",
     "level": "入门",
     "audience": "示例学员",
-    "summary": "示例编程课程摘要",
     "modules": [
       "示例模块一",
       "示例模块二"
     ],
-    "online": true
+    "online": true,
+    "description": "示例编程课程摘要"
   },
   {
     "id": "demo-write",
@@ -51,11 +51,11 @@
     "track": "通识",
     "level": "入门",
     "audience": "示例学员",
-    "summary": "示例写作课程摘要",
     "modules": [
       "示例模块一"
     ],
-    "online": true
+    "online": true,
+    "description": "示例写作课程摘要"
   },
   {
     "id": "demo-intern",
@@ -65,11 +65,11 @@
     "track": "职业",
     "level": "实训",
     "audience": "示例学员",
-    "summary": "示例实习课程摘要",
     "modules": [
       "示例模块一"
     ],
-    "online": true
+    "online": true,
+    "description": "示例实习课程摘要"
   },
   {
     "id": "demo-hidden",
@@ -79,10 +79,10 @@
     "track": "领域",
     "level": "进阶",
     "audience": "示例学员",
-    "summary": "隐藏示例课程摘要",
     "modules": [
       "示例模块一"
     ],
-    "online": false
+    "online": false,
+    "description": "隐藏示例课程摘要"
   }
 ]

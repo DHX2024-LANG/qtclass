@@ -110,7 +110,8 @@ type liteCoursePayload struct {
 	Track          string   `json:"track"`
 	Level          string   `json:"level"`
 	Audience       string   `json:"audience"`
-	Summary        string   `json:"summary"`
+	Description    string   `json:"description"`
+	Summary        string   `json:"summary"` // 兼容旧 Lite 的别名，值与 Description 相同
 	Modules        []string `json:"modules"`
 	Online         bool     `json:"online"`
 }
@@ -394,9 +395,13 @@ func (a *aggregate) Content() ([]byte, error) {
 		if track == "" {
 			track = c.Level
 		}
+		desc := c.Description
+		if desc == "" {
+			desc = meta.Summary // 课程云未填简介时回退到侧车文案
+		}
 		liteCourses = append(liteCourses, liteCoursePayload{
 			ID: key, SourceCourseID: c.ID, Name: name, Slug: key, Track: track, Level: meta.Level,
-			Audience: meta.Audience, Summary: meta.Summary, Modules: mods, Online: meta.Online,
+			Audience: meta.Audience, Description: desc, Summary: desc, Modules: mods, Online: meta.Online,
 		})
 	}
 

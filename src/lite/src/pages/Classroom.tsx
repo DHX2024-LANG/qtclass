@@ -25,7 +25,7 @@ function renderCard(course: Course, enrolled: string[]) {
         <span className="courseStatus">已上线</span>
         <span>{course.level}</span>
       </div>
-      <p className="summary">{course.summary}</p>
+      <p className="summary">{course.description}</p>
       {cohort && (
         <div className="cardCohort">
           <div className="cardCohortTop">
