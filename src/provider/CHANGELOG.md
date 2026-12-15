@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed （破坏性：/content version 1 → 2）
+
+- `/content` 载荷把任务定义与学员进度拆开：`tasks` 不再带 `status`，进度单独下发为 `taskProgress`（`{taskSlug, status}`）；`version` 升 2
+- 课堂课程下发来源与自身标识：`id`（课堂课程键）与 `sourceCourseId`（课程云 `Course.id`）；`track` 缺省回退课程云 `Course.level`
+- 课堂课时下发 `id`（展示自身标识）与 `sourceLessonId`（课程云 `Lesson.id`）
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

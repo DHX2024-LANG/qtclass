@@ -173,7 +173,7 @@ describe('任务详情', () => {
 
   it('任务输入里的站点与仓库地址可点开，相对路径保持纯文本', () => {
     setContentForTest({
-      version: 1,
+      version: 2,
       courses: [],
       cohorts: [],
       examples: [],
@@ -183,7 +183,6 @@ describe('任务详情', () => {
           slug: 'demo-task',
           title: '演示任务',
           description: '演示任务摘要',
-          status: 'todo',
           detail: {
             business: '演示业务',
             status: '待认领',
@@ -200,6 +199,7 @@ describe('任务详情', () => {
           },
         },
       ],
+      taskProgress: [{ taskSlug: 'demo-task', status: 'todo' }],
     })
     window.history.pushState({}, '', '/tasks/demo-task')
     render(<App />)

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { allTasks, statusLabel } from '../models/task'
+import { allTasks, statusLabel, taskStatusOf } from '../models/task'
 import { ROUTE_PATHS } from '../routes'
 
 // 只认站点与仓库地址：带协议的 URL，或不带协议但带常见顶级域名的域名；
@@ -63,7 +63,9 @@ function TaskDetail() {
       <article className="detailCard">
         <div className="detailHead">
           <h1>{task.title}</h1>
-          <span className={`taskStatus ${task.status}`}>{statusLabel(task.status)}</span>
+          <span className={`taskStatus ${taskStatusOf(task.slug)}`}>
+                      {statusLabel(taskStatusOf(task.slug))}
+                    </span>
         </div>
 
         <p className="detailMetaRow">

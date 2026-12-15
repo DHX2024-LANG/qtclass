@@ -15,13 +15,13 @@ import (
 
 // ContentVersion 内容载荷契约版本。
 // Lite 按它判断自己能否渲染：版本不认识时页面给提示，不猜字段。
-const ContentVersion = 1
+const ContentVersion = 2
 
 // Source 是对外下发的三个契约入口（Studio 目录 / 班级 / Lite 载荷）。
 type Source interface {
 	Courses() ([]byte, error) // GET /courses 的课程目录（Studio 契约）
-	Cohorts() ([]byte, error)  // GET /cohorts 的班级载荷
-	Content() ([]byte, error)  // GET /content 的五类装配载荷
+	Cohorts() ([]byte, error) // GET /cohorts 的班级载荷
+	Content() ([]byte, error) // GET /content 的五类装配载荷
 }
 
 // ── 侧车模型（应用侧展示元数据）──
@@ -103,37 +103,62 @@ type studioPayload struct {
 }
 
 type liteCoursePayload struct {
-	Name     string   `json:"name"`
-	Slug     string   `json:"slug"`
-	Track    string   `json:"track"`
-	Level    string   `json:"level"`
-	Audience string   `json:"audience"`
-	Summary  string   `json:"summary"`
-	Modules  []string `json:"modules"`
-	Online   bool     `json:"online"`
+	ID             string   `json:"id"`
+	SourceCourseID string   `json:"sourceCourseId,omitempty"`
+	Name           string   `json:"name"`
+	Slug           string   `json:"slug"`
+	Track          string   `json:"track"`
+	Level          string   `json:"level"`
+	Audience       string   `json:"audience"`
+	Summary        string   `json:"summary"`
+	Modules        []string `json:"modules"`
+	Online         bool     `json:"online"`
 }
 
 type liteLessonPayload struct {
-	Name        string          `json:"name"`
-	Course      string          `json:"course"`
+	ID             string          `json:"id"`
+	SourceLessonID string          `json:"sourceLessonId,omitempty"`
+	Name           string          `json:"name"`
+	Course         string          `json:"course"`
+	Title          string          `json:"title"`
+	Description    string          `json:"description"`
+	Status         string          `json:"status"`
+	Kicker         string          `json:"kicker,omitempty"`
+	Phase          string          `json:"phase,omitempty"`
+	Lede           string          `json:"lede,omitempty"`
+	Steps          json.RawMessage `json:"steps"`
+	Tip            string          `json:"tip,omitempty"`
+	Foot           string          `json:"foot,omitempty"`
+}
+
+type liteTask struct {
+	Slug        string          `json:"slug"`
 	Title       string          `json:"title"`
-	Description string          `json:"description,omitempty"`
+	Description string          `json:"description"`
+	Detail      json.RawMessage `json:"detail"`
+}
+
+type liteTaskProgress struct {
+	TaskSlug string `json:"taskSlug"`
+	Status   string `json:"status"`
+}
+
+type rawTask struct {
+	Slug        string          `json:"slug"`
+	Title       string          `json:"title"`
+	Description string          `json:"description"`
 	Status      string          `json:"status"`
-	Kicker      string          `json:"kicker,omitempty"`
-	Phase       string          `json:"phase,omitempty"`
-	Lede        string          `json:"lede,omitempty"`
-	Steps       json.RawMessage `json:"steps"`
-	Tip         string          `json:"tip,omitempty"`
-	Foot        string          `json:"foot,omitempty"`
+	Detail      json.RawMessage `json:"detail"`
 }
 
 type litePayload struct {
-	Version  int                 `json:"version"`
-	Courses  []liteCoursePayload `json:"courses"`
-	Cohorts  json.RawMessage     `json:"cohorts"`
-	Examples json.RawMessage     `json:"examples"`
-	Lessons  []liteLessonPayload `json:"lessons"`
-	Tasks    json.RawMessage     `json:"tasks"`
+	Version      int                 `json:"version"`
+	Courses      []liteCoursePayload `json:"courses"`
+	Cohorts      json.RawMessage     `json:"cohorts"`
+	Examples     json.RawMessage     `json:"examples"`
+	Lessons      []liteLessonPayload `json:"lessons"`
+	Tasks        []liteTask          `json:"tasks"`
+	TaskProgress []liteTaskProgress  `json:"taskProgress"`
 }
 
 // ── 聚合实现 ──
@@ -321,6 +346,10 @@ func (a *aggregate) Content() ([]byte, error) {
 			return nil, fmt.Errorf("content: 解析 %s: %w", name, err)
 		}
 	}
+	tasks, taskProgress, err := splitTasks(rawTasks)
+	if err != nil {
+		return nil, err
+	}
 	metas, err := parseCourseMeta(rawMeta)
 	if err != nil {
 		return nil, err
@@ -351,8 +380,12 @@ func (a *aggregate) Content() ([]byte, error) {
 		if mods == nil {
 			mods = []string{}
 		}
+		track := meta.Track
+		if track == "" {
+			track = c.Level
+		}
 		liteCourses = append(liteCourses, liteCoursePayload{
-			Name: name, Slug: key, Track: meta.Track, Level: meta.Level,
+			ID: key, SourceCourseID: c.ID, Name: name, Slug: key, Track: track, Level: meta.Level,
 			Audience: meta.Audience, Summary: meta.Summary, Modules: mods, Online: meta.Online,
 		})
 	}
@@ -398,20 +431,43 @@ func (a *aggregate) Content() ([]byte, error) {
 			steps = fallbackSteps(l)
 		}
 		liteLessons = append(liteLessons, liteLessonPayload{
-			Name: name, Course: key, Title: title, Description: disp.Description,
+			ID: name, SourceLessonID: l.ID, Name: name, Course: key, Title: title, Description: disp.Description,
 			Status: status, Kicker: disp.Kicker, Phase: disp.Phase, Lede: disp.Lede,
 			Steps: steps, Tip: disp.Tip, Foot: disp.Foot,
 		})
 	}
 
 	return json.Marshal(litePayload{
-		Version:  ContentVersion,
-		Courses:  liteCourses,
-		Cohorts:  json.RawMessage(rawCohorts),
-		Examples: json.RawMessage(rawExamples),
-		Lessons:  liteLessons,
-		Tasks:    json.RawMessage(rawTasks),
+		Version:      ContentVersion,
+		Courses:      liteCourses,
+		Cohorts:      json.RawMessage(rawCohorts),
+		Examples:     json.RawMessage(rawExamples),
+		Lessons:      liteLessons,
+		Tasks:        tasks,
+		TaskProgress: taskProgress,
 	})
+}
+
+// splitTasks 把任务定义与学员进度分开：任务定义不含 status，进度单独成 taskProgress。
+// 当前进度随静态内容快照下发，后续由学习云按学员提供。
+func splitTasks(raw []byte) ([]liteTask, []liteTaskProgress, error) {
+	var rows []rawTask
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, nil, fmt.Errorf("content: 解析 tasks: %w", err)
+	}
+	tasks := make([]liteTask, 0, len(rows))
+	progress := make([]liteTaskProgress, 0, len(rows))
+	for _, row := range rows {
+		tasks = append(tasks, liteTask{
+			Slug: row.Slug, Title: row.Title, Description: row.Description, Detail: row.Detail,
+		})
+		status := row.Status
+		if status == "" {
+			status = "todo"
+		}
+		progress = append(progress, liteTaskProgress{TaskSlug: row.Slug, Status: status})
+	}
+	return tasks, progress, nil
 }
 
 func fallbackSteps(l course.Lesson) json.RawMessage {

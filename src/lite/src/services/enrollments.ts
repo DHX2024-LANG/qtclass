@@ -2,6 +2,7 @@
 // 本端不解析 token、不猜用户 id——报名人由服务端回填。
 import { API_BASE_URL } from './content'
 
+/** 报名记录：学习云实体（本仓只用到列表与报名两个服务端返回形状） */
 export interface Enrollment {
   subject: string
   username: string

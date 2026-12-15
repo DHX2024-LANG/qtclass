@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { allTasks, statusLabel } from '../models/task'
+import { allTasks, statusLabel, taskStatusOf } from '../models/task'
 import { taskItemPath } from '../routes'
 
 // 实践页 = 货架：只列具体任务。卡片与课堂页同构（sectionHead + learnGrid + learnCard），
@@ -29,7 +29,9 @@ function Practice() {
             >
               <div className="courseTop">
                 <h3>{task.title}</h3>
-                <span className={`taskStatus ${task.status}`}>{statusLabel(task.status)}</span>
+                <span className={`taskStatus ${taskStatusOf(task.slug)}`}>
+                                  {statusLabel(taskStatusOf(task.slug))}
+                                </span>
               </div>
               <p className="summary">{task.description}</p>
               <span className="courseHomeLink" aria-hidden="true">

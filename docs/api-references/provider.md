@@ -68,13 +68,15 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 GET /content
 ```
 
-Lite 页面的内容载荷——课程、班级、示例、课时、任务五类集合一次拿全：
+Lite 页面的内容载荷——课程、班级、示例、课时、任务定义与学员任务进度一次拿全（`cohorts` / `taskProgress` 是学习云快照）：
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "courses": [
     {
+      "id": "vibe-coding",
+      "sourceCourseId": "<课程云 Course.id>",
       "name": "AI编程",
       "slug": "vibe-coding",
       "track": "通识",
@@ -89,6 +91,8 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务五类
   "examples": [],
   "lessons": [
     {
+      "id": "production-internship-first-tasks",
+      "sourceLessonId": "<课程云 Lesson.id>",
       "name": "production-internship-first-tasks",
       "course": "production-internship",
       "title": "第一周：四条业务线各试用一遍",
@@ -109,15 +113,25 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务五类
       "foot": "……"
     }
   ],
-  "tasks": []
+  "tasks": [
+    {
+      "slug": "trial-qtdata-lite",
+      "title": "测评：量潮数据 Lite",
+      "description": "……",
+      "detail": { "business": "……", "status": "待认领", "background": "……", "content": [], "inputs": [], "deliverable": "……", "acceptance": [], "notes": [] }
+    }
+  ],
+  "taskProgress": [{ "taskSlug": "trial-qtdata-lite", "status": "todo" }]
 }
 ```
 
 字段说明：
 
-- `version`：内容载荷契约版本，当前 `1`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
-- `courses` / `lessons`：按白名单装配（见下）；
-- `cohorts` / `examples` / `tasks`：侧车 JSON 原样下发，不在本服务重复建模。
+- `version`：内容载荷契约版本，当前 `2`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
+- `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
+- `cohorts` / `taskProgress`：学习云数据的快照（班级、学员任务进度），事实源在学习云；
+- `examples` / `tasks`：qtclass 侧车数据；`tasks` 只放任务定义，不包学员进度；
+- `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。
 
 组装规则（课堂货架白名单）：
 

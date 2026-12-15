@@ -44,7 +44,12 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Content: %v", err)
 	}
-	for _, want := range []string{`"version":1`, `"courses":`, `"cohorts":`, `"examples":`, `"lessons":`, `"tasks":`} {
+	for _, want := range []string{
+		`"version":2`, `"courses":`, `"cohorts":`, `"examples":`, `"lessons":`,
+		`"tasks":`, `"taskProgress":`, `"sourceCourseId":"c1"`, `"sourceLessonId":"l1"`,
+		`"tasks":[{"slug":"t1","title":"任务一","description":"摘要","detail":`,
+		`"taskProgress":[{"taskSlug":"t1","status":"doing"}]`,
+	} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("content 载荷缺 %s", want)
 		}
@@ -59,7 +64,7 @@ func writeFixture(t *testing.T, dir string) {
 		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","status":"published","steps":[]}]`,
 		"course/examples.json":       `[]`,
 		"learn/cohorts.json":         `[]`,
-		"crowd/tasks.json":           `[]`,
+		"crowd/tasks.json":           `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
 		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介"}]`,
 		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":""}]`,
 	}

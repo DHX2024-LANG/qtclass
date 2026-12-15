@@ -100,24 +100,25 @@ func TestContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	var payload struct {
-		Version  int               `json:"version"`
-		Courses  []json.RawMessage `json:"courses"`
-		Cohorts  []json.RawMessage `json:"cohorts"`
-		Examples []json.RawMessage `json:"examples"`
-		Lessons  []json.RawMessage `json:"lessons"`
-		Tasks    []json.RawMessage `json:"tasks"`
+		Version      int               `json:"version"`
+		Courses      []json.RawMessage `json:"courses"`
+		Cohorts      []json.RawMessage `json:"cohorts"`
+		Examples     []json.RawMessage `json:"examples"`
+		Lessons      []json.RawMessage `json:"lessons"`
+		Tasks        []json.RawMessage `json:"tasks"`
+		TaskProgress []json.RawMessage `json:"taskProgress"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
 		t.Fatalf("payload is not valid JSON: %v", err)
 	}
-	if payload.Version != 1 {
+	if payload.Version != 2 {
 		t.Fatalf("version = %d", payload.Version)
 	}
 	// 五类集合一次给全，缺一类页面就少一块
 	for name, n := range map[string]int{
 		"courses": len(payload.Courses), "cohorts": len(payload.Cohorts),
 		"examples": len(payload.Examples), "lessons": len(payload.Lessons),
-		"tasks": len(payload.Tasks),
+		"tasks": len(payload.Tasks), "taskProgress": len(payload.TaskProgress),
 	} {
 		if n == 0 {
 			t.Fatalf("content.%s is empty", name)

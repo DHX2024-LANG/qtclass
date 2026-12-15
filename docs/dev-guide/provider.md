@@ -54,7 +54,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | qtclass 端点 | 课程云来源 | 侧车来源 |
 |---|---|---|
 | `GET /courses` | `/courses` + `/lessons` | `course-meta` |
-| `GET /content` | `/courses` + `/lessons` | `course-meta`、`lesson-display`、`examples`、`cohorts`、`tasks` |
+| `GET /content` | `/courses` + `/lessons` | `course-meta`、`lesson-display`、`examples`、`cohorts`（学习云快照）、`tasks`（拆出 `taskProgress`） |
 | `GET /cohorts` | — | `learn/cohorts.json` |
 
 内容读取面二选一：生产走 `<API_BASE>/qtcloud-course` 的 HTTP，本地与 e2e 走 `QTCLASS_COURSE_DIR` 目录直读（缺省 `<ContentDir>/cloud`）。两者都没配则启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
@@ -155,7 +155,7 @@ flowchart TD
     G2 -- "有" --> G3{"status = published"}
 
     G3 -- "draft 等" --> DROP2
-    G3 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks"]
+    G3 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks · taskProgress"]
 ```
 
 - **`/content`（Lite 学员面）**：课程要 `online=true` **且**有 Lite 展示元数据；课时要有 `lesson-display` 投影 **且** `status=published`。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
