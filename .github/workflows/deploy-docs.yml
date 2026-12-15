@@ -58,6 +58,10 @@ jobs:
           ossutil cp docs/_build/html/index.html oss://${{ env.OSS_BUCKET }}/index.html -f --meta "Cache-Control:no-cache"
           ossutil cp docs/_build/html/404.html oss://${{ env.OSS_BUCKET }}/404.html -f --meta "Cache-Control:no-cache"
 
+      # SPA 深链回退：未命中路径返回 404.html（index.html 副本）时状态码为 200
+      - name: Configure SPA fallback (HTTP 200)
+        run: ossutil website --method put oss://${{ env.OSS_BUCKET }} manifests/oss/website-spa.xml
+
       - name: Refresh CDN
         run: |
           pip install aliyun-python-sdk-cdn
