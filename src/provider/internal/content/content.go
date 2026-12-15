@@ -222,8 +222,8 @@ func (a *aggregate) Courses() ([]byte, error) {
 	for _, c := range courses {
 		key := courseKey(c)
 		meta, ok := metas[key]
-		if !ok {
-			continue // 没有展示元数据的课程不进目录
+		if !ok || (meta.Icon == "" && meta.Badge == "" && meta.BadgeClass == "" && len(meta.Meta) == 0 && len(meta.Stages) == 0) {
+			continue // 没有 Studio 展示元数据的课程不进 Studio 目录
 		}
 		name := c.Title
 		if name == "" {
@@ -339,8 +339,8 @@ func (a *aggregate) Content() ([]byte, error) {
 	for _, c := range courses {
 		key := courseKey(c)
 		meta, ok := metas[key]
-		if !ok {
-			continue // 没有展示元数据的课程不进 Lite（课程卡需要 track/audience/summary）
+		if !ok || (meta.Track == "" && meta.Audience == "" && meta.Summary == "" && !meta.Online && len(meta.Modules) == 0) {
+			continue // 没有 Lite 展示元数据的课程不进 Lite（课程卡需要 track/audience/summary）
 		}
 		keyOfCourseID[c.ID] = key
 		name := c.Title

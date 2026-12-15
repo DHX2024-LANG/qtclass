@@ -55,7 +55,7 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
-		"course/course-meta.json":    `[{"key":"c1","track":"通识","level":"入门","online":true}]`,
+		"course/course-meta.json":    `[{"key":"c1","icon":"📁","track":"通识","level":"入门","online":true}]`,
 		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","status":"published","steps":[]}]`,
 		"course/examples.json":       `[]`,
 		"learn/cohorts.json":         `[]`,
