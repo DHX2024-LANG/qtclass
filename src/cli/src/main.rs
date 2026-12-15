@@ -2,6 +2,7 @@ use agent_skills_rs::{install_skill, register_embedded_skill, InstallConfig, Ski
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
+mod content;
 mod core;
 
 use core::exit;
@@ -19,6 +20,21 @@ enum Commands {
     Skills {
         #[command(subcommand)]
         action: SkillsAction,
+    },
+    /// 课堂内容：读取 provider /content 并校验契约
+    Content {
+        #[command(subcommand)]
+        action: ContentAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum ContentAction {
+    /// 拉取 /content，用课程云标准库模型校验契约
+    Validate {
+        /// provider 基址（缺省读 QTCLASS_PROVIDER_URL，默认 http://localhost:8080）
+        #[arg(long)]
+        base_url: Option<String>,
     },
 }
 
@@ -60,6 +76,13 @@ impl CmdError {
         Self {
             message,
             code: exit::NOT_FOUND,
+        }
+    }
+
+    fn findings(message: String) -> Self {
+        Self {
+            message,
+            code: exit::FINDINGS,
         }
     }
 }
@@ -125,12 +148,41 @@ fn skills_install(only: Option<String>, dir: Option<PathBuf>) -> Result<(), CmdE
     Ok(())
 }
 
+fn content_validate(base_url: Option<String>) -> Result<(), CmdError> {
+    let base_url = base_url
+        .or_else(|| std::env::var("QTCLASS_PROVIDER_URL").ok())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "http://localhost:8080".to_string());
+    let raw = content::fetch_content(&base_url).map_err(CmdError::usage)?;
+    match content::validate_content(&raw) {
+        Ok(summary) => {
+            println!(
+                "✓ /content v{} 契约通过（课程 {}、课时 {}、场景 {}、验收标准 {}）",
+                summary.version, summary.courses, summary.lessons, summary.scenes, summary.criteria
+            );
+            Ok(())
+        }
+        Err(findings) => {
+            for finding in &findings {
+                eprintln!("  - {}", finding);
+            }
+            Err(CmdError::findings(format!(
+                "内容载荷校验失败（{} 项）",
+                findings.len()
+            )))
+        }
+    }
+}
+
 fn main() {
     let cli = Cli::parse();
     let result = match cli.command {
         Commands::Skills { action } => match action {
             SkillsAction::List => skills_list(),
             SkillsAction::Install { skill, dir } => skills_install(skill, dir),
+        },
+        Commands::Content { action } => match action {
+            ContentAction::Validate { base_url } => content_validate(base_url),
         },
     };
     if let Err(e) = result {
