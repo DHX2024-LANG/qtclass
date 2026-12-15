@@ -5,7 +5,7 @@ import '../services/progress_service.dart';
 import '../widgets/course/course_hero.dart';
 import '../widgets/course/module_panel.dart';
 import '../widgets/course/step_bar.dart';
-import 'player_screen.dart';
+import 'lesson_content_screen.dart';
 
 /// 课程详情页 — Hero + StepBar + 模块面板
 ///
@@ -97,13 +97,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 
   void _openLesson(CourseLesson lesson) {
-    // 生产实习：按课时加载播放数据（GET /courses/production-internship/player 定位对应课时）；
-    // 其他课程无服务端数据时播放器保持默认内容。
+    // 课时内容走 qtclass provider `/content`，按课程云 LessonContent / Scene / Criterion
+    // 展示（`quanttide_course` 标准库模型）。
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PlayerScreen(
-          courseId: _course?.id,
+        builder: (_) => LessonContentScreen(
+          courseId: _course?.id ?? '',
           lessonId: lesson.id,
           lessonTitle: lesson.title,
         ),

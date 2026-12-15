@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 引入 `quanttide_course@0.2.0-alpha.2`：课时内容改读 qtclass provider `GET /content`（version 3）的课程云 `LessonContent / Scene / Criterion`，类型与模型来自 Dart 标准库
+- 课程详情点击课时进入新的课时内容页（场景步进、步骤、救援、验收；Markdown 正文由 `flutter_markdown_plus` 渲染），不再依赖已下线的 `/courses/{id}/player` 播放数据
+
 ## [0.2.4] - 2026-12-15
 
 ### Changed
