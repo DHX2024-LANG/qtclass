@@ -15,7 +15,7 @@
 
 ### Added
 
-- cli：引入课程云 Rust 标准库 `quanttide-course@0.1.0-alpha.2`，新增 `qtclass content validate`（读取 provider `GET /content`，按 `LessonContent / Scene / Criterion` 校验版本、集合、字段与引用关系；失败退出码 1）
+- cli：引入课程云 Rust 标准库 `quanttide-course@0.1.0`，新增 `qtclass content validate`（读取 provider `GET /content`，按 `LessonContent / Scene / Criterion` 校验版本、集合、字段与引用关系；失败退出码 1）
 - 文档站上线：`docs/` 按 qtconsult 体例成站（介绍、用户指南、API参考、开发者指南），`docs/*` tag 构建 MyST 站并上传 OSS、刷新 CDN，入口 <https://docs.class.quanttide.com>（首版 docs/v0.1.0-alpha.1）
 
 ## [0.1.0] - 2026-12-09

@@ -634,9 +634,9 @@ dependencies = [
 
 [[package]]
 name = "quanttide-course"
-version = "0.1.0-alpha.2"
+version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31e6f948dffdadb3e145f294bf18286f1390d3e3063778d07af08dbccd5ef0fb"
+checksum = "6f2698462f16e4a91b15852c44fe78fa4ad15b87a47878d5e7764d399869d23f"
 dependencies = [
  "serde",
  "serde_json",
