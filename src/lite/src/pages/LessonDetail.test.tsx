@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from '../App'
 import { installContent } from '../test/content'
@@ -16,38 +16,25 @@ describe('课时详情', () => {
     expect(link).toHaveAttribute('href', '/courses/demo-create')
   })
 
-  it('课时详情按课程云模型渲染场景、验收与翻页', () => {
+  it('课时详情渲染页眉、分步正文与各类展示块', () => {
     window.history.pushState({}, '', '/lessons/create-01-one')
     render(<App />)
     expect(screen.getByText('阶段一 · 起步')).toBeInTheDocument()
     expect(screen.getByText('示例创意 · 第 1 课')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: '示例创意第一课' })).toBeInTheDocument()
-    expect(screen.getByText('示例创意第一课描述')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /第一步：准备材料/ })).toBeInTheDocument()
-    expect(screen.getByText('示例复制文本一')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '第一步：准备材料' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '第二步：完成作品' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例复制文本一').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
     expect(screen.getByText('示例结果一')).toBeInTheDocument()
-    expect(screen.getByText('做完怎么确认：示例验证')).toBeInTheDocument()
-    expect(screen.getByText('卡住了 · 示例卡点')).toBeInTheDocument()
-    expect(screen.getByText('示例救援')).toBeInTheDocument()
-    expect(screen.getByText('完成第一步')).toBeInTheDocument()
-    expect(screen.getByText('第 1 / 2 步')).toBeInTheDocument()
-    expect(screen.queryByText('第二步：完成作品')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: /做完这一步，下一步/ }))
-    expect(screen.getByRole('heading', { level: 2, name: /第二步：完成作品/ })).toBeInTheDocument()
-    expect(screen.getByText(/示例运行行\s+示例完成行/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'https://demo.example.com/result' })).toHaveAttribute(
-      'href',
-      'https://demo.example.com/result',
-    )
+    expect(screen.getByText('示例运行行')).toBeInTheDocument()
+    expect(screen.getByText('示例完成行')).toBeInTheDocument()
+    expect(screen.getByText('https://demo.example.com/result')).toBeInTheDocument()
+    expect(screen.getByText('示例提示')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '示例对照图' })).toHaveAttribute(
       'src',
       '/lessons/create-01-one/demo-shot.png',
     )
-
-    fireEvent.click(screen.getByRole('button', { name: /做完这一步，看验收/ }))
-    expect(screen.getByText('这一课怎么算做完')).toBeInTheDocument()
-    expect(screen.getByText('完成：示例创意第一课')).toBeInTheDocument()
   })
 
   it('已发布课时按 name 排序，draft 课时不对外', async () => {
@@ -70,7 +57,7 @@ describe('课时详情', () => {
     render(<App />)
     expect(screen.getByRole('heading', { level: 1, name: '第四周：示例任务' })).toBeInTheDocument()
     expect(screen.getByText('示例实习 · 第 4 周')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /记录示例反馈/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '记录示例反馈' })).toBeInTheDocument()
     expect(screen.getAllByText(/示例反馈/).length).toBeGreaterThan(0)
   })
 
@@ -112,13 +99,14 @@ describe('课时详情', () => {
     )
   })
 
-  it('示例办公课时渲染页眉与场景正文', () => {
+  it('示例办公课时渲染页眉与一键复制指令', () => {
     window.history.pushState({}, '', '/lessons/office-01-one')
     render(<App />)
     expect(screen.getByText('示例办公 · 第 1 课')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: '示例办公第一课' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /打开示例工具/ })).toBeInTheDocument()
-    expect(screen.getAllByText(/示例办公指令/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { level: 2, name: '打开示例工具' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例办公指令').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
   })
 
   it('不对外课程不进课堂页', () => {
@@ -165,13 +153,14 @@ describe('课时详情', () => {
     )
   })
 
-  it('阶段二课时渲染页眉与场景正文', () => {
+  it('阶段二课时渲染页眉与复制指令', () => {
     window.history.pushState({}, '', '/lessons/code-03-third')
     render(<App />)
     expect(screen.getByText('阶段二')).toBeInTheDocument()
     expect(screen.getByText('示例编程 · 第 3 课')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: '示例编程第三课' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /复制示例提示词/ })).toBeInTheDocument()
-    expect(screen.getAllByText(/示例编程提示词三/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { level: 2, name: '复制示例提示词' })).toBeInTheDocument()
+    expect(screen.getAllByText('示例编程提示词三').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: '复制这句话' }).length).toBeGreaterThan(0)
   })
 })

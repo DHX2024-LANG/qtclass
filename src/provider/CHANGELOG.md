@@ -1,10 +1,10 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.4.0] - 2026-12-15
 
 ### Changed （破坏性：/content version 2 → 3）
 
-- 课堂课时内容收敛到课程云模型：每课时新增 `content`（`LessonContent`）、`scenes`（`Scene[]`）、`criteria`（`Criterion[]`）；旧 `steps[].blocks` 展示投影退出 `/content` 契约，课时页改由课程云模型驱动
+- 课堂课时内容收敛到课程云模型：每课时新增 `content`（`LessonContent`）、`scenes`（`Scene[]`）、`criteria`（`Criterion[]`）；`steps[].blocks` 课堂展示投影继续随 `/content` 下发（取自 `lesson-display`，无侧车步骤时回退为课件提示）
 - 课程云读取面扩展 `LessonContent`：HTTP 调 `/lessons/{id}/scenes` 与 `/lessons/{id}/criteria`（60 秒缓存 + 陈旧降级）；目录直读读取 `cloud/scenes.json` 与 `cloud/criteria.json`
 - 合成夹具补 `cloud/scenes.json`、`cloud/criteria.json` 并纳入键一致性守卫
 

@@ -58,17 +58,18 @@ type CourseMeta struct {
 // LessonDisplay 是课时的展示投影（Lite 页面形态）：
 // 课时实体（标题/归属/顺序）来自课程云，这里放块结构等展示字段。
 type LessonDisplay struct {
-	LessonID    string `json:"lessonId,omitempty"`
-	Course      string `json:"course,omitempty"`
-	Name        string `json:"name"`
-	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"`
-	Status      string `json:"status,omitempty"`
-	Kicker      string `json:"kicker,omitempty"`
-	Phase       string `json:"phase,omitempty"`
-	Lede        string `json:"lede,omitempty"`
-	Tip         string `json:"tip,omitempty"`
-	Foot        string `json:"foot,omitempty"`
+	LessonID    string          `json:"lessonId,omitempty"`
+	Course      string          `json:"course,omitempty"`
+	Name        string          `json:"name"`
+	Title       string          `json:"title,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Status      string          `json:"status,omitempty"`
+	Kicker      string          `json:"kicker,omitempty"`
+	Phase       string          `json:"phase,omitempty"`
+	Lede        string          `json:"lede,omitempty"`
+	Steps       json.RawMessage `json:"steps,omitempty"`
+	Tip         string          `json:"tip,omitempty"`
+	Foot        string          `json:"foot,omitempty"`
 }
 
 // ── 下发契约模型 ──
@@ -128,6 +129,7 @@ type liteLessonPayload struct {
 	Content        liteLessonContent  `json:"content"`
 	Scenes         []course.Scene     `json:"scenes"`
 	Criteria       []course.Criterion `json:"criteria"`
+	Steps          json.RawMessage    `json:"steps,omitempty"`
 }
 
 type liteLessonContent struct {
@@ -324,7 +326,7 @@ func buildStages(meta CourseMeta, lessons []course.Lesson) []studioStage {
 	return stages
 }
 
-// Content 组装 Lite 内容载荷：五类集合一次下发，version 固定 1。
+// Content 组装 Lite 内容载荷：五类集合一次下发，version 固定 3。
 func (a *aggregate) Content() ([]byte, error) {
 	rawMeta, err := a.read("course-meta")
 	if err != nil {
@@ -434,6 +436,10 @@ func (a *aggregate) Content() ([]byte, error) {
 			name = l.ID
 		}
 		status := "published"
+		steps := disp.Steps
+		if len(steps) == 0 {
+			steps = fallbackSteps(l)
+		}
 		scenes, criteria, err := a.cloud.LessonContent(context.Background(), l.ID)
 		if err != nil {
 			return nil, err
@@ -452,7 +458,7 @@ func (a *aggregate) Content() ([]byte, error) {
 				ID: l.ID, CourseID: l.CourseID, Title: title, Description: disp.Description,
 				Status: status, Criteria: lessonCriteria,
 			},
-			Scenes: scenes, Criteria: criteria,
+			Scenes: scenes, Criteria: criteria, Steps: steps,
 		})
 	}
 
@@ -487,4 +493,17 @@ func splitTasks(raw []byte) ([]liteTask, []liteTaskProgress, error) {
 		progress = append(progress, liteTaskProgress{TaskSlug: row.Slug, Status: status})
 	}
 	return tasks, progress, nil
+}
+
+func fallbackSteps(l course.Lesson) json.RawMessage {
+	line := l.Content
+	if line == "" {
+		line = l.Title
+	}
+	steps := []map[string]any{{
+		"num": 1, "title": l.Title, "do": "",
+		"blocks": []map[string]any{{"kind": "note", "label": "课件", "lines": []string{line}}},
+	}}
+	raw, _ := json.Marshal(steps)
+	return raw
 }

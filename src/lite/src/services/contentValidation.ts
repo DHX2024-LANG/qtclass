@@ -127,6 +127,51 @@ function validateExample(raw: unknown, path: string): void {
   }
 }
 
+function validateBlock(raw: unknown, path: string): void {
+  const block = expectObj(raw, path)
+  const kind = expectString(block, 'kind', path)
+  switch (kind) {
+    case 'note': {
+      expectString(block, 'label', path)
+      expectStringArray(block, 'lines', path)
+      return
+    }
+    case 'copy': {
+      expectString(block, 'label', path)
+      expectString(block, 'text', path)
+      return
+    }
+    case 'code': {
+      optionalString(block, 'label', path)
+      const lines = expectArray(block.lines, `${path}.lines`)
+      lines.forEach((rawLine, i) => {
+        const linePath = `${path}.lines[${i}]`
+        const line = expectObj(rawLine, linePath)
+        expectString(line, 'text', linePath)
+        if (line.tone !== undefined && line.tone !== 'run' && line.tone !== 'ok') {
+          fail(`内容载荷字段不合法：${linePath}.tone 取值不支持（${String(line.tone)}）`)
+        }
+      })
+      return
+    }
+    case 'link': {
+      expectString(block, 'label', path)
+      expectString(block, 'url', path)
+      optionalString(block, 'tip', path)
+      return
+    }
+    case 'image': {
+      expectString(block, 'label', path)
+      expectString(block, 'src', path)
+      expectString(block, 'alt', path)
+      optionalString(block, 'tip', path)
+      return
+    }
+    default:
+      fail(`内容载荷字段不合法：${path}.kind 不支持（${kind}）`)
+  }
+}
+
 function validateLessonContent(raw: unknown, path: string): void {
   const content = expectObj(raw, path)
   expectString(content, 'id', path)
@@ -211,6 +256,16 @@ function validateLesson(raw: unknown, path: string): void {
   expectArray(lesson.criteria, `${path}.criteria`).forEach((item, i) =>
     validateCriterion(item, `${path}.criteria[${i}]`),
   )
+  const steps = expectArray(lesson.steps, `${path}.steps`)
+  steps.forEach((rawStep, i) => {
+    const stepPath = `${path}.steps[${i}]`
+    const step = expectObj(rawStep, stepPath)
+    expectNumber(step, 'num', stepPath)
+    expectString(step, 'title', stepPath)
+    expectString(step, 'do', stepPath)
+    const blocks = expectArray(step.blocks, `${stepPath}.blocks`)
+    blocks.forEach((block, j) => validateBlock(block, `${stepPath}.blocks[${j}]`))
+  })
 }
 
 function validateTaskDetail(raw: unknown, path: string): void {

@@ -22,7 +22,7 @@ tests/          – 端到端测试
 
 1. `cmd/server` 装配：读环境变量（`QTCLASS_API_BASE_URL` 派生课程云与学习云上游）→ 建内容来源 → 挂路由。
 2. `internal/content` 按来源读内容：`dir` 驱动读仓内目录，`oss` 驱动读桶里的对象。
-3. handler 把内容装成一次下发的载荷（`{"version":2,"courses":…}`）返回。
+3. handler 把内容装成一次下发的载荷（`{"version":3,"courses":…}`）返回。
 
 写路径（完成记录回写）走另一条：客户端带 Bearer token → provider 校验 → 原样透传给学习云，课堂端不落库。
 

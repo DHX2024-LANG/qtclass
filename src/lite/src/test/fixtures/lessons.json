@@ -58,6 +58,61 @@
         "title": "完成第一步",
         "description": "完成示例创意第一课第一步"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：准备材料",
+        "do": "示例动作一",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例指令",
+            "text": "示例复制文本一"
+          },
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果一"
+            ]
+          }
+        ]
+      },
+      {
+        "num": 2,
+        "title": "第二步：完成作品",
+        "do": "示例动作二",
+        "blocks": [
+          {
+            "kind": "code",
+            "label": "示例运行",
+            "lines": [
+              {
+                "tone": "run",
+                "text": "示例运行行"
+              },
+              {
+                "tone": "ok",
+                "text": "示例完成行"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "示例链接",
+            "url": "https://demo.example.com/result",
+            "tip": "示例提示"
+          },
+          {
+            "kind": "image",
+            "label": "示例对照图",
+            "src": "/lessons/create-01-one/demo-shot.png",
+            "alt": "示例对照图",
+            "tip": "示例图提示"
+          }
+        ]
+      }
     ]
   },
   {
@@ -94,6 +149,22 @@
         "lessonId": "create-02-two",
         "title": "完成：示例创意第二课",
         "description": "完成课时「示例创意第二课」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：继续练习",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果二"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -132,6 +203,22 @@
         "title": "完成：示例创意第三课",
         "description": "完成课时「示例创意第三课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：进入进阶",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果三"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -168,6 +255,22 @@
         "lessonId": "create-04-four",
         "title": "完成：示例创意第四课",
         "description": "完成课时「示例创意第四课」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：收尾",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果四"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -206,6 +309,20 @@
         "title": "完成：示例办公第一课",
         "description": "完成课时「示例办公第一课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "打开示例工具",
+        "do": "示例办公动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例办公指令",
+            "text": "示例办公指令"
+          }
+        ]
+      }
     ]
   },
   {
@@ -243,6 +360,22 @@
         "title": "完成：示例办公第二课",
         "description": "完成课时「示例办公第二课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "整理示例结果",
+        "do": "示例办公动作二",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例办公结果"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -279,6 +412,22 @@
         "lessonId": "office-99-draft",
         "title": "完成：草稿课时",
         "description": "完成课时「草稿课时」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "草稿步骤",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "草稿结果"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -326,6 +475,41 @@
         "title": "完成：示例编程第一课",
         "description": "完成课时「示例编程第一课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：打开示例工具",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例编程指令",
+            "text": "示例编程指令一"
+          },
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果一"
+            ]
+          }
+        ]
+      },
+      {
+        "num": 2,
+        "title": "第二步：完成示例",
+        "do": "示例动作二",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果二"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -362,6 +546,22 @@
         "lessonId": "code-02-second",
         "title": "完成：示例编程第二课",
         "description": "完成课时「示例编程第二课」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：继续示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -400,6 +600,20 @@
         "title": "完成：示例编程第三课",
         "description": "完成课时「示例编程第三课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "复制示例提示词",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例编程提示词",
+            "text": "示例编程提示词三"
+          }
+        ]
+      }
     ]
   },
   {
@@ -436,6 +650,22 @@
         "lessonId": "write-01-one",
         "title": "完成：示例写作第一课",
         "description": "完成课时「示例写作第一课」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：写一段示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例写作结果"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -474,6 +704,22 @@
         "title": "完成：示例写作第二课",
         "description": "完成课时「示例写作第二课」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：改一版示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例写作结果二"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -510,6 +756,22 @@
         "lessonId": "intern-01-week1",
         "title": "完成：第一周：示例任务",
         "description": "完成课时「第一周：示例任务」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "记录示例清单",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例站点 demo.example.com"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -548,6 +810,22 @@
         "title": "完成：第二周：示例任务",
         "description": "完成课时「第二周：示例任务」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "整理示例材料",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -585,6 +863,22 @@
         "title": "完成：第三周：示例任务",
         "description": "完成课时「第三周：示例任务」的全部场景"
       }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "提交示例成果",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果"
+            ]
+          }
+        ]
+      }
     ]
   },
   {
@@ -621,6 +915,22 @@
         "lessonId": "intern-04-week4",
         "title": "完成：第四周：示例任务",
         "description": "完成课时「第四周：示例任务」的全部场景"
+      }
+    ],
+    "steps": [
+      {
+        "num": 1,
+        "title": "记录示例反馈",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例反馈"
+            ]
+          }
+        ]
       }
     ]
   }

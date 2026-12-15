@@ -97,7 +97,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
       "course": "production-internship",
       "status": "published",
       "kicker": "生产实习 · 第 1 周",
-      "phase": "Phase 1 · 四周",
+      "phase": "四周任务",
       "lede": "这一周不考技能，只摸底……",
       "content": {
         "id": "<课程云 Lesson.id>",
@@ -125,6 +125,16 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
           "lessonId": "<课程云 Lesson.id>",
           "title": "完成课时",
           "description": "完成本课时全部场景"
+        }
+      ],
+      "steps": [
+        {
+          "num": 1,
+          "title": "领任务：四个测评是必做，不是四选一",
+          "do": "从实践页领任务……",
+          "blocks": [
+            { "kind": "note", "label": "四个站与各自的主路径", "lines": ["……"] }
+          ]
         }
       ],
       "tip": "……",
@@ -156,6 +166,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - 课程：侧车 `course-meta.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项），否则不下发；
 - 课时：云上有、侧车有 `lesson-display` 且 `status=published` 才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
 - `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
+- `lessons[].steps` 为课堂侧展示步骤（来自 `lesson-display`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；无侧车步骤时回退为课件提示；
 - `lessons[].status` 固定回 `published`（能出现在载荷里的都已过白名单）。
 
 ### 班级

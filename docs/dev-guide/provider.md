@@ -171,7 +171,7 @@ flowchart TD
 - qtclass 不直读课程云的 OSS 桶，只走 API；
 - qtcloud-course 不知道侧车的存在，也就不会知道「上架」这件事；
 - 展示/编排元数据（`icon` `badge` `meta` `track` `audience` `online` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；
-- 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；旧课堂侧块结构 `steps[].blocks` 展示投影已退出 `/content` 契约。
+- 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；课堂展示用的 `steps[].blocks` 仍随 `/content` 下发（取自 `lesson-display`，无侧车步骤时回退为课件提示）。
 
 ## 八、回归状态
 
