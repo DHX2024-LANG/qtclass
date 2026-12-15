@@ -1,9 +1,10 @@
-// 测试夹具：合成假数据，字段形状照内容契约；不引用线上内容快照、真实站点或真实链接。
-// 夹具源在 tests/fixtures/sample-content/，与 tests/fixtures/content/（内容同步快照）分开。
-import courses from '../../../../tests/fixtures/sample-content/course/lite-courses.json'
+// 测试夹具：合成假数据，字段形状照 /content 契约；不引用线上内容快照、真实站点或真实链接。
+// 内容实体示例在 tests/fixtures/sample-content/cloud/，侧车在 course/ learn/ crowd/；
+// 这里只放 Lite 消费用的合成载荷。
+import courses from './fixtures/lite-courses.json'
 import cohorts from '../../../../tests/fixtures/sample-content/learn/cohorts.json'
 import examples from '../../../../tests/fixtures/sample-content/course/examples.json'
-import lessons from '../../../../tests/fixtures/sample-content/course/lessons.json'
+import lessons from './fixtures/lessons.json'
 import tasks from '../../../../tests/fixtures/sample-content/crowd/tasks.json'
 import { setContentForTest } from '../services/content'
 import type { Content } from '../services/content'

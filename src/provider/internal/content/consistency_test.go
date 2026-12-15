@@ -8,7 +8,8 @@ import (
 )
 
 // TestSampleContent_KeyConsistency 合成夹具的键一致性守卫：
-// 同键必同名，lessons / cohorts / examples 的 course 必在 lite-courses 键集内。
+// 内容实体只在 cloud/（课程云导出）；侧车 course-meta / lesson-display / examples / cohorts
+// 引用的课程键必须都在课程云键集内，课时展示必须绑定到存在的课时。
 // 真实内容快照的同一组约束见父仓 scripts/check-content.py。
 func TestSampleContent_KeyConsistency(t *testing.T) {
 	base := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
@@ -23,55 +24,93 @@ func TestSampleContent_KeyConsistency(t *testing.T) {
 		}
 	}
 
-	var liteCourses []struct {
-		Slug string `json:"slug"`
+	var courses []struct {
+		ID   string `json:"id"`
 		Name string `json:"name"`
 	}
-	read("course/lite-courses.json", &liteCourses)
-	bySlug := make(map[string]string, len(liteCourses))
-	for _, c := range liteCourses {
-		bySlug[c.Slug] = c.Name
-	}
-
-	var studio struct {
-		Courses []struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-		} `json:"courses"`
-	}
-	read("course/courses.json", &studio)
-	for _, c := range studio.Courses {
-		if name, ok := bySlug[c.ID]; ok && name != c.Name {
-			t.Fatalf("同键异名 %s: courses.json=%s lite-courses.json=%s", c.ID, c.Name, name)
+	read("cloud/courses.json", &courses)
+	courseKeys := make(map[string]bool, len(courses))
+	for _, c := range courses {
+		key := c.Name
+		if key == "" {
+			key = c.ID
 		}
+		if key == "" || c.ID == "" {
+			t.Fatalf("课程缺键: %+v", c)
+		}
+		if courseKeys[key] {
+			t.Fatalf("课程键重复: %s", key)
+		}
+		courseKeys[key] = true
 	}
 
 	var lessons []struct {
-		Course string `json:"course"`
+		ID       string `json:"id"`
+		CourseID string `json:"courseId"`
 	}
-	read("course/lessons.json", &lessons)
-	var cohorts []struct {
-		Course string `json:"course"`
-	}
-	read("learn/cohorts.json", &cohorts)
-	var examples []struct {
-		Course string `json:"course"`
-	}
-	read("course/examples.json", &examples)
-
+	read("cloud/lessons.json", &lessons)
+	lessonCourse := make(map[string]string, len(lessons))
 	for i, l := range lessons {
-		if _, ok := bySlug[l.Course]; !ok {
-			t.Fatalf("lessons[%d] course=%q 不在 lite-courses 键集", i, l.Course)
+		if l.ID == "" {
+			t.Fatalf("lessons[%d] 缺 id", i)
+		}
+		if _, ok := courseKeys[l.CourseID]; !ok {
+			t.Fatalf("lessons[%d] courseId=%q 不在课程云键集", i, l.CourseID)
+		}
+		if _, dup := lessonCourse[l.ID]; dup {
+			t.Fatalf("课时 ID 重复: %s", l.ID)
+		}
+		lessonCourse[l.ID] = l.CourseID
+	}
+
+	var metas []struct {
+		Key string `json:"key"`
+	}
+	read("course/course-meta.json", &metas)
+	seenMeta := make(map[string]bool, len(metas))
+	for i, m := range metas {
+		if _, ok := courseKeys[m.Key]; !ok {
+			t.Fatalf("course-meta[%d] key=%q 不在课程云键集", i, m.Key)
+		}
+		if seenMeta[m.Key] {
+			t.Fatalf("course-meta key 重复: %s", m.Key)
+		}
+		seenMeta[m.Key] = true
+	}
+
+	var displays []struct {
+		LessonID string `json:"lessonId"`
+		Course   string `json:"course"`
+	}
+	read("course/lesson-display.json", &displays)
+	for i, d := range displays {
+		if d.LessonID == "" {
+			t.Fatalf("lesson-display[%d] 缺 lessonId", i)
+		}
+		courseID, ok := lessonCourse[d.LessonID]
+		if !ok {
+			t.Fatalf("lesson-display[%d] lessonId=%q 不在课程云课时集", i, d.LessonID)
+		}
+		if d.Course == "" {
+			t.Fatalf("lesson-display[%d] 缺 course", i)
+		}
+		if _, ok := courseKeys[d.Course]; !ok {
+			t.Fatalf("lesson-display[%d] course=%q 不在课程云键集", i, d.Course)
+		}
+		if d.Course != courseID {
+			t.Fatalf("lesson-display[%d] course=%q 与课时 courseId=%q 不一致", i, d.Course, courseID)
 		}
 	}
-	for i, c := range cohorts {
-		if _, ok := bySlug[c.Course]; !ok {
-			t.Fatalf("cohorts[%d] course=%q 不在 lite-courses 键集", i, c.Course)
+
+	for _, rel := range []string{"course/examples.json", "learn/cohorts.json"} {
+		var list []struct {
+			Course string `json:"course"`
 		}
-	}
-	for i, e := range examples {
-		if _, ok := bySlug[e.Course]; !ok {
-			t.Fatalf("examples[%d] course=%q 不在 lite-courses 键集", i, e.Course)
+		read(rel, &list)
+		for i, row := range list {
+			if _, ok := courseKeys[row.Course]; !ok {
+				t.Fatalf("%s[%d] course=%q 不在课程云键集", rel, i, row.Course)
+			}
 		}
 	}
 }

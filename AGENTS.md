@@ -4,8 +4,8 @@
 
 ## 内容归属
 
-- 内容实体（Course / Lesson）归课程云（qtcloud-course provider）；应用侧侧车在 OSS 桶 `qtclass-provider`，按分组：`course/`（`course-meta.json` 展示/编排元数据、`lesson-display.json` 课时展示投影、`examples.json`）、`learn/`（cohorts、enrollments 报名）、`crowd/`（tasks）；provider 运行时聚合课程云实体与侧车（60 秒缓存）并经 `GET /content` / `GET /courses` 下发（带 `version`）；二进制不带内容数据，`src/lite/` 只留壳，不在 lite 新增课程内容数据文件
-- `tests/fixtures/content/` 是侧车内容同步快照，同样按 `course/ learn/ crowd/` 分组（用于 `ossutil` 上传 OSS 与本地目录直读，不进镜像、不被服务读取）；改侧车内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（最多 60 秒生效），不改代码不发版；课程/课时正本改课程云 OSS；lite 页面文案、路由、样式归 lite
+- **课程云 OSS 是课程内容实体的唯一事实源**；qtclass 不直读课程云桶，而是通过 qtcloud-course API 读取（`<API_BASE>/qtcloud-course` 的 `/courses` `/lessons`）。应用侧侧车在 OSS 桶 `qtclass-provider`，按分组：`course/`（`course-meta.json` 展示/编排元数据、`lesson-display.json` 课时展示投影、`examples.json`）、`learn/`（cohorts、enrollments 报名）、`crowd/`（tasks）；provider 运行时聚合课程云 API 实体与侧车（60 秒缓存）并经 `GET /content` / `GET /courses` 下发（带 `version`）；二进制不带内容数据，`src/lite/` 只留壳，不在 lite 新增课程内容数据文件
+- `tests/fixtures/content/` 是侧车内容同步快照，同样按 `course/ learn/ crowd/` 分组（用于 `ossutil` 上传 OSS 与本地目录直读，不进镜像、不被服务读取）；改侧车内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（最多 60 秒生效），不改代码不发版；课程/课时正本改课程云；lite 页面文案、路由、样式归 lite
 - 新增 provider 端点后，记得在 `categories/quanttide-platform/scripts/api-gateway/deploy.sh` 补路由（网关手工配并记录）
 
 ## 测试

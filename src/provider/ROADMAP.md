@@ -1,17 +1,17 @@
 # ROADMAP — qtclass-provider
 
-数据面，应用侧集成层：下游 Studio / Lite / Site，上游自持（内容事实源在 OSS 桶，脱钩课程云 / 学习云，客户端契约不变，留回归缝）。
+数据面，应用侧集成层：下游 Studio / Lite / Site；上游 **qtcloud-course**（课程/课时内容实体；唯一事实源在课程云 OSS，经课程云 API 提供）与 **qtcloud-auth**（身份）；应用侧只留展示侧车、班级、报名与任务，落在 OSS 桶 `qtclass-provider`。
 
 **v0.1 里的角色 = 契约的落笔处之一，但接口不超前。** 模型未定不浇筑——本阶段只做两件事：把任务链路的模型定义收敛进一版契约，保持既有骨架运行。契约定型后，下方任务链路照契约施工。
 
-已交付（运行中）：服务骨架、FC 部署管道；beta.1 重写为仓内自持（`GET /courses|/cohorts` 原样下发、`GET /me` 转发 qtcloud-auth，课程云/学习云依赖与播放器/回写端点下线，studio 走本地资产兜底）；v0.2.0 内容移出二进制——数据不再编进镜像，事实源改 OSS、provider 运行时读取（改内容只传 OSS，不发版），仓内只留内容同步快照；v0.2.1 桶内按云分组 `course/ learn/ crowd/`（`auth/` 组本仓无对象），键与仓内快照目录同构；测试夹具改为合成数据 `tests/fixtures/sample-content/`，测试不读内容快照。
+已交付（运行中）：服务骨架、FC 部署管道；beta.1 重写为应用侧内容服务（`GET /courses|/cohorts` 原样下发、`GET /me` 转发 qtcloud-auth，学习云依赖与播放器/回写端点下线）；v0.2.0 内容移出二进制——数据不再编进镜像，provider 运行时读取（改内容只传 OSS，不发版），仓内只留内容同步快照；v0.2.1 桶内按云分组 `course/ learn/ crowd/`（`auth/` 组本仓无对象），键与仓内快照目录同构；测试夹具改为合成数据 `tests/fixtures/sample-content/`，测试不读内容快照；**v0.3.0（2026-12-15）回灌**——内容实体（Course / Lesson）改从课程云 API（`<API_BASE>/qtcloud-course` 的 `/courses` `/lessons`）读取，qtclass OSS 只留应用侧侧车 `course/course-meta.json`、`course/lesson-display.json`、`course/examples.json` 与 `learn/cohorts.json`、`crowd/tasks.json`；旧 `course/{courses,lite-courses,lessons}.json` 退出事实源并从桶清理（备份 `_backup/2026-12-15/`）；课程云桶 `source/` 旧 seed 素材同步归档。
 
 ## v0.1：模型定义进契约（不铺接口）
 
 - [ ] **任务书与任务实例分离**：任务书仓内版本化（修订 = 分叉、合稿 = 裁决），实例 = 派发记录——修订不改实例、回灌不丢轨迹。这是模板 / 实例第一刀在本仓的落点
 - [ ] **状态表即流程定义**：五状态迁移逐个接口守卫，不允许绕过
 - [ ] **criterion 挂载**：每任务一条判定；判定与反馈是实例侧事件，挂实例不挂任务书
-- [ ] **自带存储与内容源定形**：报名存储已双驱动（file/oss，键 `learn/enrollments/`），内容已上 OSS（按云分组 `course/ learn/ crowd/`，仓内仅内容同步快照）；剩 learner × criterion 与任务模型仓内定义（契约按 studio 静态数据先行验证）
+- [ ] **自带存储与内容源定形**：报名存储已双驱动（file/oss，键 `learn/enrollments/`）；内容实体已回归课程云（课程云 OSS 唯一事实源，qtcloud-course API 提供），qtclass 桶只留侧车；剩 learner × criterion 与任务模型仓内定义（契约按 studio 静态数据先行验证）
 - [ ] **真实业务约束进契约**：任务关联订单来源；交付前经不同机器 / 系统验证；报名为周期性意愿确认；记录行动与其效果的对应关系
 
 ## 契约后：任务链路照契约施工
@@ -38,9 +38,9 @@
 
 ## 云回归（回灌）
 
-- 触发：云模型稳定 + 第二个消费者出现（训练营独立售卖、企业培训接入）
-- 回灌：内容迁回课程云、账本迁回学习云、任务模型对齐新契约；回归缝 = 客户端契约不变，应用侧零改动
-- 仓内期间缓存纪律：仓内是缓存不是事实源，带出处、可重建，回灌以云为准
+- **已回归（2026-12-15）**：课程内容实体（Course / Lesson / Scene / Criterion）以课程云 OSS 为唯一事实源，由 qtcloud-course API 提供给本服务（qtclass 不直读课程云桶）；qtclass 桶只留应用侧侧车（展示元数据、课时展示投影、示例）、班级、报名与任务。旧课程内容副本已从桶清理。回归缝 = 客户端契约不变，应用侧零改动（`provider/v0.3.0` + `lite/v0.5.9` + `studio/v0.2.4` 同批上线）。
+- **待回归**：账本迁回学习云、任务模型对齐新契约。
+- **缓存纪律**：qtclass 侧文件是展示投影与应用数据，不是课程内容事实源，可重建；改内容走课程云（API / 存储），改上架状态与侧车才动 qtclass 桶。
 - 学习云起步路径（回归后）：整合内容生产工具链 → HTML 教学原型试效果 → 蓝图试效果 → 基础数据就绪后链路跑通
 
 ## 远期

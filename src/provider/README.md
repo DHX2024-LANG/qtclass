@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）从课程云读取**；应用侧只留展示侧车（展示元数据、课时展示投影、班级、示例、任务）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/` `crowd/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份只转发 qtcloud-auth；唯一写入面是报名记录。二进制不带内容数据——改内容只传 OSS / 改课程云，不改代码、不发版。
+qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）只从课程云 API 读取**（`<API_BASE>/qtcloud-course`，内容唯一事实源在课程云 OSS，qtclass 不直读课程云桶）；应用侧只留展示侧车（展示元数据、课时展示投影、班级、示例、任务）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/` `crowd/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份只转发 qtcloud-auth；唯一写入面是报名记录。二进制不带内容数据——改内容走课程云，改侧车/上架状态才传 qtclass 桶，不改代码、不发版。
 
 ## 运行
 
@@ -60,13 +60,13 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 **内容实体：课程云**（`<API_BASE>/qtcloud-course` 的 `/courses` 与 `/lessons`）；**应用侧侧车：OSS 桶 `qtclass-provider`**（对象键 = 本地目录相对路径，两侧同构）：
 
 ```
-oss://qtclass-provider/content/
+oss://qtclass-provider/
 ├── course/   course-meta.json · lesson-display.json · examples.json   展示元数据 / 课时投影 / 示例
 ├── learn/    cohorts.json · enrollments/{班}/{sub}                    班级与报名记录
 └── crowd/    tasks.json                                              众包任务
 ```
 
-`course-meta.json` 存课程展示/编排元数据（图标/徽标/课程卡文案/难度/阶段编排），`lesson-display.json` 存课时展示投影（Lite 块结构）；课程与课时实体（标题/归属/顺序）一律来自课程云。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 退出事实源。
+`course-meta.json` 存课程展示/编排元数据（图标/徽标/课程卡文案/难度/阶段编排），`lesson-display.json` 存课时展示投影（Lite 块结构）；课程与课时实体（标题/归属/顺序）一律来自课程云 API。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 已从桶清理（备份 `_backup/2026-12-15/`），不再作为事实源。
 
 **课堂上架由侧车白名单控制**（课程云是内容库，不等于课堂货架）：
 - 课程级：`course-meta.online` 为 `true` 才进课堂；
@@ -76,7 +76,7 @@ oss://qtclass-provider/content/
 侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。改侧车：
 
 ```bash
-ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/content/ --force   # 最多 60 秒生效
+ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 最多 60 秒生效
 ```
 
 仓内 `../../tests/fixtures/content/` 是**侧车内容同步快照**，不进镜像、不被服务读取；测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`（含 `cloud/` 课程云导出与侧车），不读内容快照。

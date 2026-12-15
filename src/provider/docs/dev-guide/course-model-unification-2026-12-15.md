@@ -25,8 +25,10 @@
 - Studio：`assets/course_list.json`、`isProd`、测试夹具同步新键与新名
 - 一致性守卫：`tests/fixtures/sample-content` 单测见 `src/provider/internal/content/consistency_test.go`；内容快照与跨仓键集检查见父仓 `scripts/check-content.py`
 
-## 尚未完成（阶段 2 后半与阶段 3）
+## 已完成（阶段 2 后半与阶段 3，2026-12-15）
 
-- 课程云 provider：写入面鉴权（qtcloud-auth）、校验与 ETag、稳定版、IaC 收口
-- 回灌：qtclass provider 聚合课程云内容实体 + 应用侧侧车；停写 qtclass OSS 课程文件
-- 回归验收与 CI 常驻守卫
+- 课程云 provider：写入面鉴权（qtcloud-auth）、校验与 ETag、稳定版 `provider/v0.2.0`、IaC 收口
+- 回灌：qtclass provider 聚合课程云 API 内容实体 + 应用侧侧车（`provider/v0.3.0`），旧 qtclass OSS 课程文件退出事实源并从桶清理；课程云桶旧 `source/` 素材归档到 `_backup/2026-12-15/`
+- 客户端同批：`lite/v0.5.9`（按 slug 认亲）、`studio/v0.2.4`（`prod` 迁 `production-internship`）；线上 `/content` 5 课 / 24 课时，`/courses` 3 课
+- 回归验收与 CI 常驻守卫：父仓 Guard（钉版一致 + 内容键一致性 + 档案 JSON 合法），provider 夹具键一致性测试
+- 边界：**课程云 OSS 是内容实体唯一事实源，qtcloud-course 通过 API 提供给 qtclass**（qtclass 不直读课程云桶）；qtclass 桶只留展示侧车、班级、报名与任务
