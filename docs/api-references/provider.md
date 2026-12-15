@@ -1,23 +1,26 @@
 # Provider API 参考
 
-qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）内容实体与学习云（qtcloud-learn）完成记录与进度/立项，向 Studio / Site 交付展示契约与回写通道。本服务不设独立存储。
+qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的内容实体与身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设独立内容存储——内容实体读课程云，展示侧车与报名记录在应用侧 OSS。
 
-实现位于 `src/provider`，路由组装见 `cmd/server/main.go`；设计决策见 `docs/dev-guide/provider.md`。
+实现位于 `src/provider`，路由组装见 `src/provider/cmd/server/main.go`；设计决策见 `docs/dev-guide/provider.md`。
 
 ## 通用约定
 
-- 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`；
-- 状态码：200 成功、400 参数非法或引用不存在、401 缺少认证、404 资源不存在、502 上游不可用；
-- 认证：除健康检查与只读契约外均需 `Authorization: Bearer <token>`（qtcloud-auth 签发），回写与代理接口原样透传给学习云；
-- 上游地址由环境变量 `QTCLASS_API_BASE_URL` 派生：课程云 = `<base>/qtcloud-course`，学习云 = `<base>/qtcloud-learn`；该变量仅服务端运行时使用，客户端直接以本服务为基址。
+- 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
+- 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
+- 认证：内容只读接口（`/courses` `/content` `/cohorts`）与 `/healthz` 无需认证；`/me` `/enroll` `/enrollments` `/admin/enrollments` 需 `Authorization: Bearer <token>`（qtcloud-auth 签发）；
+- 上游地址由环境变量 `QTCLASS_API_BASE_URL` 派生：身份云 = `<base>/qtcloud-auth`，课程云 = `<base>/qtcloud-course`；该变量仅服务端运行时使用，客户端直接以本服务为基址；
+- 内容来源：本地 / 测试用 `QTCLASS_CONTENT_DIR` 目录直读，生产用 `QTCLASS_CONTENT_BUCKET` 桶（侧车在 `content/` 前缀）；课程云实体经 `<base>/qtcloud-course` 读取（本地可用 `QTCLASS_COURSE_DIR` 覆盖）。
 
-## 课程目录
+## 内容接口（只读，无需认证）
+
+### 课程目录
 
 ```http
 GET /courses
 ```
 
-Studio 课程列表的数据源形态。聚合课程云课程实体，按 `sortOrder` 排列：
+Studio 课程列表的数据源形态。课程与课时实体来自课程云，展示字段来自侧车，按侧车 `stages` 编排：
 
 ```json
 {
@@ -25,8 +28,21 @@ Studio 课程列表的数据源形态。聚合课程云课程实体，按 `sortO
     {
       "id": "production-internship",
       "name": "生产实习",
+      "icon": "🏭",
+      "badge": "生产实习 · 微型创业",
+      "badgeClass": "capstone",
       "desc": "走进真实业务",
-      "status": "open"
+      "meta": { "modules": 5, "duration": "2 周", "students": 38 },
+      "stages": [
+        {
+          "id": "weeks",
+          "name": "四周任务",
+          "lessons": [
+            { "id": "production-internship-first-tasks", "title": "第一周：四条业务线各试用一遍" },
+            { "id": "production-internship-week2-proposal", "title": "第二周：提案" }
+          ]
+        }
+      ]
     }
   ]
 }
@@ -34,101 +50,226 @@ Studio 课程列表的数据源形态。聚合课程云课程实体，按 `sortO
 
 字段说明：
 
-- `id`：课程 ID，后续播放器数据接口的路径参数；
-- `status`：展示语义，`open` 可学习（对应课程侧 published），`locked` 暂未开放（draft）；
-- 装饰字段（icon / badge 等）不下发，由客户端缺省兜底。
-
-## 播放器数据
-
-```http
-GET /courses/{id}/player    # 指定课程的播放器数据
-GET /player-data            # 兼容入口：首个已发布课程的播放器数据
-```
-
-结构对齐 Studio 播放器的 course.json 契约：
-
-```json
-{
-  "title": "生产实习",
-  "description": "走进真实业务",
-  "objectives": [],
-  "pathSteps": [
-    { "id": "less-1", "label": "创立故事", "segmentId": "scen-1" }
-  ],
-  "segments": {
-    "scen-1": {
-      "id": "scen-1",
-      "sceneKey": "open",
-      "duration": 15,
-      "title": "开场",
-      "caption": "确认 Zed 已启动",
-      "chapter": "创立故事",
-      "pathStepId": "less-1",
-      "criteria": ["cri-vibe-lesson1-zed"],
-      "video": "https://v/intro.mp4"
-    }
-  },
-  "interactions": {},
-  "interactionNodes": []
-}
-```
+- `id`：课程键，后续接口的路径参数；
+- `name`：显示名（课程云 `title`，缺省回退课程键）；
+- `desc`：课程云描述；
+- `stages`：阶段编排，来自侧车 `stages`；侧车无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
+- `lessons[].duration` / `lessons[].type`：来自侧车 `lessonMeta`，可缺省；
+- `icon` / `badge` / `badgeClass` / `meta`：装饰与编排元数据，可缺省，由客户端缺省兜底。
 
 组装规则：
 
-- `pathSteps` 按课时 `sortOrder` 排列，每条对应一个课时；`segmentId` 指向该课时第一个场景，供播放器直达入口；
-- `segments` 以场景 ID 为键，同一课时的场景按派发顺序以 `next` 链接，末段置 `action: "finish"`；每个片段必带 `caption` 与 `chapter`（所属课时标题）；
-- `criteria` 为该片段关联的标准 ID 组（场景级 + 所属课时级合并去重），是播放器验收判定后调用完成回写的依据；
-- 场景无时长元数据，`duration` 统一取原型值 15 秒。
+- 没有 Studio 展示元数据（`icon`/`badge`/`badgeClass`/`meta`/`stages` 全空）的课程不进目录；
+- 课时归属按课程键匹配，只下发属于该课程的课时。
 
-## 学习云代理
-
-客户端对学习云的调用一律经本服务转发：认证头与请求体原样透传，响应透传上游状态码与 JSON。代理路径映射由服务端持有，客户端不感知学习云内部结构。
-
-| 方法 | 本服务路径 | 上游路径 | 说明 |
-|------|-----------|---------|------|
-| POST | `/progress` | `/api/courses/prod/progress` | 进度上报 `{moduleId, name}` → `{max, last}` |
-| POST | `/proposals` | `/api/proposals` | 提交立项（5 问 + 方向类型 + 组队信息） |
+### Lite 内容载荷
 
 ```http
-POST /progress
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{ "moduleId": 2, "name": "立项" }
+GET /content
 ```
 
-## 完成回写
+Lite 页面的内容载荷——课程、班级、示例、课时、任务五类集合一次拿全：
 
-一条验收标准达成即提交一条记录；一组则逐条提交。
-
-```http
-POST /completions
-Content-Type: application/json
-Authorization: Bearer <token>
-
+```json
 {
-  "learner_id": "learner-001",
-  "criterion_id": "cri-vibe-lesson1-zed",
-  "status": "completed"
+  "version": 1,
+  "courses": [
+    {
+      "name": "AI编程",
+      "slug": "vibe-coding",
+      "track": "通识",
+      "level": "入门",
+      "audience": "不会写代码、想把想法做成能玩的东西的人",
+      "summary": "编程能力，在这里指的是把想法变成别人打开就能用的东西。",
+      "modules": ["照着做", "换个壳", "自己设计", "拿出去"],
+      "online": true
+    }
+  ],
+  "cohorts": [],
+  "examples": [],
+  "lessons": [
+    {
+      "name": "production-internship-first-tasks",
+      "course": "production-internship",
+      "title": "第一周：四条业务线各试用一遍",
+      "description": "四份测评是必做任务……",
+      "status": "published",
+      "kicker": "生产实习 · 第 1 周",
+      "phase": "Phase 1 · 四周",
+      "lede": "这一周不考技能，只摸底……",
+      "steps": [
+        {
+          "num": 1,
+          "title": "领任务：四个测评是必做，不是四选一",
+          "do": "从实践页领任务。",
+          "blocks": [ { "kind": "note", "label": "四个站与各自的主路径", "lines": ["……"] } ]
+        }
+      ],
+      "tip": "……",
+      "foot": "……"
+    }
+  ],
+  "tasks": []
 }
 ```
 
-处理规则：
+字段说明：
 
-1. **白名单**：`criterion_id` 必须存在于课程云标准全局清单——只接受播放器契约下发过的引用，防伪造；不在清单返回 400 `unknown criterion_id`；
-2. **幂等**：learner × criterion 已有记录时翻状态（内部更新），否则创建；重复提交不会堆积新记录；
-3. **认证必填**：缺失 Authorization 返回 401。
+- `version`：内容载荷契约版本，当前 `1`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
+- `courses` / `lessons`：按白名单装配（见下）；
+- `cohorts` / `examples` / `tasks`：侧车 JSON 原样下发，不在本服务重复建模。
 
-响应为学习云落库后的完成记录（含服务端派发的记录 ID）：
+组装规则（课堂货架白名单）：
 
-```json
-{ "id": "com-new", "learner_id": "learner-001", "criterion_id": "cri-vibe-lesson1-zed", "status": "completed" }
-```
+- 课程：侧车 `course-meta.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项），否则不下发；
+- 课时：云上有、侧车有 `lesson-display` 且 `status=published` 才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
+- `lessons[].steps` 为课时块结构（展示投影），缺省时由课时正文合成单步；
+- `lessons[].status` 固定回 `published`（能出现在载荷里的都已过白名单）。
 
-`status` 取值 `completed` 或 `not_completed`。
-
-## 辅助接口
+### 班级
 
 ```http
-GET /healthz    # 健康检查，返回纯文本 ok
+GET /cohorts
 ```
+
+班级载荷（招生状态、限额、报名窗口与入口）。侧车 `cohorts.json` 原样下发：
+
+```json
+[
+  {
+    "id": "ai-programming-1",
+    "course": "vibe-coding",
+    "name": "首期",
+    "status": "recruiting",
+    "quota": "免费 3~5 名",
+    "window": "免费班 11 月 23 日起开放",
+    "apply": "按第 1 课交成品：自己上线的游戏网址，附一段制作说明",
+    "signup": { "label": "发邮件报名", "href": "mailto:class@quanttide.cn" }
+  }
+]
+```
+
+- 报名守卫只用其中的 `id` 与 `status`（见 `POST /enroll`），其余字段原样透传给客户端；
+- `status` 为 `recruiting` 的班才可报名。
+
+## 身份与报名（需认证）
+
+### 当前登录人
+
+```http
+GET /me
+Authorization: Bearer <token>
+```
+
+返回身份云 `/userinfo` 的账号对象（字段与身份云一一对应）：
+
+```json
+{
+  "sub": "user-001",
+  "username": "alice",
+  "email": "alice@example.com",
+  "nickname": "Alice",
+  "picture": "https://…",
+  "role": "",
+  "updated_at": "…"
+}
+```
+
+- 身份判定不本地化，一律回查身份云；`role` 为平台角色（`admin` 或空）；
+- 认证失败见下方「认证失败口径」。
+
+### 报名一个班
+
+```http
+POST /enroll
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{ "cohortId": "ai-programming-1" }
+```
+
+- 报名守卫只认班级表的既有记录，不认客户端传来的课程名 / 状态；
+- 只有 `status=recruiting` 的班能报，已开班 / 已结课一律拒绝并回实际状态；
+- 幂等：同一人同一班重复提交返回既有记录，`created=false`，不堆积新记录。
+
+新建返回 201：
+
+```json
+{
+  "enrollment": { "subject": "user-001", "username": "alice", "cohortId": "ai-programming-1", "createdAt": "…" },
+  "created": true
+}
+```
+
+已报过返回 200，`created` 为 `false`。
+
+错误：
+
+| 状态码 | `error` | 说明 |
+|--------|---------|------|
+| 400 | `invalid body` / `cohortId required` | 请求体非法或缺 `cohortId` |
+| 401 | 见「认证失败口径」 | 缺少或无效凭据 |
+| 404 | `cohort not found` | 班级表无此班 |
+| 409 | `cohort not open for enrollment` | 非招生中，响应附 `status` 为实际状态 |
+| 500 | `enrollment not saved` | 存储写入失败 |
+| 503 | `content unavailable` | 内容源读不到（不伪装成「班不存在」） |
+
+### 我的报名
+
+```http
+GET /enrollments
+Authorization: Bearer <token>
+```
+
+当前登录人的全部报名（按报名先后），判断「已报名」用：
+
+```json
+{ "enrollments": [ { "subject": "user-001", "username": "alice", "cohortId": "ai-programming-1", "createdAt": "…" } ] }
+```
+
+### 后台报名视图
+
+```http
+GET /admin/enrollments?cohortId=ai-programming-1    # cohortId 可选
+Authorization: Bearer <token>
+```
+
+全量报名，需身份云 `role=admin`（普通登录账号 403）。同时回各班报名数，后台一眼看量：
+
+```json
+{
+  "enrollments": [ { "subject": "user-001", "username": "alice", "cohortId": "ai-programming-1", "createdAt": "…" } ],
+  "counts": { "ai-programming-1": 12 }
+}
+```
+
+- `counts` 为各班报名数（班级 id → 条数），不受 `cohortId` 过滤影响；
+- 管理员判定只看身份云给的角色，本服务不维护管理员名单。
+
+### 认证失败口径
+
+认证失败统一为 `{"error":"..."}`：
+
+| 状态码 | `error` | 触发 |
+|--------|---------|------|
+| 401 | `token_revoked` | 长期令牌已撤销（提示重建令牌） |
+| 401 | `token_expired` | 长期令牌已过期 |
+| 401 | `authorization required` | 缺少或无效凭据 |
+| 502 | `auth upstream unavailable` | 身份云故障，不放行 |
+
+## 健康检查
+
+```http
+GET /healthz
+```
+
+返回纯文本 `ok`。
+
+## 尚未提供的能力
+
+以下能力当前未接入，勿在客户端依赖：
+
+- **播放器数据**（`GET /courses/{id}/player`、`GET /player-data`）：尚未恢复，Studio 暂用本地资产兜底；
+- **学习云接入**（班级 / 学习成果、进度与立项代理）：按新模型（`Class` / `Learner` / `LearnArtifact`）接入，不恢复旧的 `POST /completions`、`criterion_id` 记账。
+
+现状与设计见 `docs/dev-guide/provider.md`。

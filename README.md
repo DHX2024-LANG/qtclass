@@ -1,20 +1,68 @@
 # 量潮课堂 (`qtclass`)
 
-## 仓库目录
+课程展示、课堂与实训的端上实现。课程内容实体以课程云为唯一事实源，本仓提供各端客户端与聚合 API；身份走量潮身份云，本仓不自建账号体系。
+
+## 入口
+
+| 入口 | 地址 | 能做什么 |
+|:-----|:-----|:---------|
+| 展示站 | <https://class.quanttide.com> | 课程展示与对外介绍 |
+| 课程站（Lite） | <https://lite.class.quanttide.com> | 匿名读课程目录与课节内容，不用登录 |
+| 课堂客户端（Studio） | <https://studio.class.quanttide.com> | 登录后上课、看进度与完成记录 |
+| 接口 | <https://api.quanttide.com/qtclass> | 课程目录、内容载荷、班级与报名，见 [API参考](docs/api-references/provider.md) |
+| 文档站 | <https://docs.class.quanttide.com> | 介绍、用户指南、API 参考、开发者指南 |
+
+## 各端
+
+| 端 | 路径 | 技术栈 | 角色 |
+|:---|:-----|:-------|:-----|
+| 展示站 | `src/site` | React + Vite | 招生门面，对外介绍与课程展示 |
+| Studio | `src/studio` | Flutter | 教学与管理工作台 + 互动播放器，登录后使用 |
+| Lite | `src/lite` | React + Vite | 学员面，匿名读课程、上课 |
+| Provider | `src/provider` | Go | 数据面，聚合课程云与身份；客户端唯一依赖的服务端 |
+| CLI | `src/cli` | Rust | 骨架，内置 skills 框架（对齐 qtcloud-cli） |
+
+## 仓库结构
 
 ```
 qtclass/
-├── docs/ # 所有非代码文档
-│   ├── brd/ # 业务需求文档：业务场景和痛点
-│   ├── prd/ # 产品需求文档：功能规格、用户故事、验收标准
-│   ├── ixd/ # 交互设计文档：原型、流程、组件交互规则
-│   ├── qa/ # 质量保障文档：测试用例、验收 checklist、合规验证
-│   ├── add/ # 架构设计文档：技术方案和实现细节
-│   ├── dev/ # 开发者文档：API 参考、集成指南、本地开发说明
-│   └── user/ # 用户文档：操作手册与配置指南
-└── src/ # 源代码
-    └── cli/ # 命令行工具（Rust 骨架）
+├── src/                    # 源代码，各端一个包
+│   ├── site/               #   展示站 · React + Vite
+│   ├── studio/             #   课堂客户端 · Flutter
+│   ├── lite/               #   学员面 · React + Vite
+│   ├── provider/           #   数据面 · Go
+│   └── cli/                #   命令行 · Rust
+├── docs/                   # 文档站源（MyST；docs/* tag 构建并部署）
+│   ├── intro/              #   简介
+│   ├── user-guide/         #   用户指南
+│   ├── api-references/     #   Provider API 参考
+│   └── dev-guide/          #   开发者指南（架构与设计决策）
+├── manifests/
+│   ├── terraform/          #   云资源 IaC（OSS、FC 等）
+│   └── mcp/                #   WorkBuddy 连接器资产
+├── scripts/                # 运维与开发脚本
+└── tests/                  # 端到端场景（起真栈跑），见 tests/README.md
 ```
+
+各端包内另有自己的 `ROADMAP.md`；根目录 `CHANGELOG.md` 记跨端收口，`STATUS.md` 是状态快照。
+
+## 开发与测试
+
+| 层 | 跑法 |
+|:---|:-----|
+| Provider 单元 | `cd src/provider && go test ./...` |
+| Lite 单测 / 组件 | `cd src/lite && npm test` |
+| Studio 单测 | `cd src/studio && flutter test` |
+| 端到端场景 | `./tests/run-e2e.sh`（起真栈：身份云 → 网关 → provider → lite） |
+
+端到端的场景依赖与栈拓扑见 [tests/README.md](tests/README.md)；改动流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 文档
+
+- 在线：<https://docs.class.quanttide.com>
+- 源码：`docs/`，推 `docs/*` tag 触发构建与部署
+- 接口：[Provider API 参考](docs/api-references/provider.md)
+- 设计：[开发者指南](docs/dev-guide/index.md)
 
 ## 课程体系
 
