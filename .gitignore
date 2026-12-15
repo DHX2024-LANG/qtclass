@@ -1,3 +1,8 @@
 node_modules/
 dist/
 docs/_build/
+
+# Python 测试
+__pycache__/
+*.pyc
+.pytest_cache/

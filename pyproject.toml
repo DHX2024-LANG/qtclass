@@ -1,0 +1,19 @@
+[project]
+name = "qtclass"
+version = "0.1.0"
+description = "量潮课堂 —— 课程展示、上课与完成记录"
+requires-python = ">=3.9"
+dependencies = ["requests>=2.28"]
+
+[project.optional-dependencies]
+test = ["pytest>=7.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "browser: 需要图形显示与 chrome，缺环境时跳过而非失败",
+]
+# 场景按文件名顺序跑：01 建身份、02 取内容、03 报名、04 验落盘、06 验后台。
+# 各场景通过 fixtures 自备前置，不靠执行顺序兜底。
