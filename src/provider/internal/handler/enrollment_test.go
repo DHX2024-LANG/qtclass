@@ -345,12 +345,13 @@ func TestAdminListEmptyIsArrayAndObject(t *testing.T) {
 // 三种令牌码给不同提示：撤销与过期都引导重建令牌，但文案要能分辨。
 func TestEnrollDistinguishesTokenCodes(t *testing.T) {
 	cases := []struct {
-		upstreamBody string
-		wantError    string
+		upstreamBody  string
+		wantError     string
+		wantChallenge string
 	}{
-		{`{"error":"token_revoked","error_description":"令牌已撤销"}`, "token_revoked"},
-		{`{"error":"token_expired","error_description":"令牌已过期"}`, "token_expired"},
-		{`{"error":"invalid_token"}`, "authorization required"},
+		{`{"error":"token_revoked","error_description":"令牌已撤销"}`, "token_revoked", identity.ChallengeRevoked},
+		{`{"error":"token_expired","error_description":"令牌已过期"}`, "token_expired", identity.ChallengeExpired},
+		{`{"error":"invalid_token"}`, "authorization_required", identity.ChallengeInvalidToken},
 	}
 	for _, tc := range cases {
 		t.Run(tc.wantError, func(t *testing.T) {
@@ -367,6 +368,9 @@ func TestEnrollDistinguishesTokenCodes(t *testing.T) {
 			if body["error"] != tc.wantError {
 				t.Fatalf("error = %q, want %q", body["error"], tc.wantError)
 			}
+			if got := rec.Header().Get("WWW-Authenticate"); got != tc.wantChallenge {
+				t.Fatalf("WWW-Authenticate = %q, want %q", got, tc.wantChallenge)
+			}
 			if got := rows(); len(got) != 0 {
 				t.Fatalf("鉴权失败却落了记录：%+v", got)
 			}
@@ -377,16 +381,17 @@ func TestEnrollDistinguishesTokenCodes(t *testing.T) {
 // /me 与报名同一套失败口径。
 func TestMeFailureMapping(t *testing.T) {
 	cases := []struct {
-		name       string
-		upstream   int
-		body       string
-		wantStatus int
-		wantError  string
+		name          string
+		upstream      int
+		body          string
+		wantStatus    int
+		wantError     string
+		wantChallenge string
 	}{
-		{"已撤销", http.StatusUnauthorized, `{"error":"token_revoked"}`, http.StatusUnauthorized, "token_revoked"},
-		{"已过期", http.StatusUnauthorized, `{"error":"token_expired"}`, http.StatusUnauthorized, "token_expired"},
-		{"无效", http.StatusUnauthorized, `{"error":"invalid_token"}`, http.StatusUnauthorized, "authorization required"},
-		{"上游挂", http.StatusInternalServerError, `boom`, http.StatusBadGateway, "auth upstream unavailable"},
+		{"已撤销", http.StatusUnauthorized, `{"error":"token_revoked"}`, http.StatusUnauthorized, "token_revoked", identity.ChallengeRevoked},
+		{"已过期", http.StatusUnauthorized, `{"error":"token_expired"}`, http.StatusUnauthorized, "token_expired", identity.ChallengeExpired},
+		{"无效", http.StatusUnauthorized, `{"error":"invalid_token"}`, http.StatusUnauthorized, "authorization_required", identity.ChallengeInvalidToken},
+		{"上游挂", http.StatusInternalServerError, `boom`, http.StatusBadGateway, "auth_upstream_unavailable", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -411,6 +416,9 @@ func TestMeFailureMapping(t *testing.T) {
 			}
 			if body["error"] != tc.wantError {
 				t.Fatalf("error = %q, want %q", body["error"], tc.wantError)
+			}
+			if got := rec.Header().Get("WWW-Authenticate"); got != tc.wantChallenge {
+				t.Fatalf("WWW-Authenticate = %q, want %q", got, tc.wantChallenge)
 			}
 		})
 	}

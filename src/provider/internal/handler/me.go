@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
@@ -24,20 +23,14 @@ func (h *MeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, user)
 }
 
-// writeAuthError 是本服务对外的失败口径：
-// 已撤销/已过期给专门错误码（用户该去重建令牌），其余无效凭据给 authorization required，
-// 身份云故障一律 502 且不放行。
+// writeAuthError 是本服务对外的失败口径：状态码、错误码与挑战头都归 toolkit，
+// 响应体保持本服务的一层形状 {"error":"<code>"}。
 func writeAuthError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, identity.ErrTokenRevoked):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token_revoked"})
-	case errors.Is(err, identity.ErrTokenExpired):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token_expired"})
-	case errors.Is(err, identity.ErrUnauthorized):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authorization required"})
-	default:
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "auth upstream unavailable"})
+	status, code, _ := identity.HTTPError(err)
+	if challenge := identity.WWWAuthenticate(err); challenge != "" {
+		w.Header().Set("WWW-Authenticate", challenge)
 	}
+	writeJSON(w, status, map[string]string{"error": code})
 }
 
 // isAdmin 管理员判定只看身份云给的角色，本服务不维护管理员名单。

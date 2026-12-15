@@ -4,6 +4,8 @@ package config
 import (
 	"os"
 	"strings"
+
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
 // Config 是服务端全部配置。
@@ -33,7 +35,7 @@ func Load() *Config {
 }
 
 // AuthBase 身份云上游基址（qtcloud-auth）。
-func (c *Config) AuthBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-auth" }
+func (c *Config) AuthBase() string { return identity.AuthBaseURL(c.APIBaseURL) }
 
 // CourseBase 课程云基址（内容实体上游，<base>/qtcloud-course）。
 func (c *Config) CourseBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-course" }
