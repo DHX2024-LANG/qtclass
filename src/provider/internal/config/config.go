@@ -7,7 +7,8 @@ import (
 )
 
 // Config 是服务端全部配置。
-// 上游依赖只有 qtcloud-auth（身份）；内容事实源在 OSS，不依赖课程云 / 学习云，也不进代码。
+// 上游有两个：qtcloud-auth（身份）与 qtcloud-course（课程/课时内容实体）；
+// 应用侧展示侧车与报名记录在 OSS，内容不进代码。
 type Config struct {
 	Addr          string // 监听地址，默认 ":8080"
 	APIBaseURL    string // API 网关基址（QTCLASS_API_BASE_URL），派生唯一上游：身份云 = <base>/qtcloud-auth

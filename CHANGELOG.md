@@ -6,6 +6,7 @@
 
 ### 变更
 
+- 本轮发版：provider/v0.3.0（回灌聚合课程云实体 + 课堂侧车上架白名单）、lite/v0.5.9（课程键统一，按 slug 认亲）、studio/v0.2.4（prod 迁 production-internship、显示名统一）
 - 内容快照按真实 OSS 迁移后刷新：侧车 `course-meta.json` 12 课、`lesson-display.json` 36 条（Lite 5 课全绑定 "lessonId"），cohorts/examples 外键为课程键；旧 `course/{courses,lite-courses,lessons}.json` 退出事实源（OSS 旧对象保留待回滚）
 - qtclass-provider 回灌：内容实体（课程/课时）改从课程云聚合（toolkit `go/v0.1.0`），应用侧只留侧车 `course/course-meta.json` 与 `course/lesson-display.json`；旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 退出事实源；快照与合成夹具同步迁移
 

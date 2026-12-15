@@ -24,7 +24,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | 变量 | 默认 | 说明 |
 |------|------|------|
 | `LISTEN_ADDR` | `:8080` | 监听地址 |
-| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生唯一上游 `qtcloud-auth`（`<base>/qtcloud-auth`） |
+| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生身份云 `qtcloud-auth`（`<base>/qtcloud-auth`）与课程云 `qtcloud-course`（`<base>/qtcloud-course`） |
 | `QTCLASS_CONTENT_BUCKET` | 空 | 侧车所在 OSS 桶（对象在 `course/ learn/ crowd/` 前缀下） |
 | `QTCLASS_CONTENT_DIR` | 空 | 本地侧车目录，配了就优先于 OSS；只给开发与 e2e |
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
