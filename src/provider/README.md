@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：内容事实源在 OSS（桶 `qtclass-provider`，按云分组 `course/` `learn/` `crowd/`），provider 运行时读取后为 Site / Lite / Studio 统一下发；身份只转发 qtcloud-auth；唯一写入面是报名记录。二进制不带内容数据——改内容只传 OSS，不改代码、不发版。
+qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）从课程云读取**；应用侧只留展示侧车（展示元数据、课时展示投影、班级、示例、任务）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/` `crowd/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份只转发 qtcloud-auth；唯一写入面是报名记录。二进制不带内容数据——改内容只传 OSS / 改课程云，不改代码、不发版。
 
 ## 运行
 
@@ -25,8 +25,9 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 |------|------|------|
 | `LISTEN_ADDR` | `:8080` | 监听地址 |
 | `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生唯一上游 `qtcloud-auth`（`<base>/qtcloud-auth`） |
-| `QTCLASS_CONTENT_BUCKET` | 空 | 内容所在 OSS 桶（对象在 `course/ learn/ crowd/` 前缀下） |
-| `QTCLASS_CONTENT_DIR` | 空 | 本地内容目录，配了就优先于 OSS；只给开发与 e2e |
+| `QTCLASS_CONTENT_BUCKET` | 空 | 侧车所在 OSS 桶（对象在 `course/ learn/ crowd/` 前缀下） |
+| `QTCLASS_CONTENT_DIR` | 空 | 本地侧车目录，配了就优先于 OSS；只给开发与 e2e |
+| `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
 | `QTCLASS_STORE_DRIVER` | `file` | 报名存储驱动：`file` / `oss` |
 | `QTCLASS_STORE_PATH` | `enrollments.json` | `file` 为文件路径，`oss` 为桶名 |
 | `QTCLASS_OSS_ENDPOINT` | `https://oss-cn-hangzhou.aliyuncs.com` | OSS endpoint（内容与存储共用） |
@@ -56,23 +57,24 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 
 ## 内容数据
 
-**事实源：OSS 桶 `qtclass-provider`，按云分组**（对象键 = 本地目录相对路径，两侧同构）：
+**内容实体：课程云**（`<API_BASE>/qtcloud-course` 的 `/courses` 与 `/lessons`）；**应用侧侧车：OSS 桶 `qtclass-provider`**（对象键 = 本地目录相对路径，两侧同构）：
 
 ```
 oss://qtclass-provider/content/
-├── course/   courses.json · lite-courses.json · lessons.json · examples.json   课程与课件
-├── learn/    cohorts.json · enrollments/{班}/{sub}                             班级与报名记录
-├── crowd/    tasks.json                                                        众包任务
-└── auth/     身份事实源在身份云，本仓无对象
+├── course/   course-meta.json · lesson-display.json · examples.json   展示元数据 / 课时投影 / 示例
+├── learn/    cohorts.json · enrollments/{班}/{sub}                    班级与报名记录
+└── crowd/    tasks.json                                              众包任务
 ```
 
-每次请求读，60 秒缓存：过期重取，取失败给上一份好的（宁可旧一点也不白屏），从没读到过才报错；任何一份缺失或为空整体 503，不给半份载荷。改内容：
+`course-meta.json` 存课程展示/编排元数据（图标/徽标/课程卡文案/难度/阶段编排），`lesson-display.json` 存课时展示投影（Lite 块结构）；课程与课时实体（标题/归属/顺序）一律来自课程云。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 退出事实源。
+
+侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。改侧车：
 
 ```bash
 ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/content/ --force   # 最多 60 秒生效
 ```
 
-`courses.json` 与 `lite-courses.json` 是两套契约，不合并：前者供 Studio 目录，后者供 Lite 页面。仓内 `../../tests/fixtures/content/` 是**内容同步快照**（同样按 `course/ learn/ crowd/` 分组），不进镜像、不被服务读取，供本地 `QTCLASS_CONTENT_DIR` 与上传 OSS 对齐；内容大改后从 OSS 拉一份刷新。测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`，不读内容快照。
+仓内 `../../tests/fixtures/content/` 是**侧车内容同步快照**，不进镜像、不被服务读取；测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`（含 `cloud/` 课程云导出与侧车），不读内容快照。
 
 ## 报名存储
 

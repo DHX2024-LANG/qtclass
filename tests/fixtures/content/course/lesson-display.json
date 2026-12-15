@@ -1,7 +1,7 @@
 [
   {
-    "name": "creative-comic",
     "course": "vibe-creating",
+    "name": "creative-comic",
     "title": "完整制作你的第一部漫画",
     "description": "六步把一段小说变成一部漫画草稿。工具用元宝，每步都告诉你「做完会看到什么」",
     "status": "published",
@@ -148,8 +148,8 @@
     "foot": "先完整走一遍产线，再回头抠细节"
   },
   {
-    "name": "creative-hello-world",
     "course": "vibe-creating",
+    "name": "creative-hello-world",
     "title": "关键格 · 用 AI 生成你的第一张图",
     "description": "五步把一段小说变成一张图：让 AI 教你读懂、替你写提示词、生成图片、再教你怎么写、最后收焦点。",
     "status": "published",
@@ -273,8 +273,8 @@
     "foot": "不用记，开口问就行"
   },
   {
-    "name": "creative-readers",
     "course": "vibe-creating",
+    "name": "creative-readers",
     "title": "拿出去 · 找三位读者看你的漫画",
     "description": "前两课的读者是你自己和 AI。这一课把四页递到真人手里，只问三个问题。",
     "status": "published",
@@ -388,8 +388,8 @@
     "foot": "承认自己看不出自己画得清不清楚，才有读者"
   },
   {
-    "name": "creative-stage2-1-show-not-tell",
     "course": "vibe-creating",
+    "name": "creative-stage2-1-show-not-tell",
     "title": "展示而非告知 · 从头讲一个故事",
     "description": "前两课把别人的小说变成画面。这一课自己从头讲一个故事，并且只靠画面讲。",
     "status": "published",
@@ -524,8 +524,8 @@
     "foot": "把解释留给观众"
   },
   {
-    "name": "creative-stage2-2-emotion-variants",
     "course": "vibe-creating",
+    "name": "creative-stage2-2-emotion-variants",
     "title": "从一个情绪出发 · 发散、指认、展开",
     "description": "上一课把 AI 的解释划掉。这一课让它先给你十种画法，再收成一篇。",
     "status": "published",
@@ -647,8 +647,8 @@
     "foot": "故事感来自你自己那件事"
   },
   {
-    "name": "creative-stage2-3-external-check",
     "course": "vibe-creating",
+    "name": "creative-stage2-3-external-check",
     "title": "章末外检 · 三个人，三种讲法",
     "description": "上一章的门问「哪里看不懂」，这一章的门问「你自己怎么讲」——同一套骨架，方向反过来。",
     "status": "published",
@@ -770,8 +770,8 @@
     "foot": "一章结束不看你自己满意不满意"
   },
   {
-    "name": "hello-world",
     "course": "vibe-coding",
+    "name": "hello-world",
     "title": "做出你的第一个游戏",
     "description": "照着六步做出并上线你的第一个游戏，全程不用写代码。",
     "status": "published",
@@ -914,8 +914,8 @@
     "foot": "做出来，就是胜利 · 先做起来，别管为什么"
   },
   {
-    "name": "lesson-2-coffee-shop",
     "course": "vibe-coding",
+    "name": "lesson-2-coffee-shop",
     "title": "换个壳，又是新游戏",
     "description": "把串串摊改成咖啡店——玩法数值一个没动，只换了皮。",
     "status": "published",
@@ -1046,8 +1046,8 @@
     "foot": "万变不离其宗 · 原来软件就这么简单"
   },
   {
-    "name": "lesson-3-worker",
     "course": "vibe-coding",
+    "name": "lesson-3-worker",
     "title": "这回，你说了不算",
     "description": "只给一个模糊想法，让 AI 先出设计方案再实现，玩法规则全变了。",
     "status": "published",
@@ -1197,8 +1197,8 @@
     "foot": "想法是种子 · AI 帮你把它长成游戏"
   },
   {
-    "name": "lesson-4-publish",
     "course": "vibe-coding",
+    "name": "lesson-4-publish",
     "title": "拿出去，给人玩",
     "description": "离开 AI，做海报发到自己的账号、找真人、听真话。跨 3-7 天，慢慢来。",
     "status": "published",
@@ -1370,8 +1370,8 @@
     "foot": "做出来只是开始 · 有人玩，才算完成"
   },
   {
-    "name": "lesson-5-store-dashboard",
     "course": "vibe-coding",
+    "name": "lesson-5-store-dashboard",
     "title": "从游戏出发，做一个真实的门店经营看板",
     "description": "把你开的咖啡店，从「能玩的游戏」改成「能给店主看的经营看板」——营业额、客流、库存、趋势全是真实门店每天盯的数。",
     "status": "published",
@@ -1515,8 +1515,8 @@
     "foot": "从游戏到现实世界 · 你做的东西，开始有用了"
   },
   {
-    "name": "production-internship-first-tasks",
     "course": "production-internship",
+    "name": "production-internship-first-tasks",
     "title": "第一周：四条业务线各试用一遍",
     "description": "四份测评是必做任务：数据、课堂、云、咨询的 Lite 各走一遍主路径，三类问题分开记；每站末尾交一条下一步改动项（页面/步骤 → 改前/改后 → 怎么验证），最后在飞书表单里交记录与改动项。",
     "status": "published",
@@ -1637,8 +1637,8 @@
     "foot": "先把东西用一遍，再给出一条可核对的改法"
   },
   {
-    "name": "production-internship-week2-proposal",
     "course": "production-internship",
+    "name": "production-internship-week2-proposal",
     "title": "第二周：把卡住的地方提成 Issue",
     "description": "第一周你只是用，这一周你要把用出来的问题变成一条能被受理的 Issue——课堂 Site 与 Lite 各一条；正文必须让维护者只读正文就能判断做不做、怎么做。",
     "status": "published",
@@ -1749,8 +1749,8 @@
     "foot": "先让问题被认下来，再谈改它"
   },
   {
-    "name": "production-internship-week3-contribution",
     "course": "production-internship",
+    "name": "production-internship-week3-contribution",
     "title": "第三周：把你的名字留在 commit 上",
     "description": "上周的 Issue 被受理了，这一周在它上面开 PR、过评审、合进主分支，拿到带你署名的 commit；PR 描述必须写清改前改后、自测结果与验证方式。",
     "status": "published",
@@ -1853,8 +1853,8 @@
     "foot": "第一次合入之后，你就从用户跨到贡献者了"
   },
   {
-    "name": "production-internship-week4-feedback",
     "course": "production-internship",
+    "name": "production-internship-week4-feedback",
     "title": "第四周：找陌生人替我们走一遍",
     "description": "测评是我们自己走一遍找问题，这一周找真实的陌生用户替我们走：课堂 Site 五个人，课堂 Lite 三名学员加两名未报名者；最终交记录与至少一条可直接排期的下一步迭代建议。",
     "status": "published",
@@ -1990,8 +1990,8 @@
     "foot": "一个完整的 Phase 到这里收口：证据和可验证的改法一起交给产品"
   },
   {
-    "name": "work-1-ad-teardown",
     "course": "vibe-working",
+    "name": "work-1-ad-teardown",
     "title": "扒同类的广告怎么放",
     "description": "总裁视角的第一课：游戏已上架 TapTap、靠激励视频挣钱。这一课不碰内部数据，只做公开取证——挑三个同类小游戏，各玩一局，把广告的位置、时机、奖励、能否跳过逐项记下并截图，做成对照卡，最后挑一条最适合我们这一局的做法并说明理由。",
     "status": "published",
@@ -2097,8 +2097,8 @@
     "foot": "这一课不给答案，只给证据：做生意先看别人怎么做。"
   },
   {
-    "name": "work-2-reward-design",
     "course": "vibe-working",
+    "name": "work-2-reward-design",
     "title": "广告换什么奖励",
     "description": "换个壳：第 1 课看广告放在哪，这一课看广告换了什么。列出这一局能给的奖励，逐个自问愿不愿意为它看三十秒、下一局还想不想开；回到三个同类记它们的奖励与频次上限；定出主奖励与上限并说清为什么是这个数；最后写清牺牲了什么。",
     "status": "published",
@@ -2204,8 +2204,8 @@
     "foot": "广告不是骚扰，是一笔交易——先问自己愿不愿意换。"
   },
   {
-    "name": "work-3-dau-inference",
     "course": "vibe-working",
+    "name": "work-3-dau-inference",
     "title": "反推日活，只用公开信号",
     "description": "这门课最硬的一课：不能碰后台数据，却要算出回报率，所以用 TapTap 上公开的评分、评价条数、下载量与评价时间分布，配同类游戏自己算出的评价率，反推我们的日活量级并给出三档。每一环假设写在纸上，待核清单写明哪个数要问谁。",
     "status": "published",
@@ -2311,8 +2311,8 @@
     "foot": "拿不到后台数据不是借口，是常态：能把「我大概知道」推成「我能说清我怎么知道的」。"
   },
   {
-    "name": "work-4-ad-proposal",
     "course": "vibe-working",
+    "name": "work-4-ad-proposal",
     "title": "出改动建议，算三档区间",
     "description": "把前三课拼成一份能上会的建议：领约束卡（三次改动以内、不许加新玩法、广告次数上限、不许诱导、只用公开数据），按同类证据选改动，搭出收益算式（日活×局数×广告位×展示率×eCPM÷1000）逐项标出处，代入第 3 课的三档日活算出三档区间，并把最坏那档写在第一屏、附待核清单。",
     "status": "published",
@@ -2418,8 +2418,8 @@
     "foot": "总裁交的不是决心，是一个能被别人复算的数。"
   },
   {
-    "name": "work-5-pitch",
     "course": "vibe-working",
+    "name": "work-5-pitch",
     "title": "讲给真人听，让他问你这数怎么来的",
     "description": "收口课：把改动建议讲给一个真懂行的人——玩过这类游戏的人、在职产品或运营、做过投放的人。三分钟讲完改什么、预期区间、牺牲什么，只问三件事：信不信这个数、哪一步假设最弱、会不会做这个改动。记原话不辩论，按最弱那一环重算三档。",
     "status": "published",
@@ -2525,8 +2525,8 @@
     "foot": "总裁的报告要过董事会，不是过自己：能被追问的人，才算真的算过。"
   },
   {
-    "name": "work-hello-world",
     "course": "vibe-working",
+    "name": "work-hello-world",
     "title": "总裁查岗：一句话摸清家底",
     "description": "当一回总裁：发一句话让 AI 去公开渠道查运营状况，交一份带来源、能下判断的简报。",
     "status": "draft",
@@ -2687,8 +2687,8 @@
     "foot": "从“做出来”扩展到“看清楚”——换个它答不上来的问题，就是下一局。"
   },
   {
-    "name": "writing-1-one-line-theme",
     "course": "vibe-writing",
+    "name": "writing-1-one-line-theme",
     "title": "缝两个元素，压成一句话",
     "description": "把一个底层营生和一个高位身份缝成一个故事，压进 25 字，再按雪花写作法扩成一段",
     "status": "published",
@@ -2804,8 +2804,8 @@
     "foot": "AI 能把任何想法写漂亮，所以要练的是相反方向：压到不能再压，看还剩不剩一个故事。"
   },
   {
-    "name": "writing-2-new-shell",
     "course": "vibe-writing",
+    "name": "writing-2-new-shell",
     "title": "换个壳，又是新故事",
     "description": "骨架不动，换掉营生、身份落差与那套规则，长出第二个故事",
     "status": "published",
@@ -2910,8 +2910,8 @@
     "foot": "这一课证明缝法可复用：方法不变，材料换掉，故事就是新的。"
   },
   {
-    "name": "writing-3-within-constraints",
     "course": "vibe-writing",
+    "name": "writing-3-within-constraints",
     "title": "这回，你说了不算",
     "description": "领一张约束卡，在别人给的要求里再换一个故事，禁忌条逼你换解法",
     "status": "published",
@@ -2993,8 +2993,8 @@
     "foot": "约束越具体，你越必须真的设计，而不是随手写自己习惯的那一款。"
   },
   {
-    "name": "writing-4-cross-model-review",
     "course": "vibe-writing",
+    "name": "writing-4-cross-model-review",
     "title": "换个模型，盲评一遍",
     "description": "模型 A 写、模型 B 零上下文盲评、评论发回 A 照改，两轮无新问题即收敛",
     "status": "published",
@@ -3090,8 +3090,8 @@
     "foot": "一个人的稿子只有被不知道背景的人读过，才算真的被读过。"
   },
   {
-    "name": "writing-5-readers",
     "course": "vibe-writing",
+    "name": "writing-5-readers",
     "title": "拿出去，给人读",
     "description": "三位读者、三个问题、取交集改一轮，最后公开发一次拿到链接",
     "status": "published",

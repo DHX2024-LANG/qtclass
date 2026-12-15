@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"path/filepath"
 
 	"github.com/quanttide/qtclass-provider/internal/config"
 	"github.com/quanttide/qtclass-provider/internal/content"
@@ -25,10 +26,10 @@ func main() {
 	}
 }
 
-// buildRouter 组装路由。内容事实源在 OSS（QTCLASS_CONTENT_BUCKET 的 content/ 前缀），
-// 本地与 e2e 用 QTCLASS_CONTENT_DIR 目录直读；身份校验转发 qtcloud-auth；
-// 不依赖课程云 / 学习云，也不把内容数据编进二进制。
-// 唯一的写入面是报名记录，驱动由 QTCLASS_STORE_DRIVER 决定（file / oss）。
+// buildRouter 组装路由。内容实体（Course / Lesson）从课程云读取；
+// qtclass 侧车（展示元数据 / 课时投影 / 班级 / 示例 / 任务）在 OSS
+// （QTCLASS_CONTENT_BUCKET 的 content/ 前缀），本地与 e2e 用 QTCLASS_CONTENT_DIR 目录直读；
+// 身份校验转发 qtcloud-auth。唯一的写入面是报名记录，驱动由 QTCLASS_STORE_DRIVER 决定（file / oss）。
 func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	st, err := store.New(store.Config{Driver: cfg.StoreDriver, Path: cfg.StorePath})
 	if err != nil {
@@ -69,15 +70,25 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	return mux, nil
 }
 
-// contentSource 选内容读取面：QTCLASS_CONTENT_DIR 优先（本地直读），
-// 否则走 OSS 桶（QTCLASS_CONTENT_BUCKET）。两个都没配就启动失败——
-// 内容读不到时线上只会白屏，不如起不来早暴露。
+// contentSource 选内容读取面：
+//   - 本地 / e2e：QTCLASS_CONTENT_DIR 直读侧车，课程云实体读 QTCLASS_COURSE_DIR（缺省 ContentDir/cloud）
+//   - 生产：侧车走 OSS 桶（QTCLASS_CONTENT_BUCKET），课程云实体走 <API_BASE>/qtcloud-course HTTP
+//
+// 两者都没配就启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
 func contentSource(cfg *config.Config) (content.Source, error) {
 	if cfg.ContentDir != "" {
-		return content.NewDirSource(cfg.ContentDir), nil
+		cloudDir := cfg.CourseDir
+		if cloudDir == "" {
+			cloudDir = filepath.Join(cfg.ContentDir, "cloud")
+		}
+		return content.NewDirSourceWithCourse(cfg.ContentDir, cloudDir), nil
 	}
 	if cfg.ContentBucket == "" {
 		return nil, fmt.Errorf("内容源未配置：设 QTCLASS_CONTENT_DIR（本地目录）或 QTCLASS_CONTENT_BUCKET（OSS 桶）")
 	}
-	return content.NewOSSSource(cfg.ContentBucket)
+	sidecar, err := content.NewOSSSidecar(cfg.ContentBucket)
+	if err != nil {
+		return nil, err
+	}
+	return content.NewAggregate(sidecar, content.NewHTTPCloud(cfg.CourseBase())), nil
 }

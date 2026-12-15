@@ -1,0 +1,457 @@
+[
+  {
+    "key": "vibe-creating",
+    "track": "通识",
+    "level": "入门",
+    "audience": "想把一段小说画成漫画的人",
+    "summary": "创意能力是这门课的正题：把一个念头变成别人看得懂、愿意看下去的东西。课上画的那几页漫画只是练手的壳，换一段文字、换一种媒介，你也知道从哪起手、怎么判断别人接没接住。",
+    "modules": [
+      "视觉化改写",
+      "分镜脚本",
+      "逐格制作",
+      "文字瘦身",
+      "保存发布",
+      "读者反馈",
+      "展示而非告知",
+      "情绪发散",
+      "章末外检"
+    ],
+    "online": true
+  },
+  {
+    "key": "vibe-working",
+    "track": "通识",
+    "level": "入门",
+    "audience": "想自己判断一个小游戏能不能挣钱的人",
+    "summary": "办公能力练到什么程度算过关：手上没有完整数据，也能判断一笔钱该不该花，并且把判断说到别人能追着问。课上的小游戏只是练习的题目，换个部门、换门生意，同一套判断照样成立。",
+    "modules": [
+      "扒同类",
+      "奖励设计",
+      "反推日活",
+      "算区间",
+      "讲给真人"
+    ],
+    "online": true
+  },
+  {
+    "key": "vibe-coding",
+    "track": "通识",
+    "level": "入门",
+    "audience": "不会写代码、想把想法做成能玩的东西的人",
+    "summary": "编程能力，在这里指的是把想法变成别人打开就能用的东西。课上做的游戏和看板只是载体；换成任何一个你想做的东西，从起手到上线是同一条路。",
+    "modules": [
+      "照着做",
+      "换个壳",
+      "自己设计",
+      "拿出去"
+    ],
+    "online": true,
+    "icon": "🎧",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "meta": {
+      "modules": 4,
+      "duration": "1 周",
+      "students": 64
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "name": "AI 编程入门",
+        "lessonIds": [
+          "vc1-1",
+          "vc1-2"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "提示词基础",
+        "lessonIds": [
+          "vc2-1",
+          "vc2-2"
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "代码产出与验证",
+        "lessonIds": [
+          "vc3-1",
+          "vc3-2"
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "项目实战",
+        "lessonIds": [
+          "vc4-1"
+        ]
+      }
+    ],
+    "lessonMeta": {
+      "vc1-1": {
+        "duration": "8 min",
+        "type": "阅读"
+      },
+      "vc1-2": {
+        "duration": "10 min",
+        "type": "视频"
+      },
+      "vc2-1": {
+        "duration": "12 min",
+        "type": "视频"
+      },
+      "vc2-2": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "vc3-1": {
+        "duration": "15 min",
+        "type": "视频"
+      },
+      "vc3-2": {
+        "duration": "15 min",
+        "type": "练习"
+      },
+      "vc4-1": {
+        "duration": "20 min",
+        "type": "练习"
+      }
+    }
+  },
+  {
+    "key": "vibe-writing",
+    "track": "通识",
+    "level": "入门",
+    "audience": "手里有素材、想把它们写成短篇的人",
+    "summary": "写作能力有两半：把零散的生活素材收成一个立得住、别人愿意读完的故事；以及不靠自我感觉判断它到底成不成。课上写那三个短篇，是练这一件事的量，不是目的。",
+    "modules": [
+      "缝元素",
+      "换壳",
+      "约束卡",
+      "盲评",
+      "给真人读"
+    ],
+    "online": true
+  },
+  {
+    "key": "production-internship",
+    "track": "职业",
+    "level": "实训",
+    "audience": "拿企业真实课题当毕业论文的大四学员",
+    "summary": "这门课练的是能不能真的参与企业生产：在别人的项目里接活、按要求交付、被评审、被退回重做，最后交出的东西有人真用。四周的任务清单是脚手架，过了这四周，你要能直接进项目。",
+    "modules": [
+      "测评与记录",
+      "提案",
+      "贡献",
+      "外部反馈"
+    ],
+    "online": true,
+    "icon": "🏭",
+    "badge": "生产实习 · 微型创业",
+    "badgeClass": "capstone",
+    "meta": {
+      "modules": 5,
+      "duration": "2 周",
+      "students": 38
+    },
+    "stages": [
+      {
+        "id": "m1",
+        "name": "一、量潮是谁",
+        "lessonIds": [
+          "m1-1",
+          "m1-2",
+          "m1-3"
+        ]
+      },
+      {
+        "id": "m2",
+        "name": "二、业务与市场",
+        "lessonIds": [
+          "m2-1",
+          "m2-2"
+        ]
+      },
+      {
+        "id": "m3",
+        "name": "三、方法论",
+        "lessonIds": [
+          "m3-1",
+          "m3-2"
+        ]
+      },
+      {
+        "id": "m4",
+        "name": "四、方案与实施",
+        "lessonIds": [
+          "m4-1",
+          "m4-2"
+        ]
+      },
+      {
+        "id": "m5",
+        "name": "五、复盘与展示",
+        "lessonIds": [
+          "m5-1",
+          "m5-2"
+        ]
+      }
+    ],
+    "lessonMeta": {
+      "m1-1": {
+        "duration": "阅读 10 min",
+        "type": "阅读"
+      },
+      "m1-2": {
+        "duration": "阅读 8 min",
+        "type": "阅读"
+      },
+      "m1-3": {
+        "duration": "视频 15 min",
+        "type": "视频"
+      },
+      "m2-1": {
+        "duration": "阅读 10 min",
+        "type": "阅读"
+      },
+      "m2-2": {
+        "duration": "视频 12 min",
+        "type": "视频"
+      },
+      "m3-1": {
+        "duration": "视频 15 min",
+        "type": "视频"
+      },
+      "m3-2": {
+        "duration": "阅读 10 min",
+        "type": "阅读"
+      },
+      "m4-1": {
+        "duration": "阅读 12 min",
+        "type": "阅读"
+      },
+      "m4-2": {
+        "duration": "视频 15 min",
+        "type": "视频"
+      },
+      "m5-1": {
+        "duration": "阅读 8 min",
+        "type": "阅读"
+      },
+      "m5-2": {
+        "duration": "视频 12 min",
+        "type": "视频"
+      }
+    }
+  },
+  {
+    "key": "knowledge-work",
+    "online": false,
+    "icon": "📁",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "meta": {
+      "modules": 4,
+      "duration": "1 周",
+      "students": 86
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "name": "文档即资产",
+        "lessonIds": [
+          "kw1-1",
+          "kw1-2"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "信息收集与整理",
+        "lessonIds": [
+          "kw2-1",
+          "kw2-2"
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "知识输出",
+        "lessonIds": [
+          "kw3-1"
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "工作流闭环",
+        "lessonIds": [
+          "kw4-1"
+        ]
+      }
+    ],
+    "lessonMeta": {
+      "kw1-1": {
+        "duration": "8 min",
+        "type": "阅读"
+      },
+      "kw1-2": {
+        "duration": "12 min",
+        "type": "练习"
+      },
+      "kw2-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "kw2-2": {
+        "duration": "15 min",
+        "type": "视频"
+      },
+      "kw3-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "kw4-1": {
+        "duration": "15 min",
+        "type": "练习"
+      }
+    }
+  },
+  {
+    "key": "big-data-intro",
+    "online": false,
+    "icon": "📊",
+    "badge": "进阶",
+    "badgeClass": "intermediate",
+    "meta": {
+      "modules": 4,
+      "duration": "2 周",
+      "students": 52
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "name": "大数据是什么",
+        "lessonIds": [
+          "bd1-1"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "技术栈全景",
+        "lessonIds": [
+          "bd2-1",
+          "bd2-2"
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "典型应用",
+        "lessonIds": [
+          "bd3-1",
+          "bd3-2"
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "案例拆解",
+        "lessonIds": [
+          "bd4-1"
+        ]
+      }
+    ],
+    "lessonMeta": {
+      "bd1-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "bd2-1": {
+        "duration": "12 min",
+        "type": "视频"
+      },
+      "bd2-2": {
+        "duration": "12 min",
+        "type": "视频"
+      },
+      "bd3-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "bd3-2": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "bd4-1": {
+        "duration": "15 min",
+        "type": "视频"
+      }
+    }
+  },
+  {
+    "key": "data-engineering",
+    "online": false,
+    "icon": "🛠️",
+    "badge": "高阶",
+    "badgeClass": "advanced",
+    "meta": {
+      "modules": 4,
+      "duration": "2 周",
+      "students": 41
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "name": "数据管道基础",
+        "lessonIds": [
+          "de1-1",
+          "de1-2"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "清洗与标准化",
+        "lessonIds": [
+          "de2-1",
+          "de2-2"
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "存储与调度",
+        "lessonIds": [
+          "de3-1"
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "交付与分析",
+        "lessonIds": [
+          "de4-1"
+        ]
+      }
+    ],
+    "lessonMeta": {
+      "de1-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "de1-2": {
+        "duration": "10 min",
+        "type": "阅读"
+      },
+      "de2-1": {
+        "duration": "15 min",
+        "type": "视频"
+      },
+      "de2-2": {
+        "duration": "12 min",
+        "type": "练习"
+      },
+      "de3-1": {
+        "duration": "12 min",
+        "type": "阅读"
+      },
+      "de4-1": {
+        "duration": "10 min",
+        "type": "阅读"
+      }
+    }
+  }
+]

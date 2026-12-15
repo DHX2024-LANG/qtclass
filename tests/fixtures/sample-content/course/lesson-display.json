@@ -1,0 +1,472 @@
+[
+  {
+    "lessonId": "create-01-one",
+    "course": "demo-create",
+    "name": "create-01-one",
+    "title": "示例创意第一课",
+    "description": "示例创意第一课描述",
+    "status": "published",
+    "kicker": "示例创意 · 第 1 课",
+    "phase": "阶段一 · 起步",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：准备材料",
+        "do": "示例动作一",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例指令",
+            "text": "示例复制文本一"
+          },
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果一"
+            ]
+          }
+        ]
+      },
+      {
+        "num": 2,
+        "title": "第二步：完成作品",
+        "do": "示例动作二",
+        "blocks": [
+          {
+            "kind": "code",
+            "label": "示例运行",
+            "lines": [
+              {
+                "tone": "run",
+                "text": "示例运行行"
+              },
+              {
+                "tone": "ok",
+                "text": "示例完成行"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "示例链接",
+            "url": "https://demo.example.com/result",
+            "tip": "示例提示"
+          },
+          {
+            "kind": "image",
+            "label": "示例对照图",
+            "src": "/lessons/create-01-one/demo-shot.png",
+            "alt": "示例对照图",
+            "tip": "示例图提示"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "create-02-two",
+    "course": "demo-create",
+    "name": "create-02-two",
+    "title": "示例创意第二课",
+    "description": "示例创意第二课描述",
+    "status": "published",
+    "kicker": "示例创意 · 第 2 课",
+    "phase": "阶段一 · 起步",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：继续练习",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果二"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "create-03-three",
+    "course": "demo-create",
+    "name": "create-03-three",
+    "title": "示例创意第三课",
+    "description": "示例创意第三课描述",
+    "status": "published",
+    "kicker": "示例创意 · 第 3 课",
+    "phase": "阶段二 · 进阶",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：进入进阶",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果三"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "create-04-four",
+    "course": "demo-create",
+    "name": "create-04-four",
+    "title": "示例创意第四课",
+    "description": "示例创意第四课描述",
+    "status": "published",
+    "kicker": "示例创意 · 第 4 课",
+    "phase": "阶段二 · 进阶",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：收尾",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果四"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "office-01-one",
+    "course": "demo-office",
+    "name": "office-01-one",
+    "title": "示例办公第一课",
+    "description": "示例办公第一课描述",
+    "status": "published",
+    "kicker": "示例办公 · 第 1 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "打开示例工具",
+        "do": "示例办公动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例办公指令",
+            "text": "示例办公指令"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "office-02-two",
+    "course": "demo-office",
+    "name": "office-02-two",
+    "title": "示例办公第二课",
+    "description": "示例办公第二课描述",
+    "status": "published",
+    "kicker": "示例办公 · 第 2 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "整理示例结果",
+        "do": "示例办公动作二",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例办公结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "office-99-draft",
+    "course": "demo-office",
+    "name": "office-99-draft",
+    "title": "草稿课时",
+    "description": "草稿课时描述",
+    "status": "draft",
+    "kicker": "示例办公 · 草稿",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "草稿步骤",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "草稿结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "code-01-first",
+    "course": "demo-code",
+    "name": "code-01-first",
+    "title": "示例编程第一课",
+    "description": "示例编程第一课描述",
+    "status": "published",
+    "kicker": "示例编程 · 第 1 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：打开示例工具",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例编程指令",
+            "text": "示例编程指令一"
+          },
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果一"
+            ]
+          }
+        ]
+      },
+      {
+        "num": 2,
+        "title": "第二步：完成示例",
+        "do": "示例动作二",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果二"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "code-02-second",
+    "course": "demo-code",
+    "name": "code-02-second",
+    "title": "示例编程第二课",
+    "description": "示例编程第二课描述",
+    "status": "published",
+    "kicker": "示例编程 · 第 2 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：继续示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例编程结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "code-03-third",
+    "course": "demo-code",
+    "name": "code-03-third",
+    "title": "示例编程第三课",
+    "description": "示例编程第三课描述",
+    "status": "published",
+    "kicker": "示例编程 · 第 3 课",
+    "phase": "阶段二",
+    "steps": [
+      {
+        "num": 1,
+        "title": "复制示例提示词",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "copy",
+            "label": "复制示例编程提示词",
+            "text": "示例编程提示词三"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "write-01-one",
+    "course": "demo-write",
+    "name": "write-01-one",
+    "title": "示例写作第一课",
+    "description": "示例写作第一课描述",
+    "status": "published",
+    "kicker": "示例写作 · 第 1 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：写一段示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例写作结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "write-02-two",
+    "course": "demo-write",
+    "name": "write-02-two",
+    "title": "示例写作第二课",
+    "description": "示例写作第二课描述",
+    "status": "published",
+    "kicker": "示例写作 · 第 2 课",
+    "phase": "阶段一",
+    "steps": [
+      {
+        "num": 1,
+        "title": "第一步：改一版示例",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例写作结果二"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "intern-01-week1",
+    "course": "demo-intern",
+    "name": "intern-01-week1",
+    "title": "第一周：示例任务",
+    "description": "第一周示例描述",
+    "status": "published",
+    "kicker": "示例实习 · 第 1 周",
+    "phase": "阶段一 · 四周",
+    "steps": [
+      {
+        "num": 1,
+        "title": "记录示例清单",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例站点 demo.example.com"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "intern-02-week2",
+    "course": "demo-intern",
+    "name": "intern-02-week2",
+    "title": "第二周：示例任务",
+    "description": "第二周示例描述",
+    "status": "published",
+    "kicker": "示例实习 · 第 2 周",
+    "phase": "阶段一 · 四周",
+    "steps": [
+      {
+        "num": 1,
+        "title": "整理示例材料",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "intern-03-week3",
+    "course": "demo-intern",
+    "name": "intern-03-week3",
+    "title": "第三周：示例任务",
+    "description": "第三周示例描述",
+    "status": "published",
+    "kicker": "示例实习 · 第 3 周",
+    "phase": "阶段一 · 四周",
+    "steps": [
+      {
+        "num": 1,
+        "title": "提交示例成果",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例结果"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "lessonId": "intern-04-week4",
+    "course": "demo-intern",
+    "name": "intern-04-week4",
+    "title": "第四周：示例任务",
+    "description": "第四周示例描述",
+    "status": "published",
+    "kicker": "示例实习 · 第 4 周",
+    "phase": "阶段一 · 四周",
+    "steps": [
+      {
+        "num": 1,
+        "title": "记录示例反馈",
+        "do": "示例动作",
+        "blocks": [
+          {
+            "kind": "note",
+            "label": "做完你会看到",
+            "lines": [
+              "示例反馈"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

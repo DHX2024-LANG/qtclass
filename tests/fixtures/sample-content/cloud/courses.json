@@ -1,0 +1,51 @@
+[
+  {
+    "id": "demo-create",
+    "title": "示例创意",
+    "name": "demo-create",
+    "level": "通识",
+    "description": "示例创意课程摘要"
+  },
+  {
+    "id": "demo-office",
+    "title": "示例办公",
+    "name": "demo-office",
+    "level": "通识",
+    "description": "示例办公课程摘要"
+  },
+  {
+    "id": "demo-code",
+    "title": "示例编程",
+    "name": "demo-code",
+    "level": "通识",
+    "description": "示例编程课程摘要"
+  },
+  {
+    "id": "demo-write",
+    "title": "示例写作",
+    "name": "demo-write",
+    "level": "通识",
+    "description": "示例写作课程摘要"
+  },
+  {
+    "id": "demo-intern",
+    "title": "示例实习",
+    "name": "demo-intern",
+    "level": "职业",
+    "description": "示例实习课程摘要"
+  },
+  {
+    "id": "demo-hidden",
+    "title": "隐藏示例",
+    "name": "demo-hidden",
+    "level": "领域",
+    "description": "隐藏示例课程摘要"
+  },
+  {
+    "id": "sample-studio-course",
+    "title": "示例目录课程",
+    "name": "sample-studio-course",
+    "level": "学科",
+    "description": "合成测试用课程目录条目。"
+  }
+]

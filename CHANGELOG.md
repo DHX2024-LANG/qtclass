@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- qtclass-provider 回灌：内容实体（课程/课时）改从课程云聚合（toolkit `go/v0.1.0`），应用侧只留侧车 `course/course-meta.json` 与 `course/lesson-display.json`；旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 退出事实源；快照与合成夹具同步迁移
+
 ### Added
 
 - 文档站上线：`docs/` 按 qtconsult 体例成站（介绍、用户指南、API参考、开发者指南），`docs/*` tag 构建 MyST 站并上传 OSS、刷新 CDN，入口 <https://docs.class.quanttide.com>（首版 docs/v0.1.0-alpha.1）

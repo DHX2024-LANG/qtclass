@@ -1,17 +1,21 @@
 package content
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // 夹具目录：合成测试数据（不含线上内容；字段形状照契约）。
 func fixtureDir(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
-	if _, err := os.Stat(filepath.Join(dir, "course", "lessons.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "course", "course-meta.json")); err != nil {
 		t.Fatalf("合成夹具缺失 %s: %v", dir, err)
 	}
 	return dir
@@ -47,53 +51,95 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	}
 }
 
-// 目录直读：改文件立刻生效——这是「内容不进二进制」的可测面。
-func TestDirSourceReadsFresh(t *testing.T) {
-	dir := t.TempDir()
-	for _, key := range []string{
-		"course/courses.json", "course/lite-courses.json", "course/examples.json",
-		"course/lessons.json", "learn/cohorts.json", "crowd/tasks.json",
-	} {
-		path := filepath.Join(dir, filepath.FromSlash(key))
+// writeFixture 写一组最小可用的侧车 + 课程云导出文件。
+func writeFixture(t *testing.T, dir string) {
+	t.Helper()
+	files := map[string]string{
+		"course/course-meta.json":    `[{"key":"c1","track":"通识","level":"入门","online":true}]`,
+		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","status":"published","steps":[]}]`,
+		"course/examples.json":       `[]`,
+		"learn/cohorts.json":         `[]`,
+		"crowd/tasks.json":           `[]`,
+		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介"}]`,
+		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":""}]`,
+	}
+	for rel, body := range files {
+		path := filepath.Join(dir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(`[{"id":"x"}]`), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
+}
+
+// 目录直读：改文件立刻生效——这是「内容不进二进制」的可测面。
+func TestDirSourceReadsFresh(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
 	src := NewDirSource(dir)
-	if _, err := src.Content(); err != nil {
-		t.Fatalf("Content: %v", err)
-	}
-	// 改文件后不重启再读，就是新值
-	if err := os.WriteFile(filepath.Join(dir, "course", "lessons.json"), []byte(`[{"id":"y"}]`), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	body, err := src.Content()
 	if err != nil {
 		t.Fatalf("Content: %v", err)
 	}
-	if !strings.Contains(string(body), `"y"`) {
+	if !strings.Contains(string(body), `"l1"`) {
+		t.Fatalf("内容缺课时: %.200s", body)
+	}
+	// 改展示投影后不重启再读，就是新值
+	path := filepath.Join(dir, "course", "lesson-display.json")
+	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","status":"published","steps":[]}]`
+	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	body, err = src.Content()
+	if err != nil {
+		t.Fatalf("Content: %v", err)
+	}
+	if !strings.Contains(string(body), `"l1-new"`) {
 		t.Fatalf("内容没有跟着文件走: %.200s", body)
 	}
 }
 
-// 缺文件整体报错，不给半份载荷。
+// 缺侧车整体报错，不给半份载荷。
 func TestDirSourceMissingFileFails(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "course"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "course", "courses.json"), []byte(`[]`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixture(t, dir)
 	src := NewDirSource(dir)
 	if _, err := src.Courses(); err != nil {
 		t.Fatalf("Courses: %v", err)
 	}
+	if err := os.Remove(filepath.Join(dir, "learn", "cohorts.json")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := src.Content(); err == nil {
-		t.Fatal("Content 应该报错（缺五份里的其余四份）")
+		t.Fatal("Content 应该报错（缺 cohorts）")
+	}
+}
+
+// 内容实体取自课程云：改课程云标题，输出跟着走（侧车不存标题）。
+func TestAggregate_EntitiesFromCloud(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	path := filepath.Join(dir, "cloud", "courses.json")
+	newCloud := `[{"id":"c1","title":"云上标题","name":"c1","level":"通识","description":"简介"}]`
+	if err := os.WriteFile(path, []byte(newCloud), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	src := NewDirSource(dir)
+	studio, err := src.Courses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(studio), `"云上标题"`) {
+		t.Fatalf("Studio 目录未取课程云标题: %.200s", studio)
+	}
+	lite, err := src.Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(lite), `"云上标题"`) {
+		t.Fatalf("Lite 载荷未取课程云标题: %.200s", lite)
 	}
 }
 
@@ -105,5 +151,49 @@ func TestCohortLookupFromSource(t *testing.T) {
 	}
 	if _, ok, err := lookup("no-such-cohort"); err != nil || ok {
 		t.Fatalf("未知班应 ok=false 且无错，got ok=%v err=%v", ok, err)
+	}
+}
+
+// 课程云不可用：有上一份好的则陈旧降级；从没拉到过则报错（上层 503）。
+func TestHTTPCloud_StaleFallback(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /courses", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":"c1","title":"课","name":"c1","level":"通识"}]`))
+	})
+	mux.HandleFunc("GET /lessons", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"title":"课1","id":"l1","courseId":"c1","content":""}]`))
+	})
+	srv := httptest.NewServer(mux)
+	cloud := NewHTTPCloud(srv.URL)
+
+	courses, lessons, err := cloud.Load(context.Background())
+	if err != nil || len(courses) != 1 || len(lessons) != 1 {
+		t.Fatalf("Load = (%d, %d, %v)", len(courses), len(lessons), err)
+	}
+
+	// 过期 + 上游挂了 → 用上一份好的
+	srv.Close()
+	cloud.fetchedAt = time.Now().Add(-2 * cloudCacheTTL)
+	courses, lessons, err = cloud.Load(context.Background())
+	if err != nil || len(courses) != 1 || len(lessons) != 1 {
+		t.Fatalf("stale Load = (%d, %d, %v)", len(courses), len(lessons), err)
+	}
+
+	// 从没成功过 + 上游挂了 → 报错
+	dead := NewHTTPCloud("http://127.0.0.1:1")
+	if _, _, err := dead.Load(context.Background()); err == nil {
+		t.Fatal("无缓存时上游不可用应报错")
+	}
+}
+
+// 解析校验：侧车不是合法 JSON 时不静默吞掉。
+func TestAggregate_InvalidSidecar(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	if err := os.WriteFile(filepath.Join(dir, "course", "course-meta.json"), []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewDirSource(dir).Courses(); err == nil {
+		t.Fatal("非法侧车 JSON 应报错")
 	}
 }

@@ -1,50 +1,435 @@
-// Package content 是内容数据的读取与装配层。
+// Package content 是内容数据的聚合与装配层。
 //
-// 事实源在 OSS（桶 qtclass-provider 的 content/ 前缀），provider 运行时读取；
-// 开发与测试用 QTCLASS_CONTENT_DIR 指本地目录直读。二进制里不带任何内容数据——
-// 改内容 = 传 OSS，不改代码、不发版。
-// 仓内 tests/fixtures/content/ 只是内容同步快照：不进镜像、不被服务读取；测试用合成夹具 sample-content。
+// 内容实体（Course / Lesson）从课程云读；qtclass 侧只留展示侧车：
+// 课程展示元数据、课时展示投影、班级、示例、任务。
+// 事实源在 OSS（桶 qtclass-provider 的 content/ 前缀），开发与测试用 QTCLASS_CONTENT_DIR 目录直读。
 package content
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
-	"strconv"
+
+	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
 
 // ContentVersion 内容载荷契约版本。
 // Lite 按它判断自己能否渲染：版本不认识时页面给提示，不猜字段。
 const ContentVersion = 1
 
-// Assemble 把五份 Lite 数据装成一次下发的载荷（{"version":1,"courses":…}）。
-// 五份数据各自成文件便于逐条改，装配只做拼接、零转写零漂移。
-// 任何一份缺失或为空都整体报错——宁可 503 也不给半份载荷。
-func Assemble(liteCourses, cohorts, examples, lessons, tasks []byte) ([]byte, error) {
-	parts := map[string][]byte{
-		"lite-courses.json": liteCourses,
-		"cohorts.json":      cohorts,
-		"examples.json":     examples,
-		"lessons.json":      lessons,
-		"tasks.json":        tasks,
+// Source 是对外下发的三个契约入口（Studio 目录 / 班级 / Lite 载荷）。
+type Source interface {
+	Courses() ([]byte, error) // GET /courses 的课程目录（Studio 契约）
+	Cohorts() ([]byte, error)  // GET /cohorts 的班级载荷
+	Content() ([]byte, error)  // GET /content 的五类装配载荷
+}
+
+// ── 侧车模型（应用侧展示元数据）──
+
+type StageMeta struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	LessonIDs []string `json:"lessonIds"`
+}
+
+type LessonMeta struct {
+	Duration string `json:"duration,omitempty"`
+	Type     string `json:"type,omitempty"`
+}
+
+// CourseMeta 是课程的展示/编排元数据：内容实体（标题/描述/段位/课时）来自课程云，
+// 这里只放应用侧侧车字段（图标/徽标/课程卡文案/难度/阶段编排/课时元数据）。
+type CourseMeta struct {
+	Key        string                `json:"key"`
+	Icon       string                `json:"icon,omitempty"`
+	Badge      string                `json:"badge,omitempty"`
+	BadgeClass string                `json:"badgeClass,omitempty"`
+	Meta       map[string]any        `json:"meta,omitempty"`
+	Track      string                `json:"track,omitempty"` // 段：通识/学科/领域/职业（映射课程云 Course.level）
+	Level      string                `json:"level,omitempty"` // 难度：入门/实训/进阶
+	Audience   string                `json:"audience,omitempty"`
+	Summary    string                `json:"summary,omitempty"`
+	Modules    []string              `json:"modules,omitempty"`
+	Online     bool                  `json:"online"`
+	Stages     []StageMeta           `json:"stages,omitempty"`
+	LessonMeta map[string]LessonMeta `json:"lessonMeta,omitempty"`
+}
+
+// LessonDisplay 是课时的展示投影（Lite 页面形态）：
+// 课时实体（标题/归属/顺序）来自课程云，这里放块结构等展示字段。
+type LessonDisplay struct {
+	LessonID    string          `json:"lessonId,omitempty"`
+	Course      string          `json:"course,omitempty"`
+	Name        string          `json:"name"`
+	Title       string          `json:"title,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Status      string          `json:"status,omitempty"`
+	Kicker      string          `json:"kicker,omitempty"`
+	Phase       string          `json:"phase,omitempty"`
+	Lede        string          `json:"lede,omitempty"`
+	Steps       json.RawMessage `json:"steps,omitempty"`
+	Tip         string          `json:"tip,omitempty"`
+	Foot        string          `json:"foot,omitempty"`
+}
+
+// ── 下发契约模型 ──
+
+type studioLesson struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Duration string `json:"duration,omitempty"`
+	Type     string `json:"type,omitempty"`
+}
+
+type studioStage struct {
+	ID      string         `json:"id"`
+	Name    string         `json:"name"`
+	Lessons []studioLesson `json:"lessons"`
+}
+
+type studioCourse struct {
+	ID         string         `json:"id"`
+	Name       string         `json:"name"`
+	Icon       string         `json:"icon,omitempty"`
+	Badge      string         `json:"badge,omitempty"`
+	BadgeClass string         `json:"badgeClass,omitempty"`
+	Desc       string         `json:"desc,omitempty"`
+	Meta       map[string]any `json:"meta,omitempty"`
+	Stages     []studioStage  `json:"stages"`
+}
+
+type studioPayload struct {
+	Courses []studioCourse `json:"courses"`
+}
+
+type liteCoursePayload struct {
+	Name     string   `json:"name"`
+	Slug     string   `json:"slug"`
+	Track    string   `json:"track"`
+	Level    string   `json:"level"`
+	Audience string   `json:"audience"`
+	Summary  string   `json:"summary"`
+	Modules  []string `json:"modules"`
+	Online   bool     `json:"online"`
+}
+
+type liteLessonPayload struct {
+	Name        string          `json:"name"`
+	Course      string          `json:"course"`
+	Title       string          `json:"title"`
+	Description string          `json:"description,omitempty"`
+	Status      string          `json:"status"`
+	Kicker      string          `json:"kicker,omitempty"`
+	Phase       string          `json:"phase,omitempty"`
+	Lede        string          `json:"lede,omitempty"`
+	Steps       json.RawMessage `json:"steps"`
+	Tip         string          `json:"tip,omitempty"`
+	Foot        string          `json:"foot,omitempty"`
+}
+
+type litePayload struct {
+	Version  int                 `json:"version"`
+	Courses  []liteCoursePayload `json:"courses"`
+	Cohorts  json.RawMessage     `json:"cohorts"`
+	Examples json.RawMessage     `json:"examples"`
+	Lessons  []liteLessonPayload `json:"lessons"`
+	Tasks    json.RawMessage     `json:"tasks"`
+}
+
+// ── 聚合实现 ──
+
+type aggregate struct {
+	sidecar Sidecar
+	cloud   Cloud
+}
+
+// NewAggregate 组合侧车与课程云：内容实体来自课程云，展示与辅助数据来自侧车。
+func NewAggregate(sidecar Sidecar, cloud Cloud) Source {
+	return &aggregate{sidecar: sidecar, cloud: cloud}
+}
+
+func (a *aggregate) read(key string) ([]byte, error) {
+	raw, err := a.sidecar.Read(key)
+	if err != nil {
+		return nil, fmt.Errorf("content: 读侧车 %s: %w", sidecarKeys[key], err)
 	}
-	for name, b := range parts {
-		if len(b) == 0 {
-			return nil, fmt.Errorf("content: %s 缺失或为空", name)
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("content: 侧车 %s 是空的", sidecarKeys[key])
+	}
+	return raw, nil
+}
+
+func courseKey(c course.Course) string {
+	if c.Name != "" {
+		return c.Name
+	}
+	return c.ID
+}
+
+func parseCourseMeta(raw []byte) (map[string]CourseMeta, error) {
+	var list []CourseMeta
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return nil, fmt.Errorf("content: 解析课程展示元数据: %w", err)
+	}
+	out := make(map[string]CourseMeta, len(list))
+	for _, item := range list {
+		if item.Key == "" {
+			return nil, fmt.Errorf("content: 课程展示元数据缺 key")
+		}
+		out[item.Key] = item
+	}
+	return out, nil
+}
+
+func parseLessonDisplay(raw []byte) ([]LessonDisplay, error) {
+	var list []LessonDisplay
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return nil, fmt.Errorf("content: 解析课时展示投影: %w", err)
+	}
+	return list, nil
+}
+
+func lessonsOfCourse(lessons []course.Lesson, c course.Course) []course.Lesson {
+	key := courseKey(c)
+	var out []course.Lesson
+	for _, l := range lessons {
+		if l.CourseID == c.ID || (key != "" && l.CourseID == key) {
+			out = append(out, l)
 		}
 	}
-	size := len(liteCourses) + len(cohorts) + len(examples) + len(lessons) + len(tasks) + 96
-	body := make([]byte, 0, size)
-	body = append(body, `{"version":`...)
-	body = append(body, strconv.Itoa(ContentVersion)...)
-	body = append(body, `,"courses":`...)
-	body = append(body, liteCourses...)
-	body = append(body, `,"cohorts":`...)
-	body = append(body, cohorts...)
-	body = append(body, `,"examples":`...)
-	body = append(body, examples...)
-	body = append(body, `,"lessons":`...)
-	body = append(body, lessons...)
-	body = append(body, `,"tasks":`...)
-	body = append(body, tasks...)
-	body = append(body, '}')
-	return body, nil
+	return out
+}
+
+func (a *aggregate) Cohorts() ([]byte, error) {
+	return a.read("cohorts")
+}
+
+// Courses 组装 Studio 课程目录契约：课程与课时实体来自课程云，展示字段来自侧车。
+func (a *aggregate) Courses() ([]byte, error) {
+	rawMeta, err := a.read("course-meta")
+	if err != nil {
+		return nil, err
+	}
+	metas, err := parseCourseMeta(rawMeta)
+	if err != nil {
+		return nil, err
+	}
+	courses, lessons, err := a.cloud.Load(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	out := make([]studioCourse, 0, len(courses))
+	for _, c := range courses {
+		key := courseKey(c)
+		meta, ok := metas[key]
+		if !ok {
+			continue // 没有展示元数据的课程不进目录
+		}
+		name := c.Title
+		if name == "" {
+			name = key
+		}
+		m := meta.Meta
+		if m == nil {
+			m = map[string]any{}
+		}
+		out = append(out, studioCourse{
+			ID:         key,
+			Name:       name,
+			Icon:       meta.Icon,
+			Badge:      meta.Badge,
+			BadgeClass: meta.BadgeClass,
+			Desc:       c.Description,
+			Meta:       m,
+			Stages:     buildStages(meta, lessonsOfCourse(lessons, c)),
+		})
+	}
+	return json.Marshal(studioPayload{Courses: out})
+}
+
+func studioLessonOf(l course.Lesson, metas map[string]LessonMeta) studioLesson {
+	lm := metas[l.ID]
+	return studioLesson{ID: l.ID, Title: l.Title, Duration: lm.Duration, Type: lm.Type}
+}
+
+func buildStages(meta CourseMeta, lessons []course.Lesson) []studioStage {
+	stages := []studioStage{}
+	if len(meta.Stages) == 0 {
+		if len(lessons) == 0 {
+			return stages
+		}
+		st := studioStage{ID: "all", Name: "课时", Lessons: []studioLesson{}}
+		for _, l := range lessons {
+			st.Lessons = append(st.Lessons, studioLessonOf(l, meta.LessonMeta))
+		}
+		return append(stages, st)
+	}
+	byID := make(map[string]course.Lesson, len(lessons))
+	for _, l := range lessons {
+		byID[l.ID] = l
+	}
+	seen := map[string]bool{}
+	for _, sm := range meta.Stages {
+		st := studioStage{ID: sm.ID, Name: sm.Name, Lessons: []studioLesson{}}
+		for _, id := range sm.LessonIDs {
+			if l, ok := byID[id]; ok {
+				st.Lessons = append(st.Lessons, studioLessonOf(l, meta.LessonMeta))
+				seen[id] = true
+			}
+		}
+		stages = append(stages, st)
+	}
+	rest := []studioLesson{}
+	for _, l := range lessons {
+		if !seen[l.ID] {
+			rest = append(rest, studioLessonOf(l, meta.LessonMeta))
+		}
+	}
+	if len(rest) > 0 {
+		stages = append(stages, studioStage{ID: "other", Name: "其他", Lessons: rest})
+	}
+	return stages
+}
+
+// Content 组装 Lite 内容载荷：五类集合一次下发，version 固定 1。
+func (a *aggregate) Content() ([]byte, error) {
+	rawMeta, err := a.read("course-meta")
+	if err != nil {
+		return nil, err
+	}
+	rawDisplay, err := a.read("lesson-display")
+	if err != nil {
+		return nil, err
+	}
+	rawCohorts, err := a.read("cohorts")
+	if err != nil {
+		return nil, err
+	}
+	rawExamples, err := a.read("examples")
+	if err != nil {
+		return nil, err
+	}
+	rawTasks, err := a.read("tasks")
+	if err != nil {
+		return nil, err
+	}
+	for name, raw := range map[string][]byte{
+		"cohorts": rawCohorts, "examples": rawExamples, "tasks": rawTasks,
+	} {
+		var v any
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return nil, fmt.Errorf("content: 解析 %s: %w", name, err)
+		}
+	}
+	metas, err := parseCourseMeta(rawMeta)
+	if err != nil {
+		return nil, err
+	}
+	displays, err := parseLessonDisplay(rawDisplay)
+	if err != nil {
+		return nil, err
+	}
+	courses, lessons, err := a.cloud.Load(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	liteCourses := []liteCoursePayload{}
+	keyOfCourseID := map[string]string{}
+	for _, c := range courses {
+		key := courseKey(c)
+		meta, ok := metas[key]
+		if !ok {
+			continue // 没有展示元数据的课程不进 Lite（课程卡需要 track/audience/summary）
+		}
+		keyOfCourseID[c.ID] = key
+		name := c.Title
+		if name == "" {
+			name = key
+		}
+		mods := meta.Modules
+		if mods == nil {
+			mods = []string{}
+		}
+		liteCourses = append(liteCourses, liteCoursePayload{
+			Name: name, Slug: key, Track: meta.Track, Level: meta.Level,
+			Audience: meta.Audience, Summary: meta.Summary, Modules: mods, Online: meta.Online,
+		})
+	}
+
+	byID := map[string]LessonDisplay{}
+	byCourseTitle := map[string]LessonDisplay{}
+	for _, d := range displays {
+		if d.LessonID != "" {
+			byID[d.LessonID] = d
+		}
+		if d.Course != "" && d.Title != "" {
+			byCourseTitle[d.Course+"\x00"+d.Title] = d
+		}
+	}
+
+	liteLessons := []liteLessonPayload{}
+	for _, l := range lessons {
+		key, ok := keyOfCourseID[l.CourseID]
+		if !ok {
+			continue // 不属于已展示课程的课时不出现
+		}
+		disp, found := byID[l.ID]
+		if !found {
+			disp, found = byCourseTitle[key+"\x00"+l.Title]
+		}
+		if !found {
+			liteLessons = append(liteLessons, fallbackLesson(l, key))
+			continue
+		}
+		title := l.Title
+		if title == "" {
+			title = disp.Title
+		}
+		name := disp.Name
+		if name == "" {
+			name = l.ID
+		}
+		status := disp.Status
+		if status == "" {
+			status = "published"
+		}
+		steps := disp.Steps
+		if len(steps) == 0 {
+			steps = fallbackSteps(l)
+		}
+		liteLessons = append(liteLessons, liteLessonPayload{
+			Name: name, Course: key, Title: title, Description: disp.Description,
+			Status: status, Kicker: disp.Kicker, Phase: disp.Phase, Lede: disp.Lede,
+			Steps: steps, Tip: disp.Tip, Foot: disp.Foot,
+		})
+	}
+
+	return json.Marshal(litePayload{
+		Version:  ContentVersion,
+		Courses:  liteCourses,
+		Cohorts:  json.RawMessage(rawCohorts),
+		Examples: json.RawMessage(rawExamples),
+		Lessons:  liteLessons,
+		Tasks:    json.RawMessage(rawTasks),
+	})
+}
+
+func fallbackSteps(l course.Lesson) json.RawMessage {
+	line := l.Content
+	if line == "" {
+		line = l.Title
+	}
+	steps := []map[string]any{{
+		"num": 1, "title": l.Title, "do": "",
+		"blocks": []map[string]any{{"kind": "note", "label": "课件", "lines": []string{line}}},
+	}}
+	raw, _ := json.Marshal(steps)
+	return raw
+}
+
+func fallbackLesson(l course.Lesson, key string) liteLessonPayload {
+	return liteLessonPayload{
+		Name: l.ID, Course: key, Title: l.Title, Status: "published", Steps: fallbackSteps(l),
+	}
 }

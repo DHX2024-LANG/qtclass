@@ -123,8 +123,8 @@ func TestContent(t *testing.T) {
 			t.Fatalf("content.%s is empty", name)
 		}
 	}
-	if len(payload.Lessons) != 16 {
-		t.Fatalf("lessons = %d, want 16", len(payload.Lessons))
+	if len(payload.Lessons) != 17 { // 16 个展示投影 + 1 个无投影课时的回退投影
+		t.Fatalf("lessons = %d, want 17", len(payload.Lessons))
 	}
 }
 
