@@ -151,6 +151,26 @@
       "展示而非告知",
       "情绪发散",
       "章末外检"
+    ],
+    "stages": [
+      {
+        "id": "s1",
+        "name": "第一章",
+        "lessonIds": [
+          "vibe-creating-lesson1-hello-world",
+          "vibe-creating-lesson2-key-panel",
+          "vibe-creating-lesson3-readers"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "第二章",
+        "lessonIds": [
+          "vibe-creating-lesson1-show-not-tell",
+          "vibe-creating-lesson2-emotion-variants",
+          "vibe-creating-lesson3-external-check"
+        ]
+      }
     ]
   },
   {
@@ -166,6 +186,19 @@
       "反推日活",
       "算区间",
       "讲给真人"
+    ],
+    "stages": [
+      {
+        "id": "s1",
+        "name": "第一章",
+        "lessonIds": [
+          "vibe-working-lesson1-competitive-ad-teardown",
+          "vibe-working-lesson2-reward-design",
+          "vibe-working-lesson3-dau-inference",
+          "vibe-working-lesson4-ad-change-proposal",
+          "vibe-working-lesson5-pitch-to-insider"
+        ]
+      }
     ]
   },
   {
@@ -181,6 +214,19 @@
       "约束卡",
       "盲评",
       "给真人读"
+    ],
+    "stages": [
+      {
+        "id": "s1",
+        "name": "第一章",
+        "lessonIds": [
+          "vibe-writing-lesson1-one-line-theme",
+          "vibe-writing-lesson2-new-shell",
+          "vibe-writing-lesson3-within-constraints",
+          "vibe-writing-lesson4-cross-model-review",
+          "vibe-writing-lesson5-readers"
+        ]
+      }
     ]
   }
 ]
