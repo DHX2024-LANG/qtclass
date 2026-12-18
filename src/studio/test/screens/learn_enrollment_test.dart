@@ -1,41 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:qtclass_studio/models/cohort_state.dart';
 import 'package:qtclass_studio/models/enrollment.dart';
 import 'package:qtclass_studio/screens/learn_screen.dart';
 import 'package:qtclass_studio/services/enrollment_api.dart';
 import 'package:qtclass_studio/services/management_store.dart';
 
+import '../course_fixture.dart';
+import '../helpers/provider_fakes.dart';
 import '../helpers/seed.dart';
 
-/// 假数据源：按用例给成功 / 403 / 失败，不走网络。
-class FakeEnrollmentApi extends EnrollmentApi {
-  FakeEnrollmentApi({this.board, this.error});
-
-  final EnrollmentBoard? board;
-  final EnrollmentApiException? error;
-  int calls = 0;
-
-  @override
-  Future<EnrollmentBoard> fetch({String? cohortId}) async {
-    calls++;
-    if (error != null) throw error!;
-    return board ?? EnrollmentBoard.empty;
-  }
-}
+List<CohortState> _cohorts() => const [
+  CohortState(
+    id: 'ai-programming-1',
+    course: 'vibe-coding',
+    name: '首期',
+    phase: CohortPhase.recruiting,
+  ),
+  CohortState(
+    id: 'ai-office-1',
+    course: 'knowledge-work',
+    name: '首期',
+    phase: CohortPhase.recruiting,
+  ),
+  CohortState(
+    id: 'ai-creative-1',
+    course: 'big-data-intro',
+    name: '首期',
+    phase: CohortPhase.recruiting,
+  ),
+];
 
 Widget _app(EnrollmentApi api) => MaterialApp(
-      home: ChangeNotifierProvider(
-        create: (_) => ManagementStore.seed(),
-        child: LearnScreen(enrollmentApi: api),
-      ),
-    );
+  home: ChangeNotifierProvider(
+    create: (_) => ManagementStore.seed(),
+    child: LearnScreen(
+      enrollmentApi: api,
+      cohortApi: FakeCohortApi(cohorts: _cohorts()),
+    ),
+  ),
+);
 
 final _board = EnrollmentBoard(
   rows: [
-    Enrollment(subject: 'sub-1', username: 'alice', cohortId: 'ai-programming-1', createdAt: DateTime(2026, 12, 8, 10, 30)),
-    Enrollment(subject: 'sub-2', username: 'bob', cohortId: 'ai-programming-1', createdAt: DateTime(2026, 12, 8, 11, 5)),
-    Enrollment(subject: 'sub-3', username: 'carol', cohortId: 'ai-office-1', createdAt: DateTime(2026, 12, 8, 12)),
+    Enrollment(
+      subject: 'sub-1',
+      username: 'alice',
+      cohortId: 'ai-programming-1',
+      createdAt: DateTime(2026, 12, 8, 10, 30),
+    ),
+    Enrollment(
+      subject: 'sub-2',
+      username: 'bob',
+      cohortId: 'ai-programming-1',
+      createdAt: DateTime(2026, 12, 8, 11, 5),
+    ),
+    Enrollment(
+      subject: 'sub-3',
+      username: 'carol',
+      cohortId: 'ai-office-1',
+      createdAt: DateTime(2026, 12, 8, 12),
+    ),
   ],
   counts: {'ai-programming-1': 2, 'ai-office-1': 1},
 );
@@ -43,6 +69,10 @@ final _board = EnrollmentBoard(
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
+  });
+
+  setUpAll(() async {
+    await loadCourseFixture();
   });
 
   testWidgets('班级页显示各班报名人数（数据来自 provider）', (tester) async {
@@ -77,7 +107,11 @@ void main() {
   testWidgets('非管理员：提示不是管理员并给管理员登录入口', (tester) async {
     setLargeScreen(tester);
     await tester.pumpWidget(
-      _app(FakeEnrollmentApi(error: const EnrollmentApiException('当前账号不是管理员，看不到报名数据', 403))),
+      _app(
+        FakeEnrollmentApi(
+          error: const EnrollmentApiException('当前账号不是管理员，看不到报名数据', 403),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -103,7 +137,9 @@ void main() {
 
   testWidgets('一个人都没报名时说「还没有人报名」，不发散成空表', (tester) async {
     setLargeScreen(tester);
-    await tester.pumpWidget(_app(FakeEnrollmentApi(board: EnrollmentBoard.empty)));
+    await tester.pumpWidget(
+      _app(FakeEnrollmentApi(board: EnrollmentBoard.empty)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('还没有人报名'), findsOneWidget);
@@ -118,7 +154,9 @@ class FlakyEnrollmentApi extends EnrollmentApi {
   @override
   Future<EnrollmentBoard> fetch({String? cohortId}) async {
     calls++;
-    if (calls == 1) throw const EnrollmentApiException('报名数据加载失败（HTTP 502）', 502);
+    if (calls == 1) {
+      throw const EnrollmentApiException('报名数据加载失败（HTTP 502）', 502);
+    }
     return _board;
   }
 }

@@ -1,9 +1,9 @@
-/// 班级状态动作 — cohort 是 lite 正本（`lite/data/cohorts.ts`），studio 是它的编辑面。
+/// 班级状态动作 — cohort 正本在 provider 侧车 `learn/cohorts.json`（`GET /cohorts`），
+/// studio 是它的编辑面，写回走 `PUT /admin/cohorts/{id}`。
 ///
-/// 三态与字段对齐 lite：招生中 → 进行中 → 已结课，**只进不退、逐级迁移**；
+/// 三态与 provider `status` 对齐：招生中 → 进行中 → 已结课，**只进不退、逐级迁移**；
 /// 开班日期 / 限额 / 报名窗口 / 报名条件为可编辑字段，无事实留空、不编。
-/// 回灌通道留 [CohortSink] 接口缝——正本在仓内文件，studio 出变更；
-/// v0.2.0 只定义缝，不实现 git 写回。
+/// 写回通道见 [CohortSink]，落地实现是 `services/cohort_api.dart` 的 `CohortApi`。
 ///
 /// 归位（v0.2.0）：状态与动作挂在 lite 对象上，不另立对象目录，见 ROADMAP「班级状态动作」。
 class CohortState {
@@ -44,7 +44,11 @@ class CohortState {
 
   /// 相邻向前迁移合法吗：招生中→进行中→已结课；回退与跳级都不允许。
   bool canTransitionTo(CohortPhase to) {
-    const order = [CohortPhase.recruiting, CohortPhase.running, CohortPhase.closed];
+    const order = [
+      CohortPhase.recruiting,
+      CohortPhase.running,
+      CohortPhase.closed,
+    ];
     return order.indexOf(to) == order.indexOf(phase) + 1;
   }
 
@@ -63,31 +67,34 @@ class CohortState {
       : null;
 
   /// 从 JSON 构造；无事实字段缺省 null。
+  /// 状态取 provider 的 `status`（兼容旧字段名 `phase`）。
   factory CohortState.fromJson(Map<String, dynamic> json) => CohortState(
-        id: json['id'] as String,
-        course: json['course'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        phase: CohortPhase.values.firstWhere(
-          (e) => e.name == json['phase'],
-          orElse: () => CohortPhase.recruiting,
-        ),
-        start: json['start'] as String?,
-        quota: json['quota'] as String?,
-        window: json['window'] as String?,
-        apply: json['apply'] as String?,
-      );
+    id: json['id'] as String,
+    course: json['course'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    phase: _parsePhase(json['status'] ?? json['phase']),
+    start: json['start'] as String?,
+    quota: json['quota'] as String?,
+    window: json['window'] as String?,
+    apply: json['apply'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'course': course,
-        'name': name,
-        'phase': phase.name,
-        if (start != null) 'start': start,
-        if (quota != null) 'quota': quota,
-        if (window != null) 'window': window,
-        if (apply != null) 'apply': apply,
-      };
+    'id': id,
+    'course': course,
+    'name': name,
+    'status': phase.name,
+    if (start != null) 'start': start,
+    if (quota != null) 'quota': quota,
+    if (window != null) 'window': window,
+    if (apply != null) 'apply': apply,
+  };
 }
+
+CohortPhase _parsePhase(Object? raw) => CohortPhase.values.firstWhere(
+  (e) => e.name == raw,
+  orElse: () => CohortPhase.recruiting,
+);
 
 /// 班级三态（标签与 lite 的 COHORT_STATUS_LABEL 一致）。
 enum CohortPhase {
@@ -101,8 +108,7 @@ enum CohortPhase {
   final String label;
 }
 
-/// 回灌通道缝：正本在仓内文件，studio 出变更；v0.2.0 不实现 git 写回。
+/// 回灌通道：写回班级并返回服务端落盘后的状态；失败抛异常，调用方提示。
 abstract class CohortSink {
-  /// 把编辑后的班级状态写回正本。
-  Future<void> writeBack(CohortState state);
+  Future<CohortState> writeBack(CohortState state);
 }

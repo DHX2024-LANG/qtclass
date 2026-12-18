@@ -40,6 +40,14 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 		t.Fatalf("cohorts 缺班级: %.200s", cohorts)
 	}
 
+	tasks, err := src.Tasks()
+	if err != nil {
+		t.Fatalf("Tasks: %v", err)
+	}
+	if !strings.Contains(string(tasks), `"sample-task-1"`) || !strings.Contains(string(tasks), `"tasks":[`) {
+		t.Fatalf("tasks 缺任务: %.200s", tasks)
+	}
+
 	body, err := src.Content()
 	if err != nil {
 		t.Fatalf("Content: %v", err)

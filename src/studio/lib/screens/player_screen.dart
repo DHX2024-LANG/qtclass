@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/segment.dart';
 import '../services/course_data.dart';
 import '../services/player_state.dart';
+import '../services/provider_config.dart';
 import '../widgets/common/sidebar.dart';
 import '../widgets/common/topbar.dart';
 import '../widgets/stage/player_controls.dart';
@@ -55,11 +56,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     try {
-      final apiUrl =
-          widget.courseApiUrl ??
-          const String.fromEnvironment('QTCLASS_API_BASE_URL');
+      final apiUrl = widget.courseApiUrl ?? ProviderConfig.baseUrl;
       if (apiUrl.isNotEmpty) {
-        final baseUrl = apiUrl.replaceFirst(RegExp(r'/$'), '');
+        final baseUrl = ProviderConfig.resolveBase(apiUrl);
         final courseData = await CourseData.loadFromUrl(
           '$baseUrl/courses/$courseId/player',
           client: widget.playerDataClient,

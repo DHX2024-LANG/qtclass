@@ -6,6 +6,8 @@ import '../models/enrollment.dart';
 import '../models/learner.dart';
 import '../models/learning_record.dart';
 import '../models/review.dart';
+import '../services/cohort_api.dart';
+import '../services/course_service.dart';
 import '../services/enrollment_api.dart';
 import '../services/management_store.dart';
 import 'login_screen.dart';
@@ -13,12 +15,16 @@ import 'login_screen.dart';
 /// 学习 — 管理班级、学习进度和评审学习作品（v0.2.0 管理界面）。
 ///
 /// 只有管理者这一个操作面；学员交互全部在 lite，本页不设学员入口。
-/// 报名数据来自 provider（`GET /admin/enrollments`），本页只展示，不在本地存。
+/// 班级来自 provider `GET /cohorts`，编辑与迁移经 `PUT /admin/cohorts/{id}` 写回；
+/// 报名数据来自 provider `GET /admin/enrollments`，本页只展示，不在本地存。
 class LearnScreen extends StatelessWidget {
-  const LearnScreen({super.key, this.enrollmentApi});
+  const LearnScreen({super.key, this.enrollmentApi, this.cohortApi});
 
   /// 报名数据源；测试注入，缺省走网关。
   final EnrollmentApi? enrollmentApi;
+
+  /// 班级数据源；测试注入，缺省走网关。
+  final CohortApi? cohortApi;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +45,7 @@ class LearnScreen extends StatelessWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  _CohortTab(api: enrollmentApi),
+                  _CohortTab(api: enrollmentApi, cohortApi: cohortApi),
                   _RosterTab(),
                   _RecordsTab(),
                   _ReviewsTab(),
@@ -142,7 +148,10 @@ Future<void> _showAddLearnerDialog(BuildContext context) async {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('保存'),
@@ -152,12 +161,14 @@ Future<void> _showAddLearnerDialog(BuildContext context) async {
     ),
   );
   if (saved == true && name.trim().isNotEmpty) {
-    store.addLearner(Learner(
-      id: generateId(),
-      title: name.trim(),
-      cohort: cohort,
-      level: level,
-    ));
+    store.addLearner(
+      Learner(
+        id: generateId(),
+        title: name.trim(),
+        cohort: cohort,
+        level: level,
+      ),
+    );
   }
 }
 
@@ -248,7 +259,9 @@ Future<void> _showAddRecordDialog(BuildContext context) async {
               ),
               const SizedBox(height: 8),
               TextField(
-                decoration: const InputDecoration(labelText: '任务 id（lite task 标识）'),
+                decoration: const InputDecoration(
+                  labelText: '任务 id（lite task 标识）',
+                ),
                 onChanged: (v) => taskId = v,
               ),
               const SizedBox(height: 8),
@@ -263,7 +276,10 @@ Future<void> _showAddRecordDialog(BuildContext context) async {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('保存'),
@@ -273,14 +289,16 @@ Future<void> _showAddRecordDialog(BuildContext context) async {
     ),
   );
   if (saved == true && title.trim().isNotEmpty && learnerId.isNotEmpty) {
-    store.addRecord(LearningRecord(
-      id: generateId(),
-      title: title.trim(),
-      content: content,
-      learnerId: learnerId,
-      taskId: taskId.trim(),
-      submittedAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    store.addRecord(
+      LearningRecord(
+        id: generateId(),
+        title: title.trim(),
+        content: content,
+        learnerId: learnerId,
+        taskId: taskId.trim(),
+        submittedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
   }
 }
 
@@ -295,7 +313,9 @@ class _ReviewsTab extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
-            onPressed: store.learners.isEmpty ? null : () => _showVerdictDialog(context),
+            onPressed: store.learners.isEmpty
+                ? null
+                : () => _showVerdictDialog(context),
             icon: const Icon(Icons.gavel),
             label: const Text('下结论'),
           ),
@@ -368,7 +388,10 @@ Future<void> _showVerdictDialog(BuildContext context) async {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('保存'),
@@ -379,30 +402,37 @@ Future<void> _showVerdictDialog(BuildContext context) async {
   );
   if (saved == true) {
     final cohort = store.learnerById(learnerId)?.cohort ?? '';
-    store.addReview(Review(
-      id: generateId(),
-      title: '一周考核',
-      content: content,
-      learnerId: learnerId,
-      cohort: cohort,
-      verdict: verdict,
-      decidedAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    store.addReview(
+      Review(
+        id: generateId(),
+        title: '一周考核',
+        content: content,
+        learnerId: learnerId,
+        cohort: cohort,
+        verdict: verdict,
+        decidedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
   }
 }
 
 // ── 班级状态台 ──
 
 CohortPhase? _nextPhase(CohortPhase p) {
-  const order = [CohortPhase.recruiting, CohortPhase.running, CohortPhase.closed];
+  const order = [
+    CohortPhase.recruiting,
+    CohortPhase.running,
+    CohortPhase.closed,
+  ];
   final i = order.indexOf(p);
   return (i >= 0 && i < order.length - 1) ? order[i + 1] : null;
 }
 
 class _CohortTab extends StatefulWidget {
-  const _CohortTab({this.api});
+  const _CohortTab({this.api, this.cohortApi});
 
   final EnrollmentApi? api;
+  final CohortApi? cohortApi;
 
   @override
   State<_CohortTab> createState() => _CohortTabState();
@@ -410,16 +440,86 @@ class _CohortTab extends StatefulWidget {
 
 class _CohortTabState extends State<_CohortTab> {
   late final EnrollmentApi _api = widget.api ?? EnrollmentApi();
+  late final CohortApi _cohortApi = widget.cohortApi ?? CohortApi();
   EnrollmentBoard? _board;
+  List<CohortState>? _cohorts;
   String? _error;
   bool _needsAdmin = false;
   bool _needsLogin = false;
   bool _loading = false;
+  String? _cohortsError;
+  bool _cohortsLoading = false;
 
   @override
   void initState() {
     super.initState();
+    _loadCohorts();
     _load();
+  }
+
+  Future<void> _loadCohorts() async {
+    setState(() {
+      _cohortsLoading = true;
+      _cohortsError = null;
+    });
+    try {
+      final rows = await _cohortApi.fetch();
+      if (!mounted) return;
+      setState(() {
+        _cohorts = rows;
+        _cohortsLoading = false;
+      });
+    } on CohortApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cohortsError = e.message;
+        _cohortsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _cohortsError = '班级加载失败，请稍后重试';
+        _cohortsLoading = false;
+      });
+    }
+  }
+
+  Future<void> _saveCohort(
+    CohortState next, {
+    required String successMessage,
+  }) async {
+    try {
+      final saved = await _cohortApi.writeBack(next);
+      if (!mounted) return;
+      setState(() {
+        final rows = _cohorts ?? const <CohortState>[];
+        _cohorts = [for (final c in rows) c.id == saved.id ? saved : c];
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(successMessage)));
+    } on CohortApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('班级保存失败，请检查网络后重试')));
+    }
+  }
+
+  Future<void> _transition(CohortState c, CohortPhase to) async {
+    final next = c.transitionTo(to);
+    if (next == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('迁移非法')));
+      return;
+    }
+    await _saveCohort(next, successMessage: '已迁移到「${to.label}」');
   }
 
   Future<void> _load() async {
@@ -462,86 +562,98 @@ class _CohortTabState extends State<_CohortTab> {
     if (ok == true) await _load();
   }
 
+  String _courseLabel(CohortState c) =>
+      CourseService.byId(c.course)?.name ?? c.course;
+
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<ManagementStore>();
-    if (store.cohorts.isEmpty) return const Center(child: Text('没有班级'));
+    final cohorts = _cohorts;
+    if (cohorts == null) {
+      if (_cohortsLoading) {
+        return const Center(child: Text('班级加载中…'));
+      }
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_cohortsError ?? '班级未加载'),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _loadCohorts, child: const Text('重新加载')),
+          ],
+        ),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
-        _enrollmentBar(context, store),
-        for (final c in store.cohorts)
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${c.course} · ${c.name}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      if (_board != null)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
+        _enrollmentBar(context),
+        if (cohorts.isEmpty)
+          const Center(child: Text('没有班级'))
+        else
+          for (final c in cohorts)
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            '报名 ${_board!.counts[c.id] ?? 0} 人',
-                            style: Theme.of(context).textTheme.bodySmall,
+                            '${_courseLabel(c)} · ${c.name}',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
-                      Chip(label: Text(c.phase.label)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _fieldRow('开班', c.start),
-                  _fieldRow('限额', c.quota),
-                  _fieldRow('报名窗口', c.window),
-                  _fieldRow('报名条件', c.apply),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (_nextPhase(c.phase) != null)
-                        FilledButton.tonal(
-                          onPressed: () {
-                            final ok = store.transitionCohort(c.id, _nextPhase(c.phase)!);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok ? '已迁移到「${_nextPhase(c.phase)!.label}」' : '迁移非法',
-                                ),
-                              ),
-                            );
-                          },
-                          child: Text('下一步：${_nextPhase(c.phase)!.label}'),
+                        if (_board != null)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Text(
+                              '报名 ${_board!.counts[c.id] ?? 0} 人',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        Chip(label: Text(c.phase.label)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _fieldRow('开班', c.start),
+                    _fieldRow('限额', c.quota),
+                    _fieldRow('报名窗口', c.window),
+                    _fieldRow('报名条件', c.apply),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (_nextPhase(c.phase) != null)
+                          FilledButton.tonal(
+                            onPressed: () =>
+                                _transition(c, _nextPhase(c.phase)!),
+                            child: Text('下一步：${_nextPhase(c.phase)!.label}'),
+                          ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () => _editCohort(c),
+                          child: const Text('编辑字段'),
                         ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        onPressed: () => _showEditCohortDialog(context, c),
-                        child: const Text('编辑字段'),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: _board == null
-                            ? null
-                            : () => _showRosterDialog(
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: _board == null
+                              ? null
+                              : () => _showRosterDialog(
                                   context,
-                                  '${c.course} · ${c.name}',
+                                  '${_courseLabel(c)} · ${c.name}',
                                   _board!.ofCohort(c.id),
                                 ),
-                        icon: const Icon(Icons.people_outline, size: 18),
-                        label: const Text('看名单'),
-                      ),
-                    ],
-                  ),
-                ],
+                          icon: const Icon(Icons.people_outline, size: 18),
+                          label: const Text('看名单'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
       ],
     );
   }
@@ -549,15 +661,16 @@ class _CohortTabState extends State<_CohortTab> {
   /// 报名状态条：一行话说清数据来自哪、一共几个人；出错时给登录与重试。
   ///
   /// 各班报名数挂在班级卡上，不另列一份班级清单。
-  Widget _enrollmentBar(BuildContext context, ManagementStore store) {
+  Widget _enrollmentBar(BuildContext context) {
     final theme = Theme.of(context);
     final board = _board;
     final total = board == null
         ? 0
         : board.counts.values.fold<int>(0, (sum, n) => sum + n);
+    final cohorts = _cohorts ?? const <CohortState>[];
     final unknown = <String>[
       for (final id in (board?.counts.keys.toList() ?? <String>[])..sort())
-        if (!store.cohorts.any((c) => c.id == id)) id,
+        if (!cohorts.any((c) => c.id == id)) id,
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -590,7 +703,10 @@ class _CohortTabState extends State<_CohortTab> {
               children: [
                 TextButton(onPressed: _load, child: const Text('重试')),
                 if (_needsLogin || _needsAdmin)
-                  FilledButton.tonal(onPressed: _login, child: const Text('管理员登录')),
+                  FilledButton.tonal(
+                    onPressed: _login,
+                    child: const Text('管理员登录'),
+                  ),
               ],
             ),
           if (unknown.isNotEmpty)
@@ -610,7 +726,11 @@ class _CohortTabState extends State<_CohortTab> {
     return '报名 $total 人 · 学员端提交，本页只读';
   }
 
-  Future<void> _showRosterDialog(BuildContext context, String label, List<Enrollment> rows) {
+  Future<void> _showRosterDialog(
+    BuildContext context,
+    String label,
+    List<Enrollment> rows,
+  ) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -626,93 +746,106 @@ class _CohortTabState extends State<_CohortTab> {
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text(r.username.isEmpty ? r.subject : r.username),
-                        subtitle: Text('${r.subject} · ${_fmtTime(r.createdAt)}'),
+                        title: Text(
+                          r.username.isEmpty ? r.subject : r.username,
+                        ),
+                        subtitle: Text(
+                          '${r.subject} · ${_fmtTime(r.createdAt)}',
+                        ),
                       ),
                   ],
                 ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('关闭'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _fieldRow(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 72,
-              child: Text(
-                label,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+  Future<void> _editCohort(CohortState c) async {
+    var start = c.start ?? '';
+    var quota = c.quota ?? '';
+    var window = c.window ?? '';
+    var apply = c.apply ?? '';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('编辑字段 · ${_courseLabel(c)}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: TextEditingController(text: start),
+                decoration: const InputDecoration(labelText: '开班日期（无则留空）'),
+                onChanged: (v) => start = v,
               ),
-            ),
-            Expanded(child: Text(value ?? '—', style: const TextStyle(fontSize: 13))),
-          ],
+              TextField(
+                controller: TextEditingController(text: quota),
+                decoration: const InputDecoration(labelText: '限额（无则留空）'),
+                onChanged: (v) => quota = v,
+              ),
+              TextField(
+                controller: TextEditingController(text: window),
+                decoration: const InputDecoration(labelText: '报名窗口（无则留空）'),
+                onChanged: (v) => window = v,
+              ),
+              TextField(
+                controller: TextEditingController(text: apply),
+                decoration: const InputDecoration(labelText: '报名条件（无则留空）'),
+                onChanged: (v) => apply = v,
+              ),
+            ],
+          ),
         ),
-      );
-}
-
-Future<void> _showEditCohortDialog(BuildContext context, CohortState c) async {
-  final store = context.read<ManagementStore>();
-  var start = c.start ?? '';
-  var quota = c.quota ?? '';
-  var window = c.window ?? '';
-  var apply = c.apply ?? '';
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('编辑字段 · ${c.course}'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: TextEditingController(text: start),
-              decoration: const InputDecoration(labelText: '开班日期（无则留空）'),
-              onChanged: (v) => start = v,
-            ),
-            TextField(
-              controller: TextEditingController(text: quota),
-              decoration: const InputDecoration(labelText: '限额（无则留空）'),
-              onChanged: (v) => quota = v,
-            ),
-            TextField(
-              controller: TextEditingController(text: window),
-              decoration: const InputDecoration(labelText: '报名窗口（无则留空）'),
-              onChanged: (v) => window = v,
-            ),
-            TextField(
-              controller: TextEditingController(text: apply),
-              decoration: const InputDecoration(labelText: '报名条件（无则留空）'),
-              onChanged: (v) => apply = v,
-            ),
-          ],
-        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('保存'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('保存'),
+    );
+    if (saved != true) return;
+    await _saveCohort(
+      CohortState(
+        id: c.id,
+        course: c.course,
+        name: c.name,
+        phase: c.phase,
+        start: start.trim().isEmpty ? null : start.trim(),
+        quota: quota.trim().isEmpty ? null : quota.trim(),
+        window: window.trim().isEmpty ? null : window.trim(),
+        apply: apply.trim().isEmpty ? null : apply.trim(),
+      ),
+      successMessage: '已保存班级字段',
+    );
+  }
+
+  Widget _fieldRow(String label, String? value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+        ),
+        Expanded(
+          child: Text(value ?? '—', style: const TextStyle(fontSize: 13)),
         ),
       ],
     ),
   );
-  if (saved == true) {
-    store.updateCohort(CohortState(
-      id: c.id,
-      course: c.course,
-      name: c.name,
-      phase: c.phase,
-      start: start.trim().isEmpty ? null : start.trim(),
-      quota: quota.trim().isEmpty ? null : quota.trim(),
-      window: window.trim().isEmpty ? null : window.trim(),
-      apply: apply.trim().isEmpty ? null : apply.trim(),
-    ));
-  }
 }

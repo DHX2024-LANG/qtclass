@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- `GET /tasks`：众包任务定义（`{"tasks":[...]}`），复用 `/content` 的 tasks 装配、不含学员进度；给只需任务清单的客户端减负
+- `PUT /admin/cohorts/{id}`：管理员局部更新班级并写回侧车 `learn/cohorts.json`；只改请求里出现的字段，`signup` / `note` / `sections` 等原样保留，可选字段空串清空；状态 `recruiting → running → closed` 只进不退、逐级迁移由服务端守卫（400/404/409/500/503）
+- 侧车写入面：目录驱动临时文件 + rename 原子替换；OSS 驱动 `PutObject` 并同步刷新 60 秒缓存
+
+### Changed
+
+- 班级状态/字段写回改走 provider 接口（不再靠直改桶做常规修改）；写作口径与错误码见 README 与 `docs/api-references/provider.md`
+- 新增端点需同步网关路由（父仓网关脚本）后外网可达
+
 ## [0.4.1] - 2026-12-16
 
 ### Changed

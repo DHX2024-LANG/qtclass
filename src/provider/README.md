@@ -41,6 +41,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 |------|------|------|
 | GET | `/courses` | 课程目录契约（`{"courses":[...]}`），Studio 目录与 Lite 共用 |
 | GET | `/cohorts` | 班级载荷：招生状态、限额、报名窗口与入口 |
+| GET | `/tasks` | 众包任务定义（`{"tasks":[...]}`），与 `/content` 的 tasks 同形、不含学员进度 |
 | GET | `/content` | **Lite 内容载荷**：课程、班级、示例、课时、任务一次下发，带 `version`（Lite 按版本判断能否渲染） |
 | GET | `/healthz` | 健康检查 |
 
@@ -52,8 +53,11 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | POST | `/enroll` | 报名一个班，body `{"cohortId":"..."}`；新建回 201，此前报过回 200 并带 `created:false` |
 | GET | `/enrollments` | 当前登录人的报名列表（lite 判断「已报名」用） |
 | GET | `/admin/enrollments` | 全量明细 + 各班计数，可带 `?cohortId=` 过滤；需身份云 `role=admin`，普通账号 403 |
+| PUT | `/admin/cohorts/{id}` | 局部更新班级并写回侧车 `learn/cohorts.json`；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
 
 `/enroll` 的拒绝面：班不在班级表里 404；班存在但不是 `recruiting` 回 409 并带实际 `status`；内容源读不到回 503——不把内容失联伪装成「班不存在」。
+
+`PUT /admin/cohorts/{id}` 只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`，可选字段传空串清空），`signup` / `note` / `sections` 等未传字段原样保留；未知班 404，非法状态 400，回退或跳级 409（`invalid status transition`），写失败 500，侧车读不到 503。
 
 ## 内容数据
 
@@ -73,7 +77,7 @@ oss://qtclass-provider/
 - 课时级：必须在 `lesson-display` 里有投影且 `status=published`；云上有但无投影、或 `draft` 的课时不会下发到 `/content`（深链也取不到）；
 - 上架/下架只改侧车：改 `online` 或 `status` 后最多 60 秒生效；Studio `/courses` 仍看课程云全量。
 
-侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。改侧车：
+侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写 OSS 后同步刷新缓存）；其余侧车应急改法：
 
 ```bash
 ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 最多 60 秒生效
@@ -81,9 +85,14 @@ ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 
 
 仓内 `../../tests/fixtures/content/` 是**侧车内容同步快照**，不进镜像、不被服务读取；测试与 e2e 用合成夹具 `../../tests/fixtures/sample-content/`（含 `cloud/` 课程云导出与侧车），不读内容快照。
 
-## 报名存储
+## 存储
 
-报名是唯一写入面，驱动可换：
+写入面有两个，都需鉴权与明确归属：
+
+- **报名记录**（`POST /enroll`）：驱动可换；
+- **班级侧车**（`PUT /admin/cohorts/{id}`，`role=admin`）：读改写 `learn/cohorts.json`，保留未传字段。
+
+报名存储驱动：
 
 | 驱动 | 落点 | 说明 |
 |------|------|------|

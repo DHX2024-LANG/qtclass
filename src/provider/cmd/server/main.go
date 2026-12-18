@@ -44,12 +44,14 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	auth := identity.New(cfg.AuthBase())
 	meHandler := handler.NewMeHandler(auth)
 	enrollHandler := handler.NewEnrollmentHandler(auth, st, content.NewCohortLookup(src))
+	cohortHandler := handler.NewCohortHandler(auth, src)
 
 	mux := http.NewServeMux()
 
 	// 内容（事实源 OSS content/；本地目录只给开发与测试）
 	mux.HandleFunc("GET /courses", contentHandler.List)
 	mux.HandleFunc("GET /cohorts", contentHandler.Cohorts)
+	mux.HandleFunc("GET /tasks", contentHandler.Tasks)
 	mux.HandleFunc("GET /content", contentHandler.Content)
 
 	// 身份（唯一上游：qtcloud-auth）
@@ -60,6 +62,9 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	mux.HandleFunc("POST /enroll", enrollHandler.Enroll)
 	mux.HandleFunc("GET /enrollments", enrollHandler.List)
 	mux.HandleFunc("GET /admin/enrollments", enrollHandler.AdminList)
+
+	// 班级写回（管理员；落侧车 learn/cohorts.json，状态只进不退）
+	mux.HandleFunc("PUT /admin/cohorts/{id}", cohortHandler.Update)
 
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

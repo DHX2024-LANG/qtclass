@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:qtclass_studio/screens/course_list_screen.dart';
+import 'package:qtclass_studio/screens/crowd_screen.dart';
+import 'package:qtclass_studio/screens/learn_screen.dart';
 import 'package:qtclass_studio/screens/workspace_shell.dart';
 import '../course_fixture.dart';
 import 'package:qtclass_studio/services/management_store.dart';
@@ -33,11 +35,11 @@ void main() {
 
     await tester.tap(find.widgetWithText(ListTile, '学习'));
     await tester.pumpAndSettle();
-    expect(find.text('AI编程 · 首期'), findsOneWidget, reason: '学习屏默认班级页签');
+    expect(find.byType(LearnScreen), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ListTile, '众包'));
     await tester.pumpAndSettle();
-    expect(find.text('第二大脑创建插件'), findsOneWidget);
+    expect(find.byType(CrowdScreen), findsOneWidget);
   });
 
   testWidgets('课程列表页一个「工作台」入口进外壳', (tester) async {

@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
-import 'course_service.dart';
+import 'provider_config.dart';
 
 /// 内容契约不匹配或载荷形状不对时的错误。
 class CourseContentException implements Exception {
@@ -58,10 +58,8 @@ class CourseContentService {
     String? apiUrl,
     http.Client? client,
   }) async {
-    final base = (apiUrl != null && apiUrl.isNotEmpty)
-        ? apiUrl
-        : CourseService.defaultBaseUrl();
-    final uri = Uri.parse('${base.replaceFirst(RegExp(r'/$'), '')}/content');
+    final base = ProviderConfig.resolveBase(apiUrl);
+    final uri = ProviderConfig.uri('/content', baseUrl: base);
     final resp = await (client?.get(uri) ?? http.get(uri)).timeout(
       const Duration(seconds: 30),
     );
@@ -110,9 +108,8 @@ class CourseContentService {
         ),
         scenes: rawScenes
             .map(
-              (scene) => qc.Scene.fromJson(
-                Map<String, dynamic>.from(scene as Map),
-              ),
+              (scene) =>
+                  qc.Scene.fromJson(Map<String, dynamic>.from(scene as Map)),
             )
             .toList(),
         criteria: rawCriteria

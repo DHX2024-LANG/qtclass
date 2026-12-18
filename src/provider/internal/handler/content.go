@@ -34,6 +34,12 @@ func (h *ContentHandler) Cohorts(w http.ResponseWriter, _ *http.Request) {
 	h.serve(w, h.src.Cohorts)
 }
 
+// Tasks GET /tasks：众包任务定义（slug / title / description / detail），
+// 不含学员进度；与 /content 的 tasks 同形，给只需任务清单的客户端减负。
+func (h *ContentHandler) Tasks(w http.ResponseWriter, _ *http.Request) {
+	h.serve(w, h.src.Tasks)
+}
+
 func (h *ContentHandler) serve(w http.ResponseWriter, load func() ([]byte, error)) {
 	body, err := load()
 	if err != nil {

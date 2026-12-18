@@ -85,6 +85,39 @@ func TestCohorts(t *testing.T) {
 	}
 }
 
+func TestTasks(t *testing.T) {
+	srv := newTestServer(t)
+	resp, err := http.Get(srv.URL + "/tasks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), `"sample-task-1"`) || !strings.Contains(string(body), `"tasks":[`) {
+		t.Fatalf("tasks body = %.200s", body)
+	}
+}
+
+func TestUpdateCohortRejectsNonAdmin(t *testing.T) {
+	srv := newTestServer(t)
+	req, err := http.NewRequest(http.MethodPut, srv.URL+"/admin/cohorts/demo-programming-1", strings.NewReader(`{"quota":"x"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer jwt-1")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", resp.StatusCode)
+	}
+}
+
 func TestContent(t *testing.T) {
 	srv := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/content")

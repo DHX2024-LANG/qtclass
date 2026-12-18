@@ -27,7 +27,7 @@ E2E_KEEP=1 python3 -m pytest            # 失败排查：保留工作目录与�
 | 场景 | 验什么 | 文件 |
 |------|--------|------|
 | 01 | 注册拿真 RS256 token → 用它取 `/userinfo` 得 `sub` → provider `/me` 认同一 token | `test_01_register.py` |
-| 02 | 匿名可取内容；五类齐全且 `version=1`；预检放行 `Authorization` | `test_02_content.py` |
+| 02 | 匿名可取内容；五类齐全且 `version=3`；预检放行 `Authorization` | `test_02_content.py` |
 | 03 | 无凭据 401 / 假 token 401 且不落记录 / 真 token 201 / 重复报名 200 幂等 / 名单 / 未知班 404 / 非招生中 409 | `test_03_enroll.py` |
 | 04 | 重启 provider 后名单不变（验的是落盘，不是内存） | `test_04_persist.py` |
 | 05 | 浏览器里点「报名这个班」→ 页面变「已报名」且 provider 真落了记录；未登录访客只给登录入口 | `test_05_lite_click.py` |

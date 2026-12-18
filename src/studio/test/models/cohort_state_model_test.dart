@@ -20,7 +20,10 @@ void main() {
       expect(c.canTransitionTo(CohortPhase.running), isTrue);
       expect(c.transitionTo(CohortPhase.running)?.phase, CohortPhase.running);
       expect(
-        c.transitionTo(CohortPhase.running)?.transitionTo(CohortPhase.closed)?.phase,
+        c
+            .transitionTo(CohortPhase.running)
+            ?.transitionTo(CohortPhase.closed)
+            ?.phase,
         CohortPhase.closed,
       );
     });
@@ -58,7 +61,7 @@ void main() {
       expect(next.quota, isNull);
     });
 
-    test('无事实字段 toJson 不写空键；往返无损', () {
+    test('无事实字段 toJson 不写空键；往返无损（provider 字段名 status）', () {
       const c = CohortState(
         id: 'ai-office-1',
         course: 'AI办公',
@@ -67,13 +70,28 @@ void main() {
         start: '11 月 27 日',
       );
       final json = c.toJson();
+      expect(json['status'], 'recruiting');
+      expect(json.containsKey('phase'), isFalse);
       expect(json.containsKey('quota'), isFalse);
       expect(json.containsKey('window'), isFalse);
       expect(CohortState.fromJson(json).toJson(), json);
     });
 
-    test('非法 status 名回退招生中', () {
-      final c = CohortState.fromJson({'id': 'z-1', 'course': 'AI编程', 'name': '首期'});
+    test('兼容旧字段 phase；非法 status 名回退招生中', () {
+      expect(
+        CohortState.fromJson({
+          'id': 'z-1',
+          'course': 'AI编程',
+          'name': '首期',
+          'phase': 'running',
+        }).phase,
+        CohortPhase.running,
+      );
+      final c = CohortState.fromJson({
+        'id': 'z-1',
+        'course': 'AI编程',
+        'name': '首期',
+      });
       expect(c.phase, CohortPhase.recruiting);
     });
   });

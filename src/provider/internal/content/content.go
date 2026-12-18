@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
@@ -17,11 +18,16 @@ import (
 // Lite 按它判断自己能否渲染：版本不认识时页面给提示，不猜字段。
 const ContentVersion = 3
 
-// Source 是对外下发的三个契约入口（Studio 目录 / 班级 / Lite 载荷）。
+// Source 是对外下发的契约入口（Studio 目录 / 班级 / 任务 / Lite 载荷）
+// 与班级写回面（管理员工写入侧车 learn/cohorts.json）。
 type Source interface {
 	Courses() ([]byte, error) // GET /courses 的课程目录（Studio 契约）
 	Cohorts() ([]byte, error) // GET /cohorts 的班级载荷
+	Tasks() ([]byte, error)   // GET /tasks 的众包任务定义（不含学员进度）
 	Content() ([]byte, error) // GET /content 的五类装配载荷
+
+	// UpdateCohort 按 id 局部更新一个班级并写回侧车；返回更新后的班级对象。
+	UpdateCohort(id string, patch CohortPatch) (map[string]any, error)
 }
 
 // ── 侧车模型（应用侧展示元数据）──
@@ -177,6 +183,9 @@ type litePayload struct {
 type aggregate struct {
 	sidecar Sidecar
 	cloud   Cloud
+
+	// writeMu 串行化班级侧车的读改写，避免同进程并发写互相覆盖。
+	writeMu sync.Mutex
 }
 
 // NewAggregate 组合侧车与课程云：内容实体来自课程云，展示与辅助数据来自侧车。
@@ -238,6 +247,21 @@ func lessonsOfCourse(lessons []course.Lesson, c course.Course) []course.Lesson {
 
 func (a *aggregate) Cohorts() ([]byte, error) {
 	return a.read("cohorts")
+}
+
+// Tasks 下发众包任务定义：与 /content 的 tasks 同形（不含学员进度）。
+func (a *aggregate) Tasks() ([]byte, error) {
+	raw, err := a.read("tasks")
+	if err != nil {
+		return nil, err
+	}
+	tasks, _, err := splitTasks(raw)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(struct {
+		Tasks []liteTask `json:"tasks"`
+	}{Tasks: tasks})
 }
 
 // Courses 组装 Studio 课程目录契约：课程与课时实体来自课程云，展示字段来自侧车。

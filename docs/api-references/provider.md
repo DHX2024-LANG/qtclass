@@ -8,7 +8,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 
 - 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
 - 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
-- 认证：内容只读接口（`/courses` `/content` `/cohorts`）与 `/healthz` 无需认证；`/me` `/enroll` `/enrollments` `/admin/enrollments` 需 `Authorization: Bearer <token>`（qtcloud-auth 签发）；
+- 认证：内容只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证；`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 需 `Authorization: Bearer <token>`（qtcloud-auth 签发），其中 `/admin/*` 需 `role=admin`；
 - 上游地址由环境变量 `QTCLASS_API_BASE_URL` 派生：身份云 = `<base>/qtcloud-auth`，课程云 = `<base>/qtcloud-course`；该变量仅服务端运行时使用，客户端直接以本服务为基址；
 - 内容来源：本地 / 测试用 `QTCLASS_CONTENT_DIR` 目录直读，生产用 `QTCLASS_CONTENT_BUCKET` 桶（侧车在 `content/` 前缀）；课程云实体经 `<base>/qtcloud-course` 读取（本地可用 `QTCLASS_COURSE_DIR` 覆盖）。
 
@@ -195,7 +195,28 @@ GET /cohorts
 ```
 
 - 报名守卫只用其中的 `id` 与 `status`（见 `POST /enroll`），其余字段原样透传给客户端；
-- `status` 为 `recruiting` 的班才可报名。
+- `status` 为 `recruiting` 的班才可报名；三态取值 `recruiting` / `running` / `closed`。
+
+### 众包任务清单
+
+```http
+GET /tasks
+```
+
+任务定义（取自侧车 `crowd/tasks.json`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
+
+```json
+{
+  "tasks": [
+    {
+      "slug": "trial-qtdata-lite",
+      "title": "测评：量潮数据 Lite",
+      "description": "……",
+      "detail": { "business": "……", "status": "待认领", "background": "……", "content": [], "inputs": [], "deliverable": "……", "acceptance": [], "notes": [] }
+    }
+  ]
+}
+```
 
 ## 身份与报名（需认证）
 
@@ -290,6 +311,32 @@ Authorization: Bearer <token>
 
 - `counts` 为各班报名数（班级 id → 条数），不受 `cohortId` 过滤影响；
 - 管理员判定只看身份云给的角色，本服务不维护管理员名单。
+
+### 更新班级
+
+```http
+PUT /admin/cohorts/{id}
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{ "status": "running", "quota": "免费 5 名", "start": "" }
+```
+
+管理员局部更新一个班级，写回侧车 `learn/cohorts.json`。只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`）；未知字段 400；`start` / `quota` / `window` / `apply` 传空串表示清空，未传字段（`signup` / `note` / `sections` 等）原样保留。
+
+状态三态只进不退、逐级迁移由服务端守卫：`recruiting → running → closed`，同状态提交（只改字段）合法。返回更新后的班级对象。
+
+错误：
+
+| 状态码 | `error` | 说明 |
+|--------|---------|------|
+| 400 | `invalid body` / `invalid status` | 请求体非法、未知字段、必填字段为空；状态不在三态内 |
+| 401 | 见「认证失败口径」 | 缺少或无效凭据 |
+| 403 | `admin required` | 非管理员 |
+| 404 | `cohort not found` | 班级表无此班 |
+| 409 | `invalid status transition` | 状态回退或跳级，响应附当前 `status` |
+| 500 | `cohort not saved` | 侧车写入失败 |
+| 503 | `content unavailable` | 内容源读不到（不伪装成「班不存在」） |
 
 ### 认证失败口径
 

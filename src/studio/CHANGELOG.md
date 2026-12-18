@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 班级接入 provider：`CohortApi` 读 `GET /cohorts`、写 `PUT /admin/cohorts/{id}`（实现 `CohortSink`）；班级页从 provider 加载，编辑字段与状态迁移真实写回，401/403/409 等给明确提示
+- 众包实践项目接入 provider `GET /tasks`：新增 `TaskApi` 与 `models/practice_task.dart`，加载失败可重试
+- `services/provider_config.dart`：统一 `QTCLASS_API_BASE_URL` 基址与路径拼装（course / enrollment / learn / content / player 共用）
+
+### Changed
+
+- `CohortState` 按 provider `status` 解析（兼容旧 `phase`），`toJson` 输出 `status`；课程键经 `CourseService` 映射显示名
+- `ManagementStore` 去掉班级、众包任务种子（已归 provider）；两者加载失败不用本地种子冒充，给错误与重试
+- 课时仍以课程云 `LessonContent / Scene / Criterion` 为正本，不接 `/content` 的 `steps[].blocks` 展示投影（属 Lite 展示投影，避免同一课时在 Studio 出现两套内容形态）
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

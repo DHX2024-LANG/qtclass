@@ -54,6 +54,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | qtclass 端点 | 课程云来源 | 侧车来源 |
 |---|---|---|
 | `GET /courses` | `/courses` + `/lessons` | `course-meta` |
+| `GET /tasks` | — | `crowd/tasks.json`（拆出任务定义，不含学员进度） |
 | `GET /content` | `/courses` + `/lessons` + `/lessons/{id}/scenes` + `/lessons/{id}/criteria` | `course-meta`、`lesson-display`、`examples`、`cohorts`（学习云快照）、`tasks`（拆出 `taskProgress`） |
 | `GET /cohorts` | — | `learn/cohorts.json` |
 
@@ -110,7 +111,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 | Course / Lesson / Scene / Criterion | 课程云 | OSS `qtcloud-course-provider` | 课程云写入面，`role=admin` |
 | 课程展示与编排元数据（icon / badge / stages / track / audience） | qtclass 侧车 | `course/course-meta.json` | qtclass 桶直改 |
 | 课时展示投影（Lite 块结构、上架状态） | qtclass 侧车 | `course/lesson-display.json` | qtclass 桶直改 |
-| 示例、班级、报名记录、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | qtclass 桶 / `POST /enroll` |
+| 示例、班级、报名记录、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | `PUT /admin/cohorts/{id}`（班级）、`POST /enroll`（报名）或桶直改（示例/任务） |
 
 两侧以**课程云的键为外键**：`course-meta.key` 必须是课程云的课程 id，`lesson-display.lessonId` 必须是课程云的课时 id，且 `lesson-display.course` 要与该课时的 `courseId` 一致。改名不再静默断链。
 
@@ -119,7 +120,8 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 写入面是分开的，互不越界：
 
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）。带外键校验（Lesson 的 `courseId`、Scene 的 `lessonId`）、Criterion 标题全局唯一（409）、表快照 ETag + `If-Match`（412）。
-- **上架状态、展示元数据、班级** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
+- **上架状态、展示元数据、示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
+- **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：局部更新写回 `learn/cohorts.json`，保留未传字段；三态只进不退、逐级迁移由服务端守卫；写 OSS 后同步刷新 60 秒缓存。
 - **报名** → qtclass `POST /enroll`，落 `learn/enrollments/{班}/{sub}`，一条一对象，同人同班同键天然幂等。
 
 qtclass 对内容**只读不写**——这是这条关系里最容易被破坏的一条，破坏了就会出现两份事实源。

@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -15,6 +16,7 @@ import (
 // 课程实体本身不在这里，来自课程云（见 Cloud）。
 type Sidecar interface {
 	Read(key string) ([]byte, error)
+	Write(key string, data []byte) error
 }
 
 // 逻辑键 → 对象路径/本地相对路径（两侧永远同名同路径）。
@@ -49,6 +51,45 @@ func (s *dirSidecar) Read(key string) ([]byte, error) {
 		return nil, fmt.Errorf("content: %s 是空的", rel)
 	}
 	return b, nil
+}
+
+// Write 原子替换侧车文件：临时文件写完再 rename，并发读不会看到半份 JSON。
+func (s *dirSidecar) Write(key string, data []byte) error {
+	rel, ok := sidecarKeys[key]
+	if !ok {
+		return fmt.Errorf("content: 未知侧车键 %q", key)
+	}
+	path := filepath.Join(s.dir, filepath.FromSlash(rel))
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("content: 创建目录 %s: %w", dir, err)
+	}
+	tmp, err := os.CreateTemp(dir, ".sidecar-*")
+	if err != nil {
+		return fmt.Errorf("content: 写 %s: %w", rel, err)
+	}
+	tmpName := tmp.Name()
+	cleanup := func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+	}
+	if _, err := tmp.Write(data); err != nil {
+		cleanup()
+		return fmt.Errorf("content: 写 %s: %w", rel, err)
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		cleanup()
+		return fmt.Errorf("content: 写 %s: %w", rel, err)
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("content: 写 %s: %w", rel, err)
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("content: 写 %s: %w", rel, err)
+	}
+	return nil
 }
 
 // NewDirSource 本地目录聚合源：侧车读 dir，课程云实体读 dir/cloud（courses.json + lessons.json）。
@@ -116,6 +157,21 @@ func (s *ossSidecar) Read(key string) ([]byte, error) {
 		return nil, fmt.Errorf("content: 未知侧车键 %q", key)
 	}
 	return s.get(key, rel)
+}
+
+// Write 覆盖侧车对象并同步更新内存缓存，写完的下一次读直接看到新值。
+func (s *ossSidecar) Write(key string, data []byte) error {
+	rel, ok := sidecarKeys[key]
+	if !ok {
+		return fmt.Errorf("content: 未知侧车键 %q", key)
+	}
+	if err := s.bucket.PutObject(rel, bytes.NewReader(data)); err != nil {
+		return fmt.Errorf("content: 写 oss://%s/%s: %w", s.bucket.BucketName, rel, err)
+	}
+	s.mu.Lock()
+	s.files[key] = ossFile{data: append([]byte(nil), data...), fetchedAt: time.Now()}
+	s.mu.Unlock()
+	return nil
 }
 
 // get 读单个侧车文件：TTL 内走缓存；过期重取，取失败时给上一份好的

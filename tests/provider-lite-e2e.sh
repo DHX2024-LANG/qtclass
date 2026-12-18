@@ -3,7 +3,7 @@
 #
 # 验什么：
 #   1. provider 构建并用合成夹具起服务（GET /healthz、GET /content）
-#   2. /content 载荷：version=1、五类集合齐全、课时非空
+#   2. /content 载荷：version=3、五类集合齐全、课时非空
 #   3. 跨域形态：OPTIONS 预检 204 且回显 Origin（浏览器壳能直接取）
 #   4. lite 以该 provider 为内容源构建，静态壳不含课程数据
 #   5. 无头浏览器渲染：课堂页出现 provider 给的课程名，课程主页出现 provider 给的课时标题
@@ -81,14 +81,14 @@ if python3 - "$TMP/content.json" << 'PY'
 import json, sys
 
 data = json.load(open(sys.argv[1]))
-assert data.get("version") == 1, f"version={data.get('version')}"
+assert data.get("version") == 3, f"version={data.get('version')}"
 for key in ("courses", "cohorts", "examples", "lessons", "tasks"):
     assert isinstance(data.get(key), list) and data[key], f"{key} 缺失或为空"
 print(f"  version={data['version']} courses={len(data['courses'])} cohorts={len(data['cohorts'])} "
       f"examples={len(data['examples'])} lessons={len(data['lessons'])} tasks={len(data['tasks'])}")
 PY
 then
-  pass "五类内容齐全且 version=1"
+  pass "五类内容齐全且 version=3"
 else
   fail "/content 载荷不合契约"
 fi

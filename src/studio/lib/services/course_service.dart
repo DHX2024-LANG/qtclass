@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kReleaseMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../models/course.dart';
+import 'provider_config.dart';
 
 /// 课程目录服务 — 课程列表与详情的数据源
 ///
@@ -23,27 +24,19 @@ class CourseService {
   static bool get loaded => _courses.isNotEmpty;
 
   /// provider 基址：环境变量优先，否则 release 默认生产网关、debug 默认本地。
-  static String defaultBaseUrl() {
-    const String fromEnv = String.fromEnvironment('QTCLASS_API_BASE_URL');
-    if (fromEnv.isNotEmpty) return fromEnv;
-    // release 默认生产网关，避免 CI 变量缺失时回退 localhost（debug 开发默认本地）
-    if (kReleaseMode) return 'https://api.quanttide.com/qtclass';
-    return 'http://localhost:8080';
-  }
+  static String defaultBaseUrl() => ProviderConfig.baseUrl;
 
   /// 加载课程目录：GET `<base>/courses`。[apiUrl] 覆盖基址；
   /// provider 不可用或非 200 时保留空列表，不回退本地副本。
   static Future<void> load({String? apiUrl}) async {
-    final base = (apiUrl != null && apiUrl.isNotEmpty)
-        ? apiUrl
-        : defaultBaseUrl();
+    final base = ProviderConfig.resolveBase(apiUrl);
     if (base.isEmpty) {
       _courses = const {};
       return;
     }
     try {
       final resp = await http
-          .get(Uri.parse('${base.replaceFirst(RegExp(r'/$'), '')}/courses'))
+          .get(ProviderConfig.uri('/courses', baseUrl: base))
           .timeout(const Duration(seconds: 30));
       if (resp.statusCode == 200) {
         _fromJson(

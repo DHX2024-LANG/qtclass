@@ -16,8 +16,8 @@ def test_content_is_anonymous(http: requests.Session, prov: str) -> None:
 
 
 def test_content_contract(http: requests.Session, prov: str, content: dict) -> None:
-    """五类内容齐全、version=1、有招生中的班。"""
-    assert content.get("version") == 1, f"version={content.get('version')}"
+    """五类内容齐全、version=3、有招生中的班。"""
+    assert content.get("version") == 3, f"version={content.get('version')}"
     for key in ("courses", "cohorts", "examples", "lessons", "tasks"):
         assert isinstance(content.get(key), list) and content[key], f"{key} 缺失或为空"
     recruiting = [c for c in content["cohorts"] if c.get("status") == "recruiting"]
@@ -25,8 +25,8 @@ def test_content_contract(http: requests.Session, prov: str, content: dict) -> N
 
 
 def test_other_public_endpoints(http: requests.Session, prov: str) -> None:
-    """/cohorts、/courses、/healthz 同样匿名可读。"""
-    for path in ("/cohorts", "/courses", "/healthz"):
+    """/cohorts、/courses、/tasks、/healthz 同样匿名可读。"""
+    for path in ("/cohorts", "/courses", "/tasks", "/healthz"):
         resp = http.get(f"{prov}{path}", timeout=20)
         assert resp.status_code == 200, f"GET {path} 期望 200，实得 {resp.status_code}"
 

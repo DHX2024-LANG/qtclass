@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'auth_api.dart';
+import 'provider_config.dart';
 
 /// 学习服务 API：训练营/任务/完成记录 + 旧进度上报/提交立项。
 /// 客户端只依赖 qtclass 服务端；学习云作为上游被服务端代理，对客户端透明。
@@ -15,21 +15,13 @@ class LearnApi {
     Future<String?> Function()? tokenProvider,
   }) : _client = client ?? http.Client(),
        _tokenProvider = tokenProvider ?? AuthApi.token,
-       baseUrl = baseUrl ?? defaultBaseUrl();
+       baseUrl = ProviderConfig.resolveBase(baseUrl);
 
   final http.Client _client;
   final Future<String?> Function() _tokenProvider;
   final String baseUrl;
 
-  static String defaultBaseUrl() {
-    const String fromEnv = String.fromEnvironment('QTCLASS_API_BASE_URL');
-    if (fromEnv.isNotEmpty) {
-      return fromEnv;
-    }
-    // release 构建默认生产网关，避免 CI 变量缺失时回退 localhost（debug 开发默认本地）
-    if (kReleaseMode) return 'https://api.quanttide.com/qtclass';
-    return 'http://localhost:8080';
-  }
+  static String defaultBaseUrl() => ProviderConfig.baseUrl;
 
   /// 上报进度：POST /progress {moduleId, name} → {max, last}（服务端代理学习云）
   Future<({int max, String last})> reportProgress({
