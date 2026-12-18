@@ -1,6 +1,6 @@
 # Provider API 参考
 
-qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的内容实体与身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设独立内容存储——内容实体读课程云，展示侧车与报名记录在应用侧 OSS。
+qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服务端：上游聚合课程云（qtcloud-course）的内容实体、学习云（qtcloud-learn）的班级核心字段与报名、身份云（qtcloud-auth）的账号信息，向 Studio / Lite / Site 交付内容契约与报名通道。本服务不设独立内容存储——内容实体读课程云，班级与报名读写学习云，展示侧车在应用侧 OSS。
 
 实现位于 `src/provider`，路由组装见 `src/provider/cmd/server/main.go`；设计决策见 `docs/dev-guide/provider.md`。
 
@@ -8,9 +8,11 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 
 - 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
 - 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
-- 认证：内容只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证；`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 需 `Authorization: Bearer <token>`（qtcloud-auth 签发），其中 `/admin/*` 需 `role=admin`；
-- 上游地址由环境变量 `QTCLASS_API_BASE_URL` 派生：身份云 = `<base>/qtcloud-auth`，课程云 = `<base>/qtcloud-course`；该变量仅服务端运行时使用，客户端直接以本服务为基址；
-- 内容来源：本地 / 测试用 `QTCLASS_CONTENT_DIR` 目录直读，生产用 `QTCLASS_CONTENT_BUCKET` 桶（侧车在 `content/` 前缀）；课程云实体经 `<base>/qtcloud-course` 读取（本地可用 `QTCLASS_COURSE_DIR` 覆盖）。
+- 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
+- 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
+- 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、学习云 `<base>/qtcloud-learn`。
+- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/` `crowd/`）。
+- 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
 
 ## 内容接口（只读，无需认证）
 
@@ -161,7 +163,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - `version`：内容载荷契约版本，当前 `3`；Lite 按它判断能否渲染，版本不认识时页面给提示，不猜字段；
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
-- `cohorts` / `taskProgress`：学习云数据的快照（班级、学员任务进度），事实源在学习云；
+- `cohorts`：学习云 Class 核心字段与 qtclass 侧车展示投影（`signup` / `note` / `sections`）按 id 合并；`taskProgress` 仍是静态内容快照；
 - `examples`：qtclass 侧车数据；`tasks` 是众包（crowd）任务定义，不包含学员进度；
 - `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。
 
@@ -179,7 +181,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 GET /cohorts
 ```
 
-班级载荷（招生状态、限额、报名窗口与入口）。侧车 `cohorts.json` 原样下发：
+班级载荷（招生状态、限额、报名窗口与入口）。核心字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply`）取自学习云 `GET /classes`，按侧车顺序合并 `learn/cohorts.json` 中的展示投影（`signup` / `note` / `sections` 等）；学习云新增而侧车没有的班级追加在末尾：
 
 ```json
 [
@@ -196,7 +198,7 @@ GET /cohorts
 ]
 ```
 
-- 报名守卫只用其中的 `id` 与 `status`（见 `POST /enroll`），其余字段原样透传给客户端；
+- 报名守卫由学习云按 `id` 与 `status` 判定（见 `POST /enroll`），其余字段透传给客户端；
 - `status` 为 `recruiting` 的班才可报名；三态取值 `recruiting` / `running` / `closed`。
 
 ### 众包任务清单
@@ -256,7 +258,7 @@ Authorization: Bearer <token>
 { "cohortId": "ai-programming-1" }
 ```
 
-- 报名守卫只认班级表的既有记录，不认客户端传来的课程名 / 状态；
+- 代理学习云 `POST /classes/{id}/enrollments`，透传调用方 Bearer；报名身份取自身份云 `sub`；
 - 只有 `status=recruiting` 的班能报，已开班 / 已结课一律拒绝并回实际状态；
 - 幂等：同一人同一班重复提交返回既有记录，`created=false`，不堆积新记录。
 
@@ -279,8 +281,7 @@ Authorization: Bearer <token>
 | 401 | 见「认证失败口径」 | 缺少或无效凭据 |
 | 404 | `cohort not found` | 班级表无此班 |
 | 409 | `cohort not open for enrollment` | 非招生中，响应附 `status` 为实际状态 |
-| 500 | `enrollment not saved` | 存储写入失败 |
-| 503 | `content unavailable` | 内容源读不到（不伪装成「班不存在」） |
+| 503 | `content unavailable` | 学习云读不到或写入失败（不伪装成「班不存在」） |
 
 ### 我的报名
 
@@ -289,7 +290,7 @@ GET /enrollments
 Authorization: Bearer <token>
 ```
 
-当前登录人的全部报名（按报名先后），判断「已报名」用：
+当前登录人的全部报名（代理学习云 `GET /enrollments`，按报名先后），判断「已报名」用：
 
 ```json
 { "enrollments": [ { "subject": "user-001", "username": "alice", "cohortId": "ai-programming-1", "createdAt": "…" } ] }
@@ -302,7 +303,7 @@ GET /admin/enrollments?cohortId=ai-programming-1    # cohortId 可选
 Authorization: Bearer <token>
 ```
 
-全量报名，需身份云 `role=admin`（普通登录账号 403）。同时回各班报名数，后台一眼看量：
+全量报名，需身份云 `role=admin`（普通登录账号 403）。代理学习云 `GET /enrollments`（`cohortId` 映射为 `class_id`），并借 `GET /learners` 把 `learner_id` 映射回身份云 `sub`；同时回各班报名数：
 
 ```json
 {
@@ -324,7 +325,7 @@ Authorization: Bearer <token>
 { "status": "running", "quota": "免费 5 名", "start": "" }
 ```
 
-管理员局部更新一个班级，写回侧车 `learn/cohorts.json`。只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`）；未知字段 400；`start` / `quota` / `window` / `apply` 传空串表示清空，未传字段（`signup` / `note` / `sections` 等）原样保留。
+管理员局部更新一个班级：透传调用方 Bearer 调用学习云 `PUT /classes/{id}`，不写侧车核心字段；只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`）；未知字段 400；`start` / `quota` / `window` / `apply` 传空串表示清空；响应合并侧车展示字段（`signup` / `note` / `sections` 等原样保留）。
 
 状态三态只进不退、逐级迁移由服务端守卫：`recruiting → running → closed`，同状态提交（只改字段）合法。返回更新后的班级对象。
 
@@ -337,8 +338,8 @@ Authorization: Bearer <token>
 | 403 | `admin required` | 非管理员 |
 | 404 | `cohort not found` | 班级表无此班 |
 | 409 | `invalid status transition` | 状态回退或跳级，响应附当前 `status` |
-| 500 | `cohort not saved` | 侧车写入失败 |
-| 503 | `content unavailable` | 内容源读不到（不伪装成「班不存在」） |
+| 500 | `cohort not saved` | 学习云写入失败 |
+| 503 | `content unavailable` | 上游读不到（不伪装成「班不存在」） |
 
 ### 认证失败口径
 

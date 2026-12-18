@@ -13,7 +13,7 @@
 | 办公云 | Artifact | 管理文档、项目、代码等办公产物 |
 | qtclass | 应用侧数据与聚合 | 组织招生、报名、课程展示及多云集成 |
 
-qtclass 与课程云是**聚合方与事实源**的关系，不是对等的上下游：qtclass provider 不自持内容、不直读课程云的桶，只经 API 取回后与自己桶里的应用侧侧车装配下发。**内容归课程云，货架归 qtclass。**
+qtclass 与课程云是**聚合方与事实源**的关系，不是对等的上下游：qtclass provider 不自持内容、不直读课程云的桶，只经 API 取回后与自己桶里的应用侧侧车装配下发。内容归课程云，货架归 qtclass。
 
 ### 总体关系图
 
@@ -97,12 +97,10 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 应用侧 OSS 桶 `qtclass-provider`：
 
 - `course/`：课程展示与编排投影，包括 `course-meta.json`、`lesson-display.json`、`examples.json`。
-- `learn/`：招生班级 `cohorts.json`、报名记录 `enrollments/{班}/{sub}`。
+- `learn/`：班级展示投影 `cohorts.json`（核心字段与报名已迁学习云 `qtcloud-learn`；旧 `enrollments/` 退出写入链路）。
 - `crowd/`：应用侧任务 `tasks.json`。
 
-其中，`cohorts.json` 和 `enrollments/` 属于招生与报名数据，不等于学习云的班级与学习成果事实源。
-
-学习云接入后，班级与学生作品以学习云为准，qtclass 侧车只保留招生和展示投影。
+其中，`cohorts.json` 只留展示投影（`signup` / `note` / `sections`），班级核心字段以学习云 `Class` 为准，报名由学习云 `Enrollment` 承接；qtclass provider 按 id 合并下发并保持外部契约不变。
 
 ### 数据归属
 
@@ -120,11 +118,11 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 
 写入面是分开的，互不越界：
 
-- **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）。带外键校验（Lesson 的 `courseId`、Scene 的 `lessonId`）、Criterion 标题全局唯一（409）、表快照 ETag + `If-Match`（412）。
+- **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **展示元数据、课时展示投影、示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
-- **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：局部更新写回 `learn/cohorts.json`，保留未传字段；三态只进不退、逐级迁移由服务端守卫；写 OSS 后同步刷新 60 秒缓存。
-- **报名** → qtclass `POST /enroll`，落 `learn/enrollments/{班}/{sub}`，一条一对象，同人同班同键天然幂等。
+- **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class，不写侧车核心字段；三态只进不退、逐级迁移由学习云守卫。
+- **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）；旧侧车 `learn/enrollments/` 退出写入链路。
 
 qtclass 对内容**只读不写**——这是这条关系里最容易被破坏的一条，破坏了就会出现两份事实源。
 
@@ -163,7 +161,7 @@ flowchart TD
     G3 -- "有" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks · taskProgress"]
 ```
 
-- **`/content`（Lite 学员面）**：课程要课程云 `Course.online=true` **且**有 Lite 展示元数据；课时要课程云 `Lesson.status=published` **且**有 `lesson-display` 投影。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
+- **`/content`（Lite 学员面）**：课程要课程云 `Course.online=true` 且有 Lite 展示元数据；课时要课程云 `Lesson.status=published` 且有 `lesson-display` 投影。缺投影或 draft 的课时深链也取不到。
 - **`/courses`（Studio 目录）**：只下发课程云 `Course.online=true` 的课程，与学员面同一上架口径；不以侧车展示元数据设门槛，缺省时客户端兜底。未上架课程在 Studio 与 Lite 都不展示。
 
 键约束不是靠约定，是有测试拦着的：
@@ -175,7 +173,8 @@ flowchart TD
 
 - qtclass 不直读课程云的 OSS 桶，只走 API；
 - qtcloud-course 不依赖侧车；上架状态（`Course.online`、`Lesson.status`）由课程云持有，课堂与 Studio 都从这里读取；
-- 展示/编排元数据（`icon` `badge` `meta` `track` `audience` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；课程简介以课程云 `Course.description` 为准，`/content` 同时下发 `description` 与兼容旧 Lite 的 `summary`（值相同，课程云为空时回退侧车 `summary`）；
+- 展示/编排元数据（`icon` `badge` `meta` `track` `audience` 等）是应用侧侧车字段，不进课程云 `Course` 模型。
+- 课程简介以课程云 `Course.description` 为准；`/content` 同时下发 `description` 与兼容旧 Lite 的 `summary`（值相同，课程云为空时回退侧车 `summary`）。
 - 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；课堂展示用的 `steps[].blocks` 仍随 `/content` 下发（取自 `lesson-display`，无侧车步骤时回退为课件提示）。
 
 ## 八、回归状态
