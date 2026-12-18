@@ -53,7 +53,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 
 - `id`：课程键，后续接口的路径参数；
 - `name`：显示名（课程云 `title`，缺省回退课程键）；
-- `online`：课堂货架上架开关，来自课程云 `Course.online`；未上架课程也在目录中返回；
+- `online`：课堂货架上架开关，来自课程云 `Course.online`；目录只返回 `online=true` 的课程；
 - `desc`：课程云描述；
 - `stages`：阶段编排，来自侧车 `stages`；侧车无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
 - `lessons[].duration` / `lessons[].type`：来自侧车 `lessonMeta`，可缺省；
@@ -61,8 +61,8 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 
 组装规则：
 
-- 没有 Studio 展示元数据（`icon`/`badge`/`badgeClass`/`meta`/`stages` 全空）的课程不进目录；
-- 课时归属按课程键匹配，只下发属于该课程的课时。
+- 只返回课程云 `Course.online=true` 的课程；展示元数据不设出门槛，缺省由客户端兜底；
+- 课时归属按课程键匹配，只下发属于该课程的课时；没有侧车 `stages` 且无课时的课程 `stages` 为空数组。
 
 ### Lite 内容载荷
 

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- `/courses`（Studio 目录）改为只下发课程云 `Course.online=true` 的课程，与 Lite 同一上架口径；移除「有 Studio 展示元数据才进目录」门槛，侧车展示元数据缺省时由客户端兜底
+
 ## [0.4.3-alpha.1] - 2026-12-18
 
 ### Changed

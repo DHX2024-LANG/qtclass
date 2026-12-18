@@ -53,6 +53,6 @@
     "name": "sample-studio-course",
     "level": "学科",
     "description": "合成测试用课程目录条目。",
-    "online": false
+    "online": true
   }
 ]

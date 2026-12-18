@@ -266,7 +266,7 @@ func (a *aggregate) Tasks() ([]byte, error) {
 	}{Tasks: tasks})
 }
 
-// Courses 组装 Studio 课程目录契约：课程与课时实体来自课程云，展示字段来自侧车。
+// Courses 组装 Studio 课程目录契约：只下发课程云已上架（online=true）的课程，展示字段来自侧车。
 func (a *aggregate) Courses() ([]byte, error) {
 	rawMeta, err := a.read("course-meta")
 	if err != nil {
@@ -282,11 +282,11 @@ func (a *aggregate) Courses() ([]byte, error) {
 	}
 	out := make([]studioCourse, 0, len(courses))
 	for _, c := range courses {
-		key := courseKey(c)
-		meta, ok := metas[key]
-		if !ok || (meta.Icon == "" && meta.Badge == "" && meta.BadgeClass == "" && len(meta.Meta) == 0 && len(meta.Stages) == 0) {
-			continue // 没有 Studio 展示元数据的课程不进 Studio 目录
+		if !c.Online {
+			continue // 未上架课程不进 Studio 目录（与 Lite 学员面同一上架口径）
 		}
+		key := courseKey(c)
+		meta := metas[key] // 展示元数据可缺省，由客户端兜底
 		name := c.Title
 		if name == "" {
 			name = key

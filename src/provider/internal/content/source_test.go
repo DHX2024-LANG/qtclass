@@ -221,8 +221,8 @@ func TestAggregate_DraftLessonHidden(t *testing.T) {
 	}
 }
 
-// 课程云未上架（online=false）的课程不进课堂，但仍在 Studio 目录。
-func TestAggregate_OfflineCourseHiddenFromLite(t *testing.T) {
+// 课程云未上架（online=false）的课程不进课堂，也不进 Studio 目录。
+func TestAggregate_OfflineCourseHiddenFromBoth(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
 	path := filepath.Join(dir, "cloud", "courses.json")
@@ -242,8 +242,33 @@ func TestAggregate_OfflineCourseHiddenFromLite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(studio), `"id":"c1"`) || !strings.Contains(string(studio), `"online":false`) {
-		t.Fatalf("Studio 目录应保留未上架课程并带 online 字段: %.200s", studio)
+	if strings.Contains(string(studio), `"id":"c1"`) || strings.Contains(string(studio), `"name":"课程一"`) {
+		t.Fatalf("online=false 课程不应下发到 Studio 目录: %.200s", studio)
+	}
+}
+
+// Studio 目录只按上架状态筛选：已上架课程即使侧车没有展示元数据也进目录，未上架课程不进。
+func TestAggregate_StudioOnlyOnlineCourses(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	cloud := filepath.Join(dir, "cloud", "courses.json")
+	all := `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true},` +
+		`{"id":"c2","title":"课程二","name":"c2","level":"通识","description":"未上架","online":false},` +
+		`{"id":"c3","title":"课程三","name":"c3","level":"通识","description":"无侧车元数据","online":true}]`
+	if err := os.WriteFile(cloud, []byte(all), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	studio, err := NewDirSource(dir).Courses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"id":"c1"`, `"id":"c3"`, `"online":true`, `"stages":[]`} {
+		if !strings.Contains(string(studio), want) {
+			t.Fatalf("Studio 目录应包含已上架课程并带 %s: %.300s", want, studio)
+		}
+	}
+	if strings.Contains(string(studio), `"id":"c2"`) {
+		t.Fatalf("Studio 目录不应包含未上架课程: %.300s", studio)
 	}
 }
 

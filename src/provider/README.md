@@ -75,7 +75,7 @@ oss://qtclass-provider/
 **课堂上架由课程云控制**（课程云是内容库也是货架开关源）：
 - 课程级：课程云 `Course.online=true` 才进课堂；
 - 课时级：课程云 `Lesson.status=published` 且在 `lesson-display` 里有展示投影；`draft` 或无投影的课时不会下发到 `/content`（深链也取不到）；
-- 上架/下架走课程云写入面（改 `online` 或 `status`）；展示元数据仍改侧车。两侧各最多 60 秒生效；Studio `/courses` 看课程云全量并带 `online` 字段。
+- 上架/下架走课程云写入面（改 `online` 或 `status`）；展示元数据仍改侧车。两侧各最多 60 秒生效；Studio `/courses` 只下发 `Course.online=true` 的课程（带 `online` 字段），展示元数据仅作装饰、缺省由客户端兜底。
 
 侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写 OSS 后同步刷新缓存）；其余侧车应急改法：
 

@@ -164,7 +164,7 @@ flowchart TD
 ```
 
 - **`/content`（Lite 学员面）**：课程要课程云 `Course.online=true` **且**有 Lite 展示元数据；课时要课程云 `Lesson.status=published` **且**有 `lesson-display` 投影。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
-- **`/courses`（Studio 目录）**：门槛是「有 Studio 展示元数据」（icon / badge / meta / stages），**不看 `online`**；条目带 `online` 字段供 Studio 标注未上架。所以 Studio 能编排尚未上架的课，而学员面看不到——这是有意的，不是漏过滤。
+- **`/courses`（Studio 目录）**：只下发课程云 `Course.online=true` 的课程，与学员面同一上架口径；不以侧车展示元数据设门槛，缺省时客户端兜底。未上架课程在 Studio 与 Lite 都不展示。
 
 键约束不是靠约定，是有测试拦着的：
 
