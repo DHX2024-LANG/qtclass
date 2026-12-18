@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/course.dart';
 import '../services/course_service.dart';
+import '../widgets/common/account_entry.dart';
 import '../widgets/course/course_card.dart';
 import 'course_detail_screen.dart';
 import 'workspace_shell.dart';
@@ -45,21 +46,9 @@ class CourseListScreen extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  // 头像圆（qtcloud-learn 登录态占位）
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: theme.colorScheme.primary.withValues(
-                      alpha: 0.15,
-                    ),
-                    child: Text(
-                      'Z',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 8),
+                  // 管理员账号入口：写回班级与报名后台都需要管理员身份
+                  const AccountEntry(),
                 ],
               ),
             ),
@@ -99,7 +88,9 @@ class CourseListScreen extends StatelessWidget {
                         FilledButton.icon(
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const WorkspaceShell()),
+                            MaterialPageRoute(
+                              builder: (_) => const WorkspaceShell(),
+                            ),
                           ),
                           icon: const Icon(Icons.dashboard_outlined),
                           label: const Text('工作台'),

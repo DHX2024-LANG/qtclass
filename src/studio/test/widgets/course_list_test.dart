@@ -73,4 +73,10 @@ void main() {
     // 详情页出现：Hero
     expect(find.byType(CourseHero), findsOneWidget);
   });
+
+  testWidgets('顶栏常驻管理员登录入口（不只在报错时才出现）', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CourseListScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('管理员登录'), findsOneWidget);
+  });
 }

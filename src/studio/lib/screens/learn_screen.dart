@@ -487,6 +487,7 @@ class _CohortTabState extends State<_CohortTab> {
   Future<void> _saveCohort(
     CohortState next, {
     required String successMessage,
+    bool afterLogin = false,
   }) async {
     try {
       final saved = await _cohortApi.writeBack(next);
@@ -495,20 +496,39 @@ class _CohortTabState extends State<_CohortTab> {
         final rows = _cohorts ?? const <CohortState>[];
         _cohorts = [for (final c in rows) c.id == saved.id ? saved : c];
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(successMessage)));
+      _snack(successMessage);
     } on CohortApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      if (e.needsLogin && !afterLogin) {
+        final ok = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+        );
+        if (ok == true && mounted) {
+          await _loadCohorts();
+          await _load();
+          if (mounted) {
+            await _saveCohort(
+              next,
+              successMessage: successMessage,
+              afterLogin: true,
+            );
+          }
+        }
+        return;
+      }
+      _snack(e.message);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('班级保存失败，请检查网络后重试')));
+      _snack('班级保存失败，请检查网络后重试');
     }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _transition(CohortState c, CohortPhase to) async {

@@ -42,6 +42,13 @@ void main() {
     expect(find.byType(CrowdScreen), findsOneWidget);
   });
 
+  testWidgets('侧栏常驻管理员登录入口', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(shell());
+    await tester.pumpAndSettle();
+    expect(find.text('管理员登录'), findsOneWidget);
+  });
+
   testWidgets('课程列表页一个「工作台」入口进外壳', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await loadCourseFixture();

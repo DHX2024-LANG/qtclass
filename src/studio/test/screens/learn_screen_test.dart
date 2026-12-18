@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:qtclass_studio/models/cohort_state.dart';
 import 'package:qtclass_studio/models/enrollment.dart';
 import 'package:qtclass_studio/screens/learn_screen.dart';
+import 'package:qtclass_studio/screens/login_screen.dart';
 import 'package:qtclass_studio/services/cohort_api.dart';
 import 'package:qtclass_studio/services/enrollment_api.dart';
 import 'package:qtclass_studio/services/management_store.dart';
@@ -154,6 +155,23 @@ void main() {
 
     expect(find.text('当前账号不是管理员，不能修改班级'), findsOneWidget);
     expect(find.text('招生中'), findsNWidgets(3), reason: '失败不改本地状态');
+  });
+
+  testWidgets('未登录写回：拉起登录页而不是只弹一句提示', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final cohortApi = FakeCohortApi(
+      cohorts: _cohorts(),
+      writeError: const CohortApiException('未登录：修改班级需要管理员账号', 401),
+    );
+    await tester.pumpWidget(_wrap(cohortApi: cohortApi));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('下一步：进行中').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 
   testWidgets('班级加载失败给错误与重试，不拿本地种子冒充', (tester) async {

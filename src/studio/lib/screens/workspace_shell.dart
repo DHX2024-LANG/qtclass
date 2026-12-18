@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/common/account_entry.dart';
 import 'course_screen.dart';
 import 'crowd_screen.dart';
 import 'home_screen.dart';
@@ -19,7 +20,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   int _index = 0;
 
   static const _labels = ['首页', '课程', '学习', '众包'];
-  static const _icons = [Icons.home, Icons.menu_book, Icons.trending_up, Icons.groups];
+  static const _icons = [
+    Icons.home,
+    Icons.menu_book,
+    Icons.trending_up,
+    Icons.groups,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -60,11 +66,21 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     selected: _index == i,
                     onTap: () => setState(() => _index = i),
                   ),
+                const Spacer(),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AccountEntry(),
+                  ),
+                ),
               ],
             ),
           ),
           // 当前旅程屏
-          Expanded(child: IndexedStack(index: _index, children: pages)),
+          Expanded(
+            child: IndexedStack(index: _index, children: pages),
+          ),
         ],
       ),
     );
