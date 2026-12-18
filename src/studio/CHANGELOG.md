@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1-alpha.5] - 2026-12-18
+
+### Changed
+
+- 课程列表卡片与课程详情对未上架课程显示「未上架」标签，读取 provider `/courses` 的 `online` 字段
+
 ## [0.3.1-alpha.4] - 2026-12-18
 
 ### Added
