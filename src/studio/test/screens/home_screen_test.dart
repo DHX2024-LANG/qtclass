@@ -1,42 +1,166 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
+import 'package:qtclass_studio/models/cohort_state.dart';
+import 'package:qtclass_studio/models/enrollment.dart';
 import 'package:qtclass_studio/screens/home_screen.dart';
-import 'package:qtclass_studio/screens/player_screen.dart';
-import 'package:qtclass_studio/services/player_state.dart';
+import 'package:qtclass_studio/services/cohort_api.dart';
+import 'package:qtclass_studio/services/enrollment_api.dart';
 
-/// 课程首页测试
+import '../course_fixture.dart';
+import '../helpers/provider_fakes.dart';
+
+const _cohorts = [
+  CohortState(
+    id: 'ai-programming-1',
+    course: 'vibe-coding',
+    name: '首期',
+    phase: CohortPhase.recruiting,
+  ),
+  CohortState(
+    id: 'ai-office-1',
+    course: 'knowledge-work',
+    name: '首期',
+    phase: CohortPhase.running,
+  ),
+  CohortState(
+    id: 'ai-creative-2',
+    course: 'knowledge-work',
+    name: '二期',
+    phase: CohortPhase.closed,
+  ),
+];
+
+final _board = EnrollmentBoard(
+  rows: [
+    Enrollment(
+      subject: 'sub-1',
+      username: 'alice',
+      cohortId: 'ai-programming-1',
+      createdAt: DateTime(2026, 12, 8, 10, 30),
+    ),
+    Enrollment(
+      subject: 'sub-2',
+      username: 'bob',
+      cohortId: 'ai-programming-1',
+      createdAt: DateTime(2026, 12, 8, 11, 5),
+    ),
+  ],
+  counts: {'ai-programming-1': 2},
+);
+
+Widget _app({
+  CohortApi? cohortApi,
+  EnrollmentApi? enrollmentApi,
+  VoidCallback? onOpenCourses,
+  VoidCallback? onOpenCohorts,
+  VoidCallback? onOpenProjects,
+}) => MaterialApp(
+  home: HomeScreen(
+    cohortApi: cohortApi ?? FakeCohortApi(cohorts: _cohorts),
+    enrollmentApi: enrollmentApi ?? FakeEnrollmentApi(board: _board),
+    onOpenCourses: onOpenCourses,
+    onOpenCohorts: onOpenCohorts,
+    onOpenProjects: onOpenProjects,
+  ),
+);
+
 void main() {
-  group('HomeScreen - 课程信息', () {
-    testWidgets('渲染课程标题与描述', (tester) async {
-      await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => PlayerState(),
-          child: const MaterialApp(home: HomeScreen()),
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    await loadCourseFixture();
+  });
+
+  testWidgets('待处理来自报名聚合与状态机下一步', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    expect(find.text('待处理'), findsOneWidget);
+    expect(find.text('AI编程 · 首期'), findsOneWidget);
+    expect(find.text('报名 2 人 · 下一步：进行中'), findsOneWidget);
+    expect(find.text('知识工作 · 首期'), findsOneWidget);
+    expect(find.text('下一步：已结课'), findsOneWidget);
+    // 已结课班级不再待处理
+    expect(find.text('知识工作 · 二期'), findsNothing);
+  });
+
+  testWidgets('快捷入口触发对应跳转回调', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      _app(
+        onOpenCourses: () => opened.add('courses'),
+        onOpenCohorts: () => opened.add('cohorts'),
+        onOpenProjects: () => opened.add('projects'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('快捷入口'), findsOneWidget);
+    await tester.tap(find.text('课程'));
+    await tester.tap(find.text('班级'));
+    await tester.tap(find.text('实践项目'));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['courses', 'cohorts', 'projects']);
+  });
+
+  testWidgets('待处理行的查看按钮打开班级', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(_app(onOpenCohorts: () => opened++));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('查看').first);
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+  });
+
+  testWidgets('没有待处理事项时诚实提示', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        cohortApi: FakeCohortApi(
+          cohorts: const [
+            CohortState(
+              id: 'ai-creative-2',
+              course: 'knowledge-work',
+              name: '二期',
+              phase: CohortPhase.closed,
+            ),
+          ],
         ),
-      );
-      await tester.pump();
+        enrollmentApi: FakeEnrollmentApi(board: EnrollmentBoard.empty),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.textContaining('开发环境搭建'), findsWidgets);
-      expect(find.text('开始学习'), findsOneWidget);
-      expect(find.text('互动节点 · 状态反馈 · 分支路径 · 视频演示'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+    expect(find.text('没有待处理事项'), findsOneWidget);
+  });
 
-    testWidgets('点击开始学习跳转播放器页面', (tester) async {
-      // Provider 置于 MaterialApp 外层，保证 push 的新路由可访问
-      await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => PlayerState(),
-          child: const MaterialApp(home: HomeScreen()),
+  testWidgets('未登录拿不到报名数时不阻塞待处理', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        enrollmentApi: FakeEnrollmentApi(
+          error: const EnrollmentApiException('未登录：报名数据需要管理员账号', 401),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('开始学习'));
-      await tester.pumpAndSettle();
+    expect(find.text('AI编程 · 首期'), findsOneWidget);
+    expect(find.text('下一步：进行中'), findsOneWidget);
+    expect(find.textContaining('报名'), findsNothing);
+  });
 
-      expect(find.byType(PlayerScreen), findsOneWidget);
-    });
+  testWidgets('班级加载失败给错误与重试', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        cohortApi: FakeCohortApi(
+          fetchError: const CohortApiException('班级加载失败（HTTP 503）', 503),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('HTTP 503'), findsOneWidget);
+    expect(find.text('重新加载'), findsOneWidget);
   });
 }

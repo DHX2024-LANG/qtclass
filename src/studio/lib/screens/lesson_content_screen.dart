@@ -1,5 +1,5 @@
-/// 课时内容页：按课程云的 `LessonContent / Scene / Criterion` 展示课时正文与验收，
-/// 数据来自 qtclass provider `/content`，与学员端模型同源。
+/// 课时内容预览：按课程云的 `LessonContent / Scene / Criterion` 展示课时正文与验收，
+/// 数据来自 qtclass provider `/content`。作为内容生产端的预览面，交互去学员化。
 library;
 
 import 'package:flutter/material.dart';
@@ -116,7 +116,7 @@ class _LessonContentScreenState extends State<LessonContentScreen> {
     if (bundle == null) {
       return const Center(child: Text('这个课时还没有课程云内容'));
     }
-    return _LessonContentView(
+    return _LessonPreview(
       bundle: bundle,
       step: _step,
       onStep: (step) => setState(() => _step = step),
@@ -163,12 +163,12 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _LessonContentView extends StatelessWidget {
+class _LessonPreview extends StatelessWidget {
   final LessonContentBundle bundle;
   final int step;
   final ValueChanged<int> onStep;
 
-  const _LessonContentView({
+  const _LessonPreview({
     required this.bundle,
     required this.step,
     required this.onStep,
@@ -211,79 +211,42 @@ class _LessonContentView extends StatelessWidget {
           Text(lesson.description!, style: theme.textTheme.bodyMedium),
         ],
         const SizedBox(height: 16),
-        _Progress(total: total, step: step, finished: finished),
+        if (!finished && total > 0)
+          Text(
+            '第 ${step + 1} / $total 步',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         const SizedBox(height: 20),
         if (scene != null)
           _SceneView(scene: scene, criteria: sceneCriteria)
         else
           _AcceptanceView(lesson: lesson, criteria: lessonCriteria),
         const SizedBox(height: 20),
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: step == 0 ? null : () => onStep(step - 1),
-              icon: const Icon(Icons.arrow_back, size: 16),
-              label: const Text('上一步'),
+        if (finished)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: () => onStep(0),
+              child: const Text('返回课时'),
             ),
-            const Spacer(),
-            if (finished)
-              FilledButton(
-                onPressed: () => onStep(0),
-                child: const Text('从头再看一遍'),
-              )
-            else
+          )
+        else
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: step == 0 ? null : () => onStep(step - 1),
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: const Text('上一步'),
+              ),
+              const Spacer(),
               FilledButton(
                 onPressed: () => onStep(step + 1),
-                child: Text(step + 1 == total ? '做完这一步，看验收 →' : '做完这一步，下一步 →'),
+                child: const Text('下一步'),
               ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Progress extends StatelessWidget {
-  final int total;
-  final int step;
-  final bool finished;
-
-  const _Progress({
-    required this.total,
-    required this.step,
-    required this.finished,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: 4,
-            children: [
-              for (var i = 0; i < total; i++)
-                Container(
-                  width: 22,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i <= step
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
             ],
           ),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          finished ? '收尾' : '第 ${step + 1} / $total 步',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
       ],
     );
   }

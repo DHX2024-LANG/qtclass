@@ -1,72 +1,77 @@
 import 'package:flutter/material.dart';
+
 import '../../models/course.dart';
 
-/// 模块面板 — 一屏一模块的课时列表
+/// 模块目录 — 课程内容的组织结构选择器，不是学习步骤条。
 ///
-/// 映射自 `doc/screens/course-detail.md → .module-panel / .lesson-item`：
-/// 课时条目点击进入播放器（v0.1 衔接现有 PlayerScreen）。
-class ModulePanel extends StatelessWidget {
-  final CourseStage stage;
-  final VoidCallback onNext;
-  final VoidCallback onBackToHero;
+/// 模块与课时属于内容组织结构，可以有顺序，但顺序不等于学习进度。
+class ModuleDirectory extends StatelessWidget {
+  final List<CourseStage> stages;
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
   final ValueChanged<CourseLesson> onLessonTap;
 
-  /// 可选：模块底部动作（生产实习 m5 的"提交立项"入口）。
-  final Widget? footerAction;
-
-  const ModulePanel({
+  const ModuleDirectory({
     super.key,
-    required this.stage,
-    required this.onNext,
-    required this.onBackToHero,
+    required this.stages,
+    required this.currentIndex,
+    required this.onSelect,
     required this.onLessonTap,
-    this.footerAction,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (stages.isEmpty) return const SizedBox.shrink();
+    final stage = stages[currentIndex];
 
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: theme.dividerColor),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(36),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            // 模块标题
-            Text(
-              '📖 ${stage.name}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            // 课时条目
-            for (final lesson in stage.lessons) _lessonItem(theme, lesson),
-            const SizedBox(height: 24),
-            // 操作按钮
-            Row(
-              children: [
-                FilledButton.icon(
-                  onPressed: onNext,
-                  icon: const Icon(Icons.arrow_forward, size: 18),
-                  label: const Text('下一模块'),
-                ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: onBackToHero,
-                  child: const Text('← 返回课程首页'),
-                ),
-                if (footerAction != null) ...[const Spacer(), footerAction!],
-              ],
-            ),
+            for (var i = 0; i < stages.length; i++)
+              ChoiceChip(
+                label: Text('模块 ${i + 1}'),
+                tooltip: stages[i].name,
+                selected: i == currentIndex,
+                onSelected: (_) => onSelect(i),
+              ),
           ],
         ),
-      ),
+        const SizedBox(height: 16),
+        Card(
+          elevation: 0,
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: theme.dividerColor),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '模块 ${currentIndex + 1} · ${stage.name}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (stage.lessons.isEmpty)
+                  const Text('还没有课时')
+                else
+                  for (final lesson in stage.lessons)
+                    _lessonItem(theme, lesson),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -120,14 +125,16 @@ class ModulePanel extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  lesson.duration,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (lesson.duration.isNotEmpty) ...[
+                  Text(
+                    lesson.duration,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
+                  const SizedBox(width: 4),
+                ],
                 Icon(
                   Icons.chevron_right,
                   size: 18,

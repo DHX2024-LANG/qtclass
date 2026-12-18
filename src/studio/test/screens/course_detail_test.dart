@@ -1,21 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qtclass_studio/screens/course_detail_screen.dart';
-import '../course_fixture.dart';
 import 'package:qtclass_studio/widgets/course/course_hero.dart';
-import 'package:qtclass_studio/widgets/course/module_panel.dart';
-import 'package:qtclass_studio/widgets/course/step_bar.dart';
+import 'package:qtclass_studio/widgets/course/module_directory.dart';
+
+import '../course_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
     await loadCourseFixture();
-  });
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
   });
 
   Future<void> pumpDetail(WidgetTester tester, String courseId) async {
@@ -25,67 +20,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('通用课程初始显示 Hero（无进度）', (tester) async {
+  testWidgets('课程概要不显示进度与学员 CTA', (tester) async {
     await pumpDetail(tester, 'knowledge-work');
     expect(find.byType(CourseHero), findsOneWidget);
     expect(find.text('📁 入门'), findsOneWidget);
-    expect(find.text('知识工作'), findsWidgets);
-    expect(find.text('继续学习'), findsOneWidget);
+    expect(find.text('查看内容'), findsOneWidget);
+    expect(find.text('继续学习'), findsNothing);
+    expect(find.text('组队广场'), findsNothing);
+    expect(find.textContaining('4 个模块 · ⏱ 1 周 · 86 人在学'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('点击继续学习进入第一模块并显示 StepBar', (tester) async {
+  testWidgets('查看内容进入模块目录，按模块切换课时清单', (tester) async {
     await pumpDetail(tester, 'knowledge-work');
-    await tester.tap(find.text('继续学习'));
+    await tester.tap(find.text('查看内容'));
     await tester.pumpAndSettle();
-    expect(find.byType(StepBar), findsOneWidget);
-    expect(find.byType(ModulePanel), findsOneWidget);
-    expect(find.text('📖 文档即资产'), findsOneWidget);
+    expect(find.byType(ModuleDirectory), findsOneWidget);
+    expect(find.textContaining('文档即资产'), findsOneWidget);
     expect(find.text('1.1 为什么文档是资产'), findsOneWidget);
+    expect(find.text('下一模块'), findsNothing);
+
+    await tester.tap(find.text('模块 3'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('知识输出'), findsOneWidget);
+    expect(find.text('3.1 从笔记到文章'), findsOneWidget);
   });
 
-  testWidgets('StepBar 步骤节点切换模块', (tester) async {
+  testWidgets('返回课程概要', (tester) async {
     await pumpDetail(tester, 'knowledge-work');
-    await tester.tap(find.text('继续学习'));
+    await tester.tap(find.text('查看内容'));
     await tester.pumpAndSettle();
-    // 点击步骤 3（s3）
-    await tester.tap(find.text('知识输出'));
+    await tester.tap(find.text('返回课程概要'));
     await tester.pumpAndSettle();
-    expect(find.text('📖 知识输出'), findsOneWidget);
+    expect(find.byType(CourseHero), findsOneWidget);
   });
 
-  testWidgets('生产实习显示组队广场按钮', (tester) async {
+  testWidgets('生产实习使用 capstone 徽标与元信息', (tester) async {
     await pumpDetail(tester, 'production-internship');
-    expect(find.byType(CourseHero), findsOneWidget);
-    expect(find.text('组队广场'), findsOneWidget);
-    expect(find.text('📚 5 个模块 · ⏱ 2 周 · 38 人在学'), findsOneWidget);
-  });
-
-  testWidgets('进度持久化：再次打开恢复上次模块', (tester) async {
-    await pumpDetail(tester, 'knowledge-work');
-    await tester.tap(find.text('继续学习'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('下一模块'));
-    await tester.pumpAndSettle();
-    expect(find.text('📖 信息收集与整理'), findsOneWidget);
-
-    // 重新打开页面，应恢复 s2
-    await pumpDetail(tester, 'knowledge-work');
-    expect(find.byType(ModulePanel), findsOneWidget);
-    expect(find.text('📖 信息收集与整理'), findsOneWidget);
-  });
-
-  testWidgets('max 只增不减：回到课程首页后进度仍保留', (tester) async {
-    await pumpDetail(tester, 'knowledge-work');
-    await tester.tap(find.text('继续学习'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('下一模块'));
-    await tester.pumpAndSettle();
-    // 返回课程首页
-    await tester.tap(find.text('← 返回课程首页').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(CourseHero), findsOneWidget);
-    // StepBar 应显示已完成 2 个模块（进度条 50%）
-    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('🏭 生产实习 · 微型创业'), findsOneWidget);
+    expect(find.textContaining('5 个模块'), findsOneWidget);
+    expect(find.text('立项维护中'), findsNothing);
   });
 
   testWidgets('未知课程 ID 显示未找到', (tester) async {

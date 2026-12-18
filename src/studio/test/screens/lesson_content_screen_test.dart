@@ -75,7 +75,7 @@ void main() {
     ),
   );
 
-  testWidgets('展示课时正文与场景，走完进入验收', (tester) async {
+  testWidgets('预览课时正文与场景，走完进入验收并可返回课时', (tester) async {
     tester.view.physicalSize = const Size(1280, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -92,22 +92,25 @@ void main() {
 
     expect(find.text('第一课'), findsWidgets);
     expect(find.text('走通一条产线。'), findsOneWidget);
+    expect(find.text('第 1 / 2 步'), findsOneWidget);
     expect(find.textContaining('第一步'), findsOneWidget);
     expect(find.text('做完怎么确认：能看到画面'), findsOneWidget);
     expect(find.textContaining('片段太长'), findsOneWidget);
     expect(find.text('• 场景验收'), findsOneWidget);
 
-    await tester.tap(find.text('做完这一步，下一步 →'));
+    await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
     expect(find.textContaining('第二步'), findsOneWidget);
+    expect(find.text('第 2 / 2 步'), findsOneWidget);
 
-    await tester.tap(find.text('做完这一步，看验收 →'));
+    await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
     expect(find.text('这一课怎么算做完'), findsOneWidget);
     expect(find.text('• 交出草稿'), findsOneWidget);
     expect(find.text('判定方式：real-world'), findsOneWidget);
+    expect(find.text('从头再看一遍'), findsNothing);
 
-    await tester.tap(find.text('从头再看一遍'));
+    await tester.tap(find.text('返回课时'));
     await tester.pumpAndSettle();
     expect(find.textContaining('第一步'), findsOneWidget);
   });

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qtclass_studio/screens/course_list_screen.dart';
 import 'package:qtclass_studio/services/course_service.dart';
-import '../course_fixture.dart';
 import 'package:qtclass_studio/widgets/course/course_card.dart';
 import 'package:qtclass_studio/widgets/course/course_hero.dart';
 import 'package:qtclass_studio/widgets/course/difficulty_badge.dart';
+
+import '../course_fixture.dart';
+
+Future<void> _noop() async {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
     await loadCourseFixture();
   });
 
@@ -40,43 +41,63 @@ void main() {
     }
   });
 
-  testWidgets('课程卡片显示编号/名称/描述/难度', (tester) async {
+  testWidgets('课程卡片显示名称/描述/难度，不显示编号', (tester) async {
     final course = CourseService.byId('knowledge-work')!;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: CourseCard(course: course, number: 1, onTap: () {}),
+          body: CourseCard(course: course, onTap: () {}),
         ),
       ),
     );
-    expect(find.text('1'), findsOneWidget);
     expect(find.text('📁 知识工作'), findsOneWidget);
     expect(find.textContaining('从整理文档开始'), findsOneWidget);
     expect(find.text('入门'), findsOneWidget);
+    expect(find.text('1'), findsNothing);
   });
 
-  testWidgets('列表页渲染 5 张卡片，生产实习 active 高亮', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CourseListScreen()));
+  testWidgets('课程列表页渲染 5 张卡片，无宣传 Hero 与编号', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CourseListScreen(loader: _noop)));
     await tester.pumpAndSettle();
-    // 5 张卡片 + AppBar
+    expect(find.text('课程'), findsOneWidget);
     expect(find.byType(CourseCard), findsNWidgets(5));
-    expect(find.text('量潮课堂 · 实训基地'), findsOneWidget);
-    expect(find.text('~ 量潮课堂'), findsOneWidget);
-    expect(find.text('v0.1.0'), findsOneWidget);
+    expect(find.text('量潮课堂 · 实训基地'), findsNothing);
+    expect(find.textContaining('成长阶梯'), findsNothing);
+    expect(find.text('工作台'), findsNothing);
   });
 
-  testWidgets('列表页卡片点击跳转详情页', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CourseListScreen()));
+  testWidgets('点击课程卡片进入课程概要', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CourseListScreen(loader: _noop)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('📁 知识工作'));
     await tester.pumpAndSettle();
-    // 详情页出现：Hero
     expect(find.byType(CourseHero), findsOneWidget);
   });
 
-  testWidgets('顶栏常驻管理员登录入口（不只在报错时才出现）', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CourseListScreen()));
+  testWidgets('加载失败给错误与重新加载', (tester) async {
+    var calls = 0;
+    Future<void> flaky() async {
+      calls++;
+      if (calls == 1) {
+        throw const CourseServiceException('课程加载失败（HTTP 503）');
+      }
+    }
+
+    await tester.pumpWidget(MaterialApp(home: CourseListScreen(loader: flaky)));
     await tester.pumpAndSettle();
-    expect(find.text('管理员登录'), findsOneWidget);
+    expect(find.textContaining('HTTP 503'), findsOneWidget);
+
+    await tester.tap(find.text('重新加载'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CourseCard), findsNWidgets(5));
+    expect(calls, 2);
+  });
+
+  testWidgets('目录为空时提示还没有课程', (tester) async {
+    CourseService.loadFromJson('{"courses": []}');
+    await tester.pumpWidget(MaterialApp(home: CourseListScreen(loader: _noop)));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有课程'), findsOneWidget);
+    await loadCourseFixture();
   });
 }

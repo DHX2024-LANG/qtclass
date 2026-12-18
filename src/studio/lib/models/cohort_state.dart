@@ -42,15 +42,19 @@ class CohortState {
     this.apply,
   });
 
-  /// 相邻向前迁移合法吗：招生中→进行中→已结课；回退与跳级都不允许。
-  bool canTransitionTo(CohortPhase to) {
+  /// 相邻下一步状态；已结课无下一步。
+  CohortPhase? get nextPhase {
     const order = [
       CohortPhase.recruiting,
       CohortPhase.running,
       CohortPhase.closed,
     ];
-    return order.indexOf(to) == order.indexOf(phase) + 1;
+    final i = order.indexOf(phase);
+    return (i >= 0 && i < order.length - 1) ? order[i + 1] : null;
   }
+
+  /// 相邻向前迁移合法吗：招生中→进行中→已结课；回退与跳级都不允许。
+  bool canTransitionTo(CohortPhase to) => nextPhase == to;
 
   /// 执行迁移；非法返回 null（调用方据此提示，不抛异常）。
   CohortState? transitionTo(CohortPhase to) => canTransitionTo(to)

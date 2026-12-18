@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/common/account_entry.dart';
-import 'course_screen.dart';
-import 'crowd_screen.dart';
+import 'cohort_screen.dart';
+import 'course_list_screen.dart';
 import 'home_screen.dart';
-import 'learn_screen.dart';
+import 'practice_screen.dart';
 
-/// 工作台外壳 — 侧边导航栏，严格按用户旅程排布：
-/// 首页（既有 HomeScreen）→ 课程（设计和上架课程）→ 学习（管理班级、学习进度和评审学习作品）
-/// → 众包（实践项目和任务）。
+/// 工作台外壳 — 侧边导航按业务对象排布：首页 / 课程 / 班级 / 实践项目。
+/// 侧栏底部常驻管理员登录入口。
 class WorkspaceShell extends StatefulWidget {
-  const WorkspaceShell({super.key});
+  const WorkspaceShell({
+    super.key,
+    this.homeScreen,
+    this.courseListScreen,
+    this.cohortScreen,
+    this.practiceScreen,
+  });
+
+  /// 测试注入用；缺省走真实页面。
+  final Widget? homeScreen;
+  final Widget? courseListScreen;
+  final Widget? cohortScreen;
+  final Widget? practiceScreen;
 
   @override
   State<WorkspaceShell> createState() => _WorkspaceShellState();
@@ -19,28 +30,34 @@ class WorkspaceShell extends StatefulWidget {
 class _WorkspaceShellState extends State<WorkspaceShell> {
   int _index = 0;
 
-  static const _labels = ['首页', '课程', '学习', '众包'];
+  static const _labels = ['首页', '课程', '班级', '实践项目'];
   static const _icons = [
-    Icons.home,
-    Icons.menu_book,
-    Icons.trending_up,
-    Icons.groups,
+    Icons.home_outlined,
+    Icons.menu_book_outlined,
+    Icons.groups_outlined,
+    Icons.assignment_outlined,
   ];
+
+  void _go(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pages = [
-      const HomeScreen(),
-      const CourseScreen(),
-      const LearnScreen(),
-      const CrowdScreen(),
+      widget.homeScreen ??
+          HomeScreen(
+            onOpenCourses: () => _go(1),
+            onOpenCohorts: () => _go(2),
+            onOpenProjects: () => _go(3),
+          ),
+      widget.courseListScreen ?? const CourseListScreen(),
+      widget.cohortScreen ?? const CohortScreen(),
+      widget.practiceScreen ?? const PracticeScreen(),
     ];
 
     return Scaffold(
       body: Row(
         children: [
-          // 侧边导航栏
           Container(
             width: 168,
             decoration: BoxDecoration(
@@ -64,7 +81,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     leading: Icon(_icons[i], size: 20),
                     title: Text(_labels[i]),
                     selected: _index == i,
-                    onTap: () => setState(() => _index = i),
+                    onTap: () => _go(i),
                   ),
                 const Spacer(),
                 const Padding(
@@ -77,7 +94,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               ],
             ),
           ),
-          // 当前旅程屏
           Expanded(
             child: IndexedStack(index: _index, children: pages),
           ),
