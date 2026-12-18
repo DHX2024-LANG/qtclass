@@ -160,17 +160,6 @@ func TestAggregate_EntitiesFromCloud(t *testing.T) {
 	}
 }
 
-func TestCohortLookupFromSource(t *testing.T) {
-	lookup := NewCohortLookup(NewDirSource(fixtureDir(t)))
-	status, ok, err := lookup("demo-programming-1")
-	if err != nil || !ok || status == "" {
-		t.Fatalf("lookup = (%q, %v, %v)", status, ok, err)
-	}
-	if _, ok, err := lookup("no-such-cohort"); err != nil || ok {
-		t.Fatalf("未知班应 ok=false 且无错，got ok=%v err=%v", ok, err)
-	}
-}
-
 // 课程云不可用：有上一份好的则陈旧降级；从没拉到过则报错（上层 503）。
 func TestHTTPCloud_StaleFallback(t *testing.T) {
 	mux := http.NewServeMux()

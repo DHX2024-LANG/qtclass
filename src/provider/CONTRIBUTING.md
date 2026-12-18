@@ -9,9 +9,8 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 | `cmd/server/` | 进程入口与路由组装（`buildRouter`）；新增端点在这里挂一行 |
 | `internal/config/` | 环境变量集中读取与派生（`AuthBase`），别处不直接读 `os.Getenv` |
 | `internal/content/` | 内容读取与装配：`Source` 接口（`Courses` / `Cohorts` / `Content`）与两个实现，内容文件键表 `fileKeys` |
-| `internal/handler/` | HTTP 处理器：内容下发、身份转发、报名与报名列表；不存数据、不读盘 |
+| `internal/handler/` | HTTP 处理器：内容下发、身份转发、班级/报名代理；不存数据、不读盘 |
 | `internal/middleware/` | 跨域等横切处理 |
-| `internal/store/` | 报名存储：`Store` 接口与 `file` / `oss` 两驱动 |
 | `docs/dev-guide/` | 设计取舍留档（存储分组、账号与支付），一次决策一篇，带日期 |
 | `../../tests/fixtures/content/` | 内容同步快照，与 OSS 同键同分组；不进镜像、不被服务读取，测试不读它 |
 | `../../tests/fixtures/sample-content/` | 合成测试夹具，与契约同构；单测与 e2e 使用，不含线上内容 |

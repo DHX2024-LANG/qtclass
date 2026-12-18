@@ -86,7 +86,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 
 一个学生作品可以关联多个办公产物，如源代码、项目报告、演示文稿和视频。
 
-学习云作品展示契约参考 [量潮学习云 · 学员作品合集](https://lite.learn.cloud.quanttide.com/)。当前 lite 使用静态 `learners.ts`，provider 接通后替换数据源，页面契约保持不变。
+学习云作品展示契约参考 [量潮学习云 · 学员作品合集](https://lite.learn.cloud.quanttide.com/)。lite 已切换为学习云 `GET /learners` + `GET /artifacts` 数据源，页面契约保持不变。
 
 学习云正式 API 契约以学习云仓库为准，qtclass 不预先自造。
 
@@ -97,7 +97,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 应用侧 OSS 桶 `qtclass-provider`：
 
 - `course/`：课程展示与编排投影，包括 `course-meta.json`、`lesson-display.json`、`examples.json`。
-- `learn/`：班级展示投影 `cohorts.json`（核心字段与报名已迁学习云 `qtcloud-learn`；旧 `enrollments/` 退出写入链路）。
+- `learn/`：班级展示投影 `cohorts.json`（核心字段与报名归学习云 `qtcloud-learn`；旧 `enrollments/` 读写代码已清理）。
 - `crowd/`：应用侧任务 `tasks.json`。
 
 其中，`cohorts.json` 只留展示投影（`signup` / `note` / `sections`），班级核心字段以学习云 `Class` 为准，报名由学习云 `Enrollment` 承接；qtclass provider 按 id 合并下发并保持外部契约不变。
@@ -110,7 +110,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 | 课程展示与编排元数据（icon / badge / stages / track / audience） | qtclass 侧车 | `course/course-meta.json` | qtclass 桶直改 |
 | 课时展示投影（Lite 块结构） | qtclass 侧车 | `course/lesson-display.json` | qtclass 桶直改 |
 | 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
-| 示例、班级、报名记录、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | `PUT /admin/cohorts/{id}`（班级）、`POST /enroll`（报名）或桶直改（示例/任务） |
+| 示例、班级展示投影、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | 桶直改（示例/任务）；班级展示投影只读；核心字段与报名走学习云 |
 
 两侧以**课程云的键为外键**：`course-meta.key` 必须是课程云的课程 id，`lesson-display.lessonId` 必须是课程云的课时 id，且 `lesson-display.course` 要与该课时的 `courseId` 一致。改名不再静默断链。
 
@@ -122,7 +122,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **展示元数据、课时展示投影、示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
 - **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class，不写侧车核心字段；三态只进不退、逐级迁移由学习云守卫。
-- **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）；旧侧车 `learn/enrollments/` 退出写入链路。
+- **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）；旧侧车 `learn/enrollments/` 读写代码已清理。
 
 qtclass 对内容**只读不写**——这是这条关系里最容易被破坏的一条，破坏了就会出现两份事实源。
 
@@ -184,8 +184,8 @@ flowchart TD
 | 课程内容回归课程云 | 已完成 |
 | qtclass 通过 API 读取课程内容 | 已完成 |
 | 课程展示侧车与货架过滤 | 已完成 |
-| 学习云班级与学生作品接入 | 待恢复 |
-| 学习云真实数据替换 lite 静态数据 | 待恢复 |
+| 学习云班级与学生作品接入 | 已完成 |
+| 学习云真实数据替换 lite 静态数据 | 已完成 |
 | 播放器 API | 尚未恢复，Studio 暂用本地资产兜底 |
 
 学习云接入按新模型实施，不恢复旧 `Completion`、`criterion_id` 和 `POST /completions` 关联。

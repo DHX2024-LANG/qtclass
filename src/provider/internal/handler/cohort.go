@@ -11,8 +11,8 @@ import (
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
-// CohortHandler 班级写回：更新与状态迁移落侧车 learn/cohorts.json。
-// 写操作需身份云 role=admin；状态三态只进不退、逐级迁移由 content 层守卫。
+// CohortHandler 班级写回：更新与状态迁移落学习云 Class，响应合并侧车展示字段。
+// 写操作需身份云 role=admin；状态三态只进不退、逐级迁移由服务端守卫。
 type CohortHandler struct {
 	Auth    *identity.Client
 	Content content.Source
@@ -49,9 +49,11 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := h.Content.UpdateCohort(id, patch)
+	var updated map[string]any
 	if updater, ok := h.Content.(content.CloudCohortUpdater); ok {
 		updated, err = updater.UpdateCohortFromCloud(r.Context(), id, patch, r.Header.Get("Authorization"))
+	} else {
+		updated, err = h.Content.UpdateCohort(id, patch)
 	}
 	if err != nil {
 		var transitionErr *content.CohortTransitionError

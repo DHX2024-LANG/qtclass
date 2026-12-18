@@ -120,7 +120,7 @@ type ossFile struct {
 }
 
 // NewOSSSidecar 建 OSS 侧车读取面。凭证与 endpoint 与报名存储同一套
-// （见 internal/store/ossstore.go）：endpoint 走 QTCLASS_OSS_ENDPOINT，
+// （与 qtclassprovider 桶同一组配置）：endpoint 走 QTCLASS_OSS_ENDPOINT，
 // 本地用 OSS_ACCESS_KEY_ID/SECRET，FC 上由函数角色注入 ALIBABA_CLOUD_*。
 func NewOSSSidecar(bucketName string) (Sidecar, error) {
 	if bucketName == "" {

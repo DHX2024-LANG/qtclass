@@ -7,9 +7,40 @@ import (
 	"time"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
-	"github.com/quanttide/qtclass-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
+
+// Enrollment 是对外报名契约的一行（字段名保持不变，内部对应学习云 Enrollment）。
+type Enrollment struct {
+	Subject   string    `json:"subject"`
+	Username  string    `json:"username"`
+	CohortID  string    `json:"cohortId"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type enrollRequest struct {
+	CohortID string `json:"cohortId"`
+}
+
+type enrollResponse struct {
+	Enrollment Enrollment `json:"enrollment"`
+	Created    bool       `json:"created"`
+}
+
+type listResponse struct {
+	Enrollments []Enrollment `json:"enrollments"`
+}
+
+type adminListResponse struct {
+	Enrollments []Enrollment   `json:"enrollments"`
+	Counts      map[string]int `json:"counts"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
 
 // CloudEnrollmentHandler 把报名、我的报名与后台名单代理到学习云，外部契约保持不变。
 type CloudEnrollmentHandler struct {
@@ -46,7 +77,7 @@ func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) 
 		status = http.StatusCreated
 	}
 	writeJSON(w, status, enrollResponse{
-		Enrollment: store.Enrollment{
+		Enrollment: Enrollment{
 			Subject:   user.Sub,
 			Username:  row.Username,
 			CohortID:  req.CohortID,
@@ -67,9 +98,9 @@ func (h *CloudEnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 		writeLearnReadError(w, err, "enrollment list failed")
 		return
 	}
-	out := make([]store.Enrollment, 0, len(rows))
+	out := make([]Enrollment, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, store.Enrollment{
+		out = append(out, Enrollment{
 			Subject:   user.Sub,
 			Username:  row.Username,
 			CohortID:  row.ClassID,
@@ -104,13 +135,13 @@ func (h *CloudEnrollmentHandler) AdminList(w http.ResponseWriter, r *http.Reques
 	for _, learner := range learners {
 		subByLearner[learner.ID] = learner.UserID
 	}
-	out := make([]store.Enrollment, 0, len(rows))
+	out := make([]Enrollment, 0, len(rows))
 	for _, row := range rows {
 		subject := subByLearner[row.LearnerID]
 		if subject == "" {
 			subject = row.LearnerID
 		}
-		out = append(out, store.Enrollment{
+		out = append(out, Enrollment{
 			Subject:   subject,
 			Username:  row.Username,
 			CohortID:  row.ClassID,

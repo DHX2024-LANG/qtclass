@@ -30,7 +30,8 @@ type Source interface {
 	Tasks() ([]byte, error)   // GET /tasks 的众包任务定义（不含学员进度）
 	Content() ([]byte, error) // GET /content 的五类装配载荷
 
-	// UpdateCohort 按 id 局部更新一个班级并写回侧车；返回更新后的班级对象。
+	// UpdateCohort 按 id 局部更新一个班级并写回侧车（仅本地目录开发模式使用；
+	// 生产配置了学习云时走 CloudCohortUpdater，不写侧车核心字段）。
 	UpdateCohort(id string, patch CohortPatch) (map[string]any, error)
 }
 

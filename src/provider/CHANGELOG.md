@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.4.4-alpha.2] - 2026-12-18
+
+### Removed
+
+- 删除旧报名本地存储 `internal/store`（`file` / `oss` 驱动与 `learn/enrollments/` 读写）
+- 删除旧本地报名 handler 与 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH` 配置
+- 删除旧班级报名表查询辅助 `NewCohortLookup`
+
+### Changed
+
+- 班级写回在配置学习云时只走学习云 Class，不再先写侧车核心字段；侧车继续只保留展示投影
+- README / 开发文档 / 维护指南同步学习云为班级与报名唯一事实源
+
+
 ## [0.4.4-alpha.1] - 2026-12-18
 
 ### Changed

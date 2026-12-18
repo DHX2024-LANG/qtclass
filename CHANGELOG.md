@@ -6,6 +6,8 @@
 
 ### 变更
 
+- provider/v0.4.4-alpha.2：清理旧报名本地 store 与班级侧车核心写入逻辑，班级与报名统一以学习云为唯一事实源；更新文档与测试
+
 - 本轮发版：provider/v0.4.3（`/tasks`、班级写回、上架开关迁回课程云、Studio 课程目录只下发已上架课程）、studio/v0.3.1（按 Studio 页面规格 v1 重写教学工作台）
 - 本轮发版：provider/v0.4.1（`/content` 课程简介改由课程云 `description` 下发，`summary` 保留兼容）、lite/v0.6.1（课程卡与课程页简介改用 `description` 字段）
 - 部署：lite / site / docs 的 OSS 静态托管配置 `ErrorDocument.HttpStatus = 200`（`manifests/oss/website-spa.xml`），深链直接打开返回 200 而非 404；三个部署工作流都会自动应用该配置

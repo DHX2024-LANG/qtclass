@@ -39,8 +39,6 @@ func newTestServer(t *testing.T) *httptest.Server {
 		APIBaseURL: up.URL,
 		// 内容走合成夹具目录（不引用线上内容快照）
 		ContentDir: filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content"),
-		// 每个用例一份独立存储，互不影响
-		StorePath: filepath.Join(t.TempDir(), "enrollments.json"),
 	}
 	mux, err := buildRouter(cfg)
 	if err != nil {

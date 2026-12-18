@@ -13,7 +13,7 @@
 | `manifests/terraform/` | 网关后端的 FC 与镜像配置 |
 | `tests/` | 集成验证脚本 |
 
-**内容数据的归属**：课程、班级、示例、课时、任务五类内容的事实源在 OSS 桶 `qtclass-provider`，按云分组 `course/`（courses、lite-courses、lessons、examples）、`learn/`（cohorts、enrollments）、`crowd/`（tasks），由 provider 运行时读取、经 `GET /content` 下发（带 `version`，60 秒缓存）。`src/lite/` 只留壳——页面、路由、样式、文案；不在 lite 里新增课程内容数据文件。改内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（对象键与本地目录同构，最多 60 秒生效），不改代码不发版；仓内 `tests/fixtures/content/` 是内容同步快照（同分组），内容大改后从 OSS 拉一份刷新。
+**内容数据的归属**：课程、班级、示例、课时、任务五类内容的事实源在 OSS 桶 `qtclass-provider`，按云分组 `course/`（courses、lite-courses、lessons、examples）、`learn/`（cohorts 展示投影）、`crowd/`（tasks），由 provider 运行时读取、经 `GET /content` 下发（带 `version`，60 秒缓存）。`src/lite/` 只留壳——页面、路由、样式、文案；不在 lite 里新增课程内容数据文件。改内容 = `ossutil cp -r tests/fixtures/content/ oss://qtclass-provider/ --force`（对象键与本地目录同构，最多 60 秒生效），不改代码不发版；仓内 `tests/fixtures/content/` 是内容同步快照（同分组），内容大改后从 OSS 拉一份刷新。
 
 ## 测试
 

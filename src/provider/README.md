@@ -9,8 +9,6 @@ qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）�
 LISTEN_ADDR=:8080 \
 QTCLASS_API_BASE_URL=https://api.quanttide.com \
 QTCLASS_CONTENT_BUCKET=qtclass-provider \
-QTCLASS_STORE_DRIVER=oss \
-QTCLASS_STORE_PATH=qtclass-provider \
 go run ./cmd/server
 
 # 开发 / e2e：本地目录直读，改文件立即生效（不重启、不重建）
@@ -28,9 +26,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | `QTCLASS_CONTENT_BUCKET` | 空 | 侧车所在 OSS 桶（对象在 `course/ learn/ crowd/` 前缀下） |
 | `QTCLASS_CONTENT_DIR` | 空 | 本地侧车目录，配了就优先于 OSS；只给开发与 e2e |
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
-| `QTCLASS_STORE_DRIVER` | `file` | 报名存储驱动：`file` / `oss` |
-| `QTCLASS_STORE_PATH` | `enrollments.json` | `file` 为文件路径，`oss` 为桶名 |
-| `QTCLASS_OSS_ENDPOINT` | `https://oss-cn-hangzhou.aliyuncs.com` | OSS endpoint（内容与存储共用） |
+| `QTCLASS_OSS_ENDPOINT` | `https://oss-cn-hangzhou.aliyuncs.com` | OSS endpoint（侧车） |
 | `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 空 | 本地凭证；FC 上改用角色注入的 `ALIBABA_CLOUD_*` |
 
 ## 接口
@@ -77,7 +73,7 @@ oss://qtclass-provider/
 - 课时级：课程云 `Lesson.status=published` 且在 `lesson-display` 里有展示投影；`draft` 或无投影的课时不会下发到 `/content`（深链也取不到）；
 - 上架/下架走课程云写入面（改 `online` 或 `status`）；展示元数据仍改侧车。两侧各最多 60 秒生效；Studio `/courses` 只下发 `Course.online=true` 的课程（带 `online` 字段），展示元数据仅作装饰、缺省由客户端兜底。
 
-侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写 OSS 后同步刷新缓存）；其余侧车应急改法：
+侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写学习云 Class，不写侧车）；其余侧车应急改法：
 
 ```bash
 ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 最多 60 秒生效
@@ -93,9 +89,9 @@ ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 
 - 班级写：`PUT /admin/cohorts/{id}` 更新学习云 Class；
 - 报名：`POST /enroll`、`GET /enrollments`、`GET /admin/enrollments` 代理学习云。
 
-旧报名存储驱动（`QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`、`learn/enrollments/`）已退出写入链路，待收口清理。
+旧的本地报名 store、`QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH` 与 `learn/enrollments/` 写入/读取代码已清理；qtclass 不再写班级核心字段或报名到自身 OSS。
 
-读接口返回 error：存储失联回 500，不把「读不到」伪装成「0 条报名」。
+读接口失败回 503 并带明确错误文案，不把「读不到」伪装成「0 条报名」。
 
 ## 路线与维护
 

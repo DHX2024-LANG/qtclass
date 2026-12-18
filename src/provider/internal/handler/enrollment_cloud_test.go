@@ -166,3 +166,26 @@ func TestCloudAdminList(t *testing.T) {
 		t.Fatalf("filtered = %+v", resp)
 	}
 }
+
+func doEnroll(t *testing.T, h http.Handler, cohortID, authorization string) *httptest.ResponseRecorder {
+	t.Helper()
+	body := `{"cohortId":"` + cohortID + `"}`
+	req := httptest.NewRequest(http.MethodPost, "/enroll", strings.NewReader(body))
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func doAdminCall(t *testing.T, h http.Handler, path, authorization string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
