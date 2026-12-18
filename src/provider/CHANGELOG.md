@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.4.4-alpha.3] - 2026-12-18
+
+### Changed
+
+- 班级载荷透传学习云 Class 的 `created_at` / `updated_at`（`/cohorts`、`/content` 的 `cohorts` 与 `PUT /admin/cohorts/{id}` 响应）
+- 内容侧车与课程云对齐：`lesson-display` 4 个课时标题同步课程云；`course-meta.summary` 同步课程云简介；补全 5 门已上架课程的 icon / badge / badgeClass / modules 与课时 `lessonMeta.type`，移除失真的时长与虚构在学人数
+- 文档同步班级时间戳透传与课程目录示例
+
 ## [0.4.4-alpha.2] - 2026-12-18
 
 ### Removed

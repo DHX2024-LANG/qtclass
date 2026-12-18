@@ -35,7 +35,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
       "badge": "生产实习 · 微型创业",
       "badgeClass": "capstone",
       "desc": "走进真实业务",
-      "meta": { "modules": 5, "duration": "2 周", "students": 38 },
+      "meta": { "modules": 4 },
       "stages": [
         {
           "id": "weeks",
@@ -59,7 +59,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 - `desc`：课程云描述；
 - `stages`：阶段编排，来自侧车 `stages`；侧车无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
 - `lessons[].duration` / `lessons[].type`：来自侧车 `lessonMeta`，可缺省；
-- `icon` / `badge` / `badgeClass` / `meta`：装饰与编排元数据，可缺省，由客户端缺省兜底。
+- `icon` / `badge` / `badgeClass` / `meta`：装饰与编排元数据，可缺省，由客户端缺省兜底；`meta.modules` 只取可核对的模块数，课程云与侧车都没有的时长、在学人数不下发。
 
 组装规则：
 
@@ -181,7 +181,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 GET /cohorts
 ```
 
-班级载荷（招生状态、限额、报名窗口与入口）。核心字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply`）取自学习云 `GET /classes`，按侧车顺序合并 `learn/cohorts.json` 中的展示投影（`signup` / `note` / `sections` 等）；学习云新增而侧车没有的班级追加在末尾：
+班级载荷（招生状态、限额、报名窗口与入口）。核心字段（`id` / `course` / `name` / `status` / `start` / `quota` / `window` / `apply` / `created_at` / `updated_at`）取自学习云 `GET /classes`，按侧车顺序合并 `learn/cohorts.json` 中的展示投影（`signup` / `note` / `sections` 等）；学习云新增而侧车没有的班级追加在末尾：
 
 ```json
 [

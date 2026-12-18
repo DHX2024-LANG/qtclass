@@ -477,7 +477,7 @@
   {
     "name": "hello-world",
     "course": "vibe-coding",
-    "title": "做出你的第一个游戏",
+    "title": "第一个作品",
     "description": "照着六步做出并上线你的第一个游戏，全程不用写代码。",
     "kicker": "AI编程 · 第 1 课",
     "phase": "第一章",
@@ -621,7 +621,7 @@
   {
     "name": "lesson-2-coffee-shop",
     "course": "vibe-coding",
-    "title": "换个壳，又是新游戏",
+    "title": "复用：换个壳，又是新作品",
     "description": "把串串摊改成咖啡店——玩法数值一个没动，只换了皮。",
     "kicker": "AI编程 · 第 2 课",
     "phase": "第一章",
@@ -753,7 +753,7 @@
   {
     "name": "lesson-4-publish",
     "course": "vibe-coding",
-    "title": "拿出去，给人玩",
+    "title": "递出去，给人用",
     "description": "离开 AI，做海报发到自己的账号、找真人、听真话。跨 3-7 天，慢慢来。",
     "kicker": "AI编程 · 第 4 课 · 本章收官",
     "phase": "第一章",
@@ -926,7 +926,7 @@
   {
     "name": "lesson-5-store-dashboard",
     "course": "vibe-coding",
-    "title": "从游戏出发，做一个真实的门店经营看板",
+    "title": "从玩具版到真实版",
     "description": "把你开的咖啡店，从「能玩的游戏」改成「能给店主看的经营看板」——营业额、客流、库存、趋势全是真实门店每天盯的数。",
     "kicker": "AI编程 · 第二章 · 第 1 课",
     "phase": "第一章",

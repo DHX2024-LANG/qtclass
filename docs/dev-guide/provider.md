@@ -100,7 +100,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 - `learn/`：班级展示投影 `cohorts.json`（核心字段与报名归学习云 `qtcloud-learn`；旧 `enrollments/` 读写代码已清理）。
 - `crowd/`：应用侧任务 `tasks.json`。
 
-其中，`cohorts.json` 只留展示投影（`signup` / `note` / `sections`），班级核心字段以学习云 `Class` 为准，报名由学习云 `Enrollment` 承接；qtclass provider 按 id 合并下发并保持外部契约不变。
+其中，`cohorts.json` 只留展示投影（`signup` / `note` / `sections`），班级核心字段（含 `created_at` / `updated_at`）以学习云 `Class` 为准，报名由学习云 `Enrollment` 承接；qtclass provider 按 id 合并下发并保持外部契约不变。
 
 ### 数据归属
 

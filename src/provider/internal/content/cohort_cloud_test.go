@@ -46,7 +46,7 @@ func TestCohortsMergesLearningCoreWithSidecarDisplay(t *testing.T) {
 ]`
 	dir := writeCohortFixture(t, sidecar)
 	fake := &fakeLearning{classes: []learn.Class{
-		{ID: "demo-a", Course: "c1", Name: "首期", Status: "running", Quota: "免费 5 名", Start: ""},
+		{ID: "demo-a", Course: "c1", Name: "首期", Status: "running", Quota: "免费 5 名", Start: "", CreatedAt: "2026-01-01T00:00:00Z", UpdatedAt: "2026-01-02T00:00:00Z"},
 		{ID: "demo-b", Course: "c2", Name: "二期", Status: "recruiting", Quota: "免费 3 名"},
 	}}
 	src := NewAggregate(NewDirSidecar(dir), NewDirCloud(dir+"/cloud"), fake)
@@ -74,6 +74,9 @@ func TestCohortsMergesLearningCoreWithSidecarDisplay(t *testing.T) {
 	}
 	if a["note"] != "保留备注" || a["sections"] == nil {
 		t.Fatalf("侧车展示字段应保留: %+v", a)
+	}
+	if a["created_at"] != "2026-01-01T00:00:00Z" || a["updated_at"] != "2026-01-02T00:00:00Z" {
+		t.Fatalf("学习云班级时间戳应透传: %+v", a)
 	}
 	b := rows[1]
 	if b["id"] != "demo-b" || b["name"] != "二期" || b["status"] != "recruiting" {

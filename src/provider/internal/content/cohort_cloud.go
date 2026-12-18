@@ -13,14 +13,16 @@ import (
 )
 
 var cohortCoreKeys = map[string]bool{
-	"id":     true,
-	"course": true,
-	"name":   true,
-	"status": true,
-	"start":  true,
-	"quota":  true,
-	"window": true,
-	"apply":  true,
+	"id":         true,
+	"course":     true,
+	"name":       true,
+	"status":     true,
+	"start":      true,
+	"quota":      true,
+	"window":     true,
+	"apply":      true,
+	"created_at": true,
+	"updated_at": true,
 }
 
 // CloudCohortUpdater 是学习云驱动的班级写回面；aggregate 在配置了学习云时实现。
@@ -46,6 +48,12 @@ func cohortCoreFields(c learn.Class) map[string]any {
 	}
 	if c.Apply != "" {
 		m["apply"] = c.Apply
+	}
+	if c.CreatedAt != "" {
+		m["created_at"] = c.CreatedAt
+	}
+	if c.UpdatedAt != "" {
+		m["updated_at"] = c.UpdatedAt
 	}
 	return m
 }

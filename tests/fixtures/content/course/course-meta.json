@@ -31,7 +31,7 @@
     "track": "职业",
     "level": "实训",
     "audience": "拿企业真实课题当毕业论文的大四学员",
-    "summary": "这门课练的是能不能真的参与企业生产：在别人的项目里接活、按要求交付、被评审、被退回重做，最后交出的东西有人真用。四周的任务清单是脚手架，过了这四周，你要能直接进项目。",
+    "summary": "在真实项目中完成一次从需求到交付的微型创业，综合运用前四门课的全部能力。",
     "modules": [
       "测评与记录",
       "提案",
@@ -42,9 +42,7 @@
     "badge": "生产实习 · 微型创业",
     "badgeClass": "capstone",
     "meta": {
-      "modules": 5,
-      "duration": "2 周",
-      "students": 38
+      "modules": 4
     },
     "stages": [
       {
@@ -57,7 +55,21 @@
           "production-internship-week4-feedback"
         ]
       }
-    ]
+    ],
+    "lessonMeta": {
+      "production-internship-first-tasks": {
+        "type": "阅读"
+      },
+      "production-internship-week2-proposal": {
+        "type": "阅读"
+      },
+      "production-internship-week3-contribution": {
+        "type": "阅读"
+      },
+      "production-internship-week4-feedback": {
+        "type": "阅读"
+      }
+    }
   },
   {
     "key": "software-engineering"
@@ -67,7 +79,7 @@
     "track": "通识",
     "level": "入门",
     "audience": "不会写代码、想把想法做成能玩的东西的人",
-    "summary": "编程能力，在这里指的是把想法变成别人打开就能用的东西。课上做的游戏和看板只是载体；换成任何一个你想做的东西，从起手到上线是同一条路。",
+    "summary": "借助 AI 助手的编程方式，零基础也能产出可用代码。",
     "modules": [
       "照着做",
       "换个壳",
@@ -78,9 +90,7 @@
     "badge": "入门",
     "badgeClass": "beginner",
     "meta": {
-      "modules": 4,
-      "duration": "1 周",
-      "students": 64
+      "modules": 4
     },
     "stages": [
       {
@@ -123,14 +133,64 @@
           "vibe-coding-lesson4-stranger"
         ]
       }
-    ]
+    ],
+    "lessonMeta": {
+      "vibe-coding-lesson1-hello-world": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson1-issue": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson1-needs": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson1-open-repo": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson2-coffee-shop": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson2-intent": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson2-pr": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson2-spread": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson3-inbound": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson3-review": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson3-spec": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson3-store-erp": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson4-brochure": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson4-external": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson4-impl": {
+        "type": "阅读"
+      },
+      "vibe-coding-lesson4-stranger": {
+        "type": "阅读"
+      }
+    }
   },
   {
     "key": "vibe-creating",
     "track": "通识",
     "level": "入门",
     "audience": "想把一段小说画成漫画的人",
-    "summary": "创意能力是这门课的正题：把一个念头变成别人看得懂、愿意看下去的东西。课上画的那几页漫画只是练手的壳，换一段文字、换一种媒介，你也知道从哪起手、怎么判断别人接没接住。",
+    "summary": "用 AI 把一段文字画成漫画，从起手到拿给读者看。",
     "modules": [
       "视觉化改写",
       "分镜脚本",
@@ -161,14 +221,40 @@
           "vibe-creating-lesson3-external-check"
         ]
       }
-    ]
+    ],
+    "icon": "🎨",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "meta": {
+      "modules": 9
+    },
+    "lessonMeta": {
+      "vibe-creating-lesson1-hello-world": {
+        "type": "阅读"
+      },
+      "vibe-creating-lesson1-show-not-tell": {
+        "type": "阅读"
+      },
+      "vibe-creating-lesson2-emotion-variants": {
+        "type": "阅读"
+      },
+      "vibe-creating-lesson2-key-panel": {
+        "type": "阅读"
+      },
+      "vibe-creating-lesson3-external-check": {
+        "type": "阅读"
+      },
+      "vibe-creating-lesson3-readers": {
+        "type": "阅读"
+      }
+    }
   },
   {
     "key": "vibe-working",
     "track": "通识",
     "level": "入门",
     "audience": "想自己判断一个小游戏能不能挣钱的人",
-    "summary": "办公能力练到什么程度算过关：手上没有完整数据，也能判断一笔钱该不该花，并且把判断说到别人能追着问。课上的小游戏只是练习的题目，换个部门、换门生意，同一套判断照样成立。",
+    "summary": "借助 AI 处理办公任务，用公开数据也能做出可追着问的判断。",
     "modules": [
       "扒同类",
       "奖励设计",
@@ -188,14 +274,37 @@
           "vibe-working-lesson5-pitch-to-insider"
         ]
       }
-    ]
+    ],
+    "icon": "💼",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "meta": {
+      "modules": 5
+    },
+    "lessonMeta": {
+      "vibe-working-lesson1-competitive-ad-teardown": {
+        "type": "阅读"
+      },
+      "vibe-working-lesson2-reward-design": {
+        "type": "阅读"
+      },
+      "vibe-working-lesson3-dau-inference": {
+        "type": "阅读"
+      },
+      "vibe-working-lesson4-ad-change-proposal": {
+        "type": "阅读"
+      },
+      "vibe-working-lesson5-pitch-to-insider": {
+        "type": "阅读"
+      }
+    }
   },
   {
     "key": "vibe-writing",
     "track": "通识",
     "level": "入门",
     "audience": "手里有素材、想把它们写成短篇的人",
-    "summary": "写作能力有两半：把零散的生活素材收成一个立得住、别人愿意读完的故事；以及不靠自我感觉判断它到底成不成。课上写那三个短篇，是练这一件事的量，不是目的。",
+    "summary": "借助 AI 把零散素材写成短篇，用盲评和读者反馈验证成不成。",
     "modules": [
       "缝元素",
       "换壳",
@@ -215,6 +324,29 @@
           "vibe-writing-lesson5-readers"
         ]
       }
-    ]
+    ],
+    "icon": "✍️",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "meta": {
+      "modules": 5
+    },
+    "lessonMeta": {
+      "vibe-writing-lesson1-one-line-theme": {
+        "type": "阅读"
+      },
+      "vibe-writing-lesson2-new-shell": {
+        "type": "阅读"
+      },
+      "vibe-writing-lesson3-within-constraints": {
+        "type": "阅读"
+      },
+      "vibe-writing-lesson4-cross-model-review": {
+        "type": "阅读"
+      },
+      "vibe-writing-lesson5-readers": {
+        "type": "阅读"
+      }
+    }
   }
 ]
