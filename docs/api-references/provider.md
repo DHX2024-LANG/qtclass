@@ -303,7 +303,7 @@ GET /admin/enrollments?cohortId=ai-programming-1    # cohortId 可选
 Authorization: Bearer <token>
 ```
 
-全量报名，需身份云 `role=admin`（普通登录账号 403）。代理学习云 `GET /enrollments`（`cohortId` 映射为 `class_id`），并借 `GET /learners` 把 `learner_id` 映射回身份云 `sub`；同时回各班报名数：
+全量报名，需身份云 `role=admin`（普通登录账号 403）。代理学习云 `GET /enrollments`（`cohortId` 映射为 `class_id`），并借 `GET /learners` 把 `learner_id` 映射回身份云 `sub`（历史无身份账号的学习者回退为 `learner_id`）；同时回各班报名数：
 
 ```json
 {

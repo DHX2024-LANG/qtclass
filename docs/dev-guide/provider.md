@@ -177,6 +177,10 @@ flowchart TD
 - 课程简介以课程云 `Course.description` 为准；`/content` 同时下发 `description` 与兼容旧 Lite 的 `summary`（值相同，课程云为空时回退侧车 `summary`）。
 - 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；课堂展示用的 `steps[].blocks` 仍随 `/content` 下发（取自 `lesson-display`，无侧车步骤时回退为课件提示）。
 
+- Lite 侧课时 `id` 为兼容旧深链保留 `lesson-display.name` 别名（如 `hello-world`）；跨系统关联一律用 `sourceLessonId` / `content.id`（课程云 `Lesson.id`）。
+- 课程云的课程/课时教学层字段（`requirement` / `intent` / `blueprint`）归课程云，qtclass 不自持、当前也不消费；Studio 内容编辑按架构决议暂不落地。
+- 本地目录模式（`QTCLASS_CONTENT_DIR`）不接学习云，班级核心字段读本地快照，仅用于离线开发与 e2e。
+
 ## 八、回归状态
 
 | 能力 | 状态 |
