@@ -9,8 +9,8 @@ import (
 	"github.com/quanttide/qtclass-provider/internal/config"
 	"github.com/quanttide/qtclass-provider/internal/content"
 	"github.com/quanttide/qtclass-provider/internal/handler"
+	"github.com/quanttide/qtclass-provider/internal/learn"
 	"github.com/quanttide/qtclass-provider/internal/middleware"
-	"github.com/quanttide/qtclass-provider/internal/store"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
@@ -27,23 +27,20 @@ func main() {
 }
 
 // buildRouter 组装路由。内容实体（Course / Lesson）从课程云读取；
-// qtclass 侧车（展示元数据 / 课时投影 / 班级 / 示例 / 任务）在 OSS
+// qtclass 侧车（展示元数据 / 课时投影 / 班级展示字段 / 示例 / 任务）在 OSS
 // （QTCLASS_CONTENT_BUCKET 的 content/ 前缀），本地与 e2e 用 QTCLASS_CONTENT_DIR 目录直读；
-// 身份校验转发 qtcloud-auth。唯一的写入面是报名记录，驱动由 QTCLASS_STORE_DRIVER 决定（file / oss）。
+// 班级核心字段、报名与学习者来自学习云（<API_BASE>/qtcloud-learn）；
+// 身份校验转发 qtcloud-auth。
 func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
-	st, err := store.New(store.Config{Driver: cfg.StoreDriver, Path: cfg.StorePath})
-	if err != nil {
-		return nil, err
-	}
-
-	src, err := contentSource(cfg)
+	learnClient := learn.New(cfg.LearnBase())
+	src, err := contentSource(cfg, learnClient)
 	if err != nil {
 		return nil, err
 	}
 	contentHandler := handler.NewContentHandler(src)
 	auth := identity.New(cfg.AuthBase())
 	meHandler := handler.NewMeHandler(auth)
-	enrollHandler := handler.NewEnrollmentHandler(auth, st, content.NewCohortLookup(src))
+	enrollHandler := handler.NewCloudEnrollmentHandler(auth, learnClient)
 	cohortHandler := handler.NewCohortHandler(auth, src)
 
 	mux := http.NewServeMux()
@@ -63,7 +60,7 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	mux.HandleFunc("GET /enrollments", enrollHandler.List)
 	mux.HandleFunc("GET /admin/enrollments", enrollHandler.AdminList)
 
-	// 班级写回（管理员；落侧车 learn/cohorts.json，状态只进不退）
+	// 班级写回（管理员；更新学习云 Class，状态只进不退；响应合并侧车展示字段）
 	mux.HandleFunc("PUT /admin/cohorts/{id}", cohortHandler.Update)
 
 	// Health
@@ -80,7 +77,7 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 //   - 生产：侧车走 OSS 桶（QTCLASS_CONTENT_BUCKET），课程云实体走 <API_BASE>/qtcloud-course HTTP
 //
 // 两者都没配就启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
-func contentSource(cfg *config.Config) (content.Source, error) {
+func contentSource(cfg *config.Config, learning content.Learning) (content.Source, error) {
 	if cfg.ContentDir != "" {
 		cloudDir := cfg.CourseDir
 		if cloudDir == "" {
@@ -95,5 +92,5 @@ func contentSource(cfg *config.Config) (content.Source, error) {
 	if err != nil {
 		return nil, err
 	}
-	return content.NewAggregate(sidecar, content.NewHTTPCloud(cfg.CourseBase())), nil
+	return content.NewAggregate(sidecar, content.NewHTTPCloud(cfg.CourseBase()), learning), nil
 }

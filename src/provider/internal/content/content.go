@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/quanttide/qtclass-provider/internal/learn"
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
 
@@ -182,17 +183,29 @@ type litePayload struct {
 
 // ── 聚合实现 ──
 
+// Learning 是学习云班级读写面（生产由 internal/learn 客户端实现）。
+type Learning interface {
+	ListClasses(ctx context.Context) ([]learn.Class, error)
+	UpdateClass(ctx context.Context, id string, patch learn.ClassPatch, authorization string) (learn.Class, error)
+}
+
 type aggregate struct {
-	sidecar Sidecar
-	cloud   Cloud
+	sidecar  Sidecar
+	cloud    Cloud
+	learning Learning
 
 	// writeMu 串行化班级侧车的读改写，避免同进程并发写互相覆盖。
 	writeMu sync.Mutex
 }
 
 // NewAggregate 组合侧车与课程云：内容实体来自课程云，展示与辅助数据来自侧车。
-func NewAggregate(sidecar Sidecar, cloud Cloud) Source {
-	return &aggregate{sidecar: sidecar, cloud: cloud}
+// 可选传入学习云客户端：配置后班级核心字段以学习云为准，侧车只提供展示投影。
+func NewAggregate(sidecar Sidecar, cloud Cloud, learning ...Learning) Source {
+	var l Learning
+	if len(learning) > 0 {
+		l = learning[0]
+	}
+	return &aggregate{sidecar: sidecar, cloud: cloud, learning: l}
 }
 
 func (a *aggregate) read(key string) ([]byte, error) {
@@ -248,7 +261,7 @@ func lessonsOfCourse(lessons []cloudLesson, c cloudCourse) []cloudLesson {
 }
 
 func (a *aggregate) Cohorts() ([]byte, error) {
-	return a.read("cohorts")
+	return a.cohortsPayload()
 }
 
 // Tasks 下发众包任务定义：与 /content 的 tasks 同形（不含学员进度）。
@@ -364,7 +377,7 @@ func (a *aggregate) Content() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	rawCohorts, err := a.read("cohorts")
+	rawCohorts, err := a.cohortsPayload()
 	if err != nil {
 		return nil, err
 	}

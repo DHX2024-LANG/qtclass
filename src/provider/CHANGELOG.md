@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.4.4-alpha.1] - 2026-12-18
+
+### Changed
+
+- 班级核心字段与报名切换到学习云（`<API_BASE>/qtcloud-learn`）：`GET /cohorts`、`/content` 的 cohorts 由学习云 Class 与侧车展示投影按 id 合并，展示字段（`signup` / `note` / `sections`）仍留侧车
+- `PUT /admin/cohorts/{id}` 改为更新学习云 Class（透传管理员 Bearer），响应合并侧车展示字段，不再写侧车核心字段
+- `POST /enroll`、`GET /enrollments`、`GET /admin/enrollments` 代理学习云报名与名单，外部字段（`subject` / `username` / `cohortId` / `createdAt` / `created` / `counts`）保持不变
+- 学习云读接口 60 秒缓存、超时 5 秒、失败陈旧降级，与课程云一致
+
+### Added
+
+- `internal/learn` 学习云客户端（班级、报名、学习者）
+- `scripts/migrate-learn-management.py`：班级核心字段与报名迁移脚本，支持 dry-run、幂等与核对
+
+### Deprecated
+
+- 旧报名本地存储驱动（`QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`、`learn/enrollments/`）退出写入链路，待收口删除
+
 ## [0.4.3] - 2026-12-18
 
 ### Added

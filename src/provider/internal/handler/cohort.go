@@ -50,6 +50,9 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, err := h.Content.UpdateCohort(id, patch)
+	if updater, ok := h.Content.(content.CloudCohortUpdater); ok {
+		updated, err = updater.UpdateCohortFromCloud(r.Context(), id, patch, r.Header.Get("Authorization"))
+	}
 	if err != nil {
 		var transitionErr *content.CohortTransitionError
 		switch {

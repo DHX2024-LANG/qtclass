@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）只从课程云 API 读取**（`<API_BASE>/qtcloud-course`，内容唯一事实源在课程云 OSS，qtclass 不直读课程云桶）；应用侧只留展示侧车（展示元数据、课时展示投影、班级、示例、任务）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/` `crowd/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份只转发 qtcloud-auth；唯一写入面是报名记录。二进制不带内容数据——改内容与上架状态走课程云，改展示侧车才传 qtclass 桶，不改代码、不发版。
+qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）只从课程云 API 读取**（`<API_BASE>/qtcloud-course`）；**班级核心字段与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；应用侧侧车（展示元数据、课时展示投影、班级展示投影、示例、任务）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/` `crowd/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份转发 qtcloud-auth。二进制不带内容数据——改内容与上架状态走课程云，改展示侧车才传 qtclass 桶，不改代码、不发版。
 
 ## 运行
 
@@ -24,7 +24,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | 变量 | 默认 | 说明 |
 |------|------|------|
 | `LISTEN_ADDR` | `:8080` | 监听地址 |
-| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生身份云 `qtcloud-auth`（`<base>/qtcloud-auth`）与课程云 `qtcloud-course`（`<base>/qtcloud-course`） |
+| `QTCLASS_API_BASE_URL` | `https://api.quanttide.com` | 网关基址，派生身份云 `qtcloud-auth`、课程云 `qtcloud-course` 与学习云 `qtcloud-learn` |
 | `QTCLASS_CONTENT_BUCKET` | 空 | 侧车所在 OSS 桶（对象在 `course/ learn/ crowd/` 前缀下） |
 | `QTCLASS_CONTENT_DIR` | 空 | 本地侧车目录，配了就优先于 OSS；只给开发与 e2e |
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
@@ -40,7 +40,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/courses` | 课程目录契约（`{"courses":[...]}`），Studio 目录与 Lite 共用 |
-| GET | `/cohorts` | 班级载荷：招生状态、限额、报名窗口与入口 |
+| GET | `/cohorts` | 班级载荷：核心字段取自学习云 Class，展示投影（signup / note / sections）取自侧车 |
 | GET | `/tasks` | 众包任务定义（`{"tasks":[...]}`），与 `/content` 的 tasks 同形、不含学员进度 |
 | GET | `/content` | **Lite 内容载荷**：课程、班级、示例、课时、任务一次下发，带 `version`（Lite 按版本判断能否渲染） |
 | GET | `/healthz` | 健康检查 |
@@ -53,11 +53,11 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | POST | `/enroll` | 报名一个班，body `{"cohortId":"..."}`；新建回 201，此前报过回 200 并带 `created:false` |
 | GET | `/enrollments` | 当前登录人的报名列表（lite 判断「已报名」用） |
 | GET | `/admin/enrollments` | 全量明细 + 各班计数，可带 `?cohortId=` 过滤；需身份云 `role=admin`，普通账号 403 |
-| PUT | `/admin/cohorts/{id}` | 局部更新班级并写回侧车 `learn/cohorts.json`；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
+| PUT | `/admin/cohorts/{id}` | 局部更新学习云 Class，响应合并侧车展示字段；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
 
 `/enroll` 的拒绝面：班不在班级表里 404；班存在但不是 `recruiting` 回 409 并带实际 `status`；内容源读不到回 503——不把内容失联伪装成「班不存在」。
 
-`PUT /admin/cohorts/{id}` 只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`，可选字段传空串清空），`signup` / `note` / `sections` 等未传字段原样保留；未知班 404，非法状态 400，回退或跳级 409（`invalid status transition`），写失败 500，侧车读不到 503。
+`PUT /admin/cohorts/{id}` 只改 body 中出现的字段（`course` / `name` / `status` / `start` / `quota` / `window` / `apply`，可选字段传空串清空），写入学习云 Class；`signup` / `note` / `sections` 等展示字段留在侧车不改；未知班 404，非法状态 400，回退或跳级 409（`invalid status transition`），写失败 500，上游读不到 503。
 
 ## 内容数据
 
@@ -66,7 +66,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 ```
 oss://qtclass-provider/
 ├── course/   course-meta.json · lesson-display.json · examples.json   展示元数据 / 课时投影 / 示例
-├── learn/    cohorts.json · enrollments/{班}/{sub}                    班级与报名记录
+├── learn/    cohorts.json                                           班级展示投影（核心字段已迁学习云）
 └── crowd/    tasks.json                                              众包任务
 ```
 
@@ -87,17 +87,13 @@ ossutil cp -r ../../tests/fixtures/content/ oss://qtclass-provider/ --force   # 
 
 ## 存储
 
-写入面有两个，都需鉴权与明确归属：
+班级核心字段与报名已切换到学习云 `qtcloud-learn`（provider 透传 Bearer，写接口由学习云校验 `role=admin` 与 `sub`）：
 
-- **报名记录**（`POST /enroll`）：驱动可换；
-- **班级侧车**（`PUT /admin/cohorts/{id}`，`role=admin`）：读改写 `learn/cohorts.json`，保留未传字段。
+- 班级读：学习云 `GET /classes` 与侧车 `learn/cohorts.json` 按 id 合并，核心字段以学习云为准；
+- 班级写：`PUT /admin/cohorts/{id}` 更新学习云 Class；
+- 报名：`POST /enroll`、`GET /enrollments`、`GET /admin/enrollments` 代理学习云。
 
-报名存储驱动：
-
-| 驱动 | 落点 | 说明 |
-|------|------|------|
-| `file`（默认） | 本地 JSON 文件 | 开发与测试用，生产不用（容器 /tmp 随实例回收即失） |
-| `oss` | `learn/enrollments/{班}/{sub}`，一条报名一个对象 | 生产：同人同班同键天然幂等，无整份读改写；读列表只拿键 |
+旧报名存储驱动（`QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`、`learn/enrollments/`）已退出写入链路，待收口清理。
 
 读接口返回 error：存储失联回 500，不把「读不到」伪装成「0 条报名」。
 

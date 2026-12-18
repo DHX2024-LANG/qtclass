@@ -40,6 +40,9 @@ func (c *Config) AuthBase() string { return identity.AuthBaseURL(c.APIBaseURL) }
 // CourseBase 课程云基址（内容实体上游，<base>/qtcloud-course）。
 func (c *Config) CourseBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-course" }
 
+// LearnBase 学习云基址（班级与报名上游，<base>/qtcloud-learn）。
+func (c *Config) LearnBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-learn" }
+
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
