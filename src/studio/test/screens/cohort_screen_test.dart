@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qtclass_studio/models/cohort_state.dart';
 import 'package:qtclass_studio/models/enrollment.dart';
+import 'package:qtclass_studio/screens/cohort_detail_screen.dart';
 import 'package:qtclass_studio/screens/cohort_screen.dart';
 import 'package:qtclass_studio/screens/login_screen.dart';
 import 'package:qtclass_studio/services/cohort_api.dart';
@@ -75,6 +76,11 @@ void _setLargeScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+Future<void> _openDetail(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -82,20 +88,64 @@ void main() {
     await loadCourseFixture();
   });
 
-  testWidgets('班级页展示班级与报名聚合（数据来自 provider）', (tester) async {
+  testWidgets('班级列表展示摘要与报名聚合（数据来自 provider）', (tester) async {
     _setLargeScreen(tester);
     await tester.pumpWidget(
       _wrap(enrollmentApi: FakeEnrollmentApi(board: _board)),
     );
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, '班级'), findsOneWidget);
+    expect(find.text('班级'), findsWidgets);
+    expect(find.text('管理开班计划、招生和学员'), findsOneWidget);
+    expect(find.text('报名 3 人 · 学员端提交，本页只读'), findsOneWidget);
     expect(find.text('AI编程 · 首期'), findsOneWidget);
-    expect(find.textContaining('学员端提交，本页只读'), findsOneWidget);
+    expect(find.text('知识工作 · 首期'), findsOneWidget);
+    expect(find.text('大数据导论 · 首期'), findsOneWidget);
+    expect(find.text('招生中'), findsNWidgets(3));
+    expect(find.text('查看 ->'), findsNWidgets(3));
+    // 列表只展示摘要，单个班级报名数进详情
+    expect(find.text('报名 2 人'), findsNothing);
+  });
+
+  testWidgets('班级列表支持名称搜索与状态筛选', (tester) async {
+    _setLargeScreen(tester);
+    await tester.pumpWidget(
+      _wrap(enrollmentApi: FakeEnrollmentApi(board: _board)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'AI');
+    await tester.pumpAndSettle();
+    expect(find.text('AI编程 · 首期'), findsOneWidget);
+    expect(find.text('知识工作 · 首期'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全部状态'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('进行中'));
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的班级'), findsOneWidget);
+  });
+
+  testWidgets('班级详情展示开班字段与报名人数', (tester) async {
+    _setLargeScreen(tester);
+    await tester.pumpWidget(
+      _wrap(enrollmentApi: FakeEnrollmentApi(board: _board)),
+    );
+    await tester.pumpAndSettle();
+    await _openDetail(tester, 'AI编程 · 首期');
+
+    expect(find.byType(CohortDetailScreen), findsOneWidget);
+    expect(find.text('班级 / AI编程 · 首期'), findsOneWidget);
     expect(find.text('报名 2 人'), findsOneWidget);
-    expect(find.text('报名 1 人'), findsOneWidget);
-    // 没有报名的班也给 0，不是空白——后台要能分清「零」和「没数据」
-    expect(find.text('报名 0 人'), findsOneWidget);
+    expect(find.text('限额'), findsOneWidget);
+    expect(find.text('免费 3~5 名'), findsOneWidget);
+    expect(find.text('报名窗口'), findsOneWidget);
+    expect(find.text('报名条件'), findsOneWidget);
+    expect(find.text('下一步：进行中'), findsOneWidget);
+    expect(find.text('编辑字段'), findsOneWidget);
+    expect(find.text('看名单'), findsOneWidget);
   });
 
   testWidgets('查看名单列出报名人与时间', (tester) async {
@@ -104,8 +154,9 @@ void main() {
       _wrap(enrollmentApi: FakeEnrollmentApi(board: _board)),
     );
     await tester.pumpAndSettle();
+    await _openDetail(tester, 'AI编程 · 首期');
 
-    await tester.tap(find.text('看名单').first);
+    await tester.tap(find.text('看名单'));
     await tester.pumpAndSettle();
 
     expect(find.text('报名名单 · AI编程 · 首期'), findsOneWidget);
@@ -125,7 +176,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('当前账号不是管理员，看不到报名数据'), findsOneWidget);
+    expect(find.textContaining('当前账号不是管理员，看不到报名数据'), findsOneWidget);
     expect(find.text('管理员登录'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
   });
@@ -141,7 +192,7 @@ void main() {
     await tester.tap(find.text('重试'));
     await tester.pumpAndSettle();
 
-    expect(find.text('报名 2 人'), findsOneWidget);
+    expect(find.text('报名 3 人 · 学员端提交，本页只读'), findsOneWidget);
     expect(api.calls, 2);
   });
 
@@ -161,16 +212,17 @@ void main() {
     final cohortApi = FakeCohortApi(cohorts: _cohorts);
     await tester.pumpWidget(_wrap(cohortApi: cohortApi));
     await tester.pumpAndSettle();
-    expect(find.text('招生中'), findsNWidgets(3));
+    await _openDetail(tester, 'AI编程 · 首期');
+    expect(find.text('招生中'), findsOneWidget);
 
-    await tester.tap(find.text('下一步：进行中').first);
+    await tester.tap(find.text('下一步：进行中'));
     await tester.pumpAndSettle();
 
     expect(cohortApi.written, hasLength(1));
     expect(cohortApi.written.single.phase, CohortPhase.running);
     expect(find.text('已迁移到「进行中」'), findsOneWidget);
     expect(find.text('进行中'), findsOneWidget);
-    expect(find.text('下一步：进行中'), findsNWidgets(2));
+    expect(find.text('下一步：已结课'), findsOneWidget);
   });
 
   testWidgets('编辑字段经 provider 写回', (tester) async {
@@ -178,8 +230,9 @@ void main() {
     final cohortApi = FakeCohortApi(cohorts: _cohorts);
     await tester.pumpWidget(_wrap(cohortApi: cohortApi));
     await tester.pumpAndSettle();
+    await _openDetail(tester, 'AI编程 · 首期');
 
-    await tester.tap(find.text('编辑字段').first);
+    await tester.tap(find.text('编辑字段'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), '免费 2 名');
     await tester.tap(find.text('保存'));
@@ -199,12 +252,14 @@ void main() {
     );
     await tester.pumpWidget(_wrap(cohortApi: cohortApi));
     await tester.pumpAndSettle();
+    await _openDetail(tester, 'AI编程 · 首期');
 
-    await tester.tap(find.text('下一步：进行中').first);
+    await tester.tap(find.text('下一步：进行中'));
     await tester.pumpAndSettle();
 
     expect(find.text('当前账号不是管理员，不能修改班级'), findsOneWidget);
-    expect(find.text('招生中'), findsNWidgets(3));
+    expect(find.text('招生中'), findsOneWidget);
+    expect(find.text('下一步：进行中'), findsOneWidget);
   });
 
   testWidgets('未登录写回：拉起登录页而不是只弹一句提示', (tester) async {
@@ -215,8 +270,9 @@ void main() {
     );
     await tester.pumpWidget(_wrap(cohortApi: cohortApi));
     await tester.pumpAndSettle();
+    await _openDetail(tester, 'AI编程 · 首期');
 
-    await tester.tap(find.text('下一步：进行中').first);
+    await tester.tap(find.text('下一步：进行中'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);

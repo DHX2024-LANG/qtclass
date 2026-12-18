@@ -1,97 +1,67 @@
 import 'package:flutter/material.dart';
 
 import '../../models/course.dart';
+import '../../theme/studio_theme.dart';
+import 'difficulty_badge.dart';
 
-/// 课程概要卡片 — 工作台 · 课程的工作入口，只读资产视图。
+/// 课程概要卡片 — 课程详情页上半部分，只读资产视图。
 ///
-/// 展示课程标签、标题、描述、元信息与「查看内容」入口；
-/// 不展示学习进度，不设学员 CTA。
+/// 展示课程标签、名称、描述与有数据的元信息；
+/// 不展示学习进度，不设学员 CTA，也不再用渐变宣传卡片。
 class CourseHero extends StatelessWidget {
   final Course course;
-  final VoidCallback onOpenContent;
 
-  const CourseHero({
-    super.key,
-    required this.course,
-    required this.onOpenContent,
-  });
+  const CourseHero({super.key, required this.course});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final badge = '${course.icon} ${course.badge}'.trim();
+    final metaParts = <String>[
+      if (course.meta.modules > 0) '${course.meta.modules} 个模块',
+      if (course.meta.duration.isNotEmpty) course.meta.duration,
+      if (course.meta.students > 0) '${course.meta.students} 人在学',
+    ];
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withValues(alpha: 0.7),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(18),
+        color: StudioColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: StudioColors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (badge.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                badge,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          if (badge.isNotEmpty) const SizedBox(height: 16),
+          if (course.badge.isNotEmpty) ...[
+            DifficultyBadge(label: course.badge, badgeClass: course.badgeClass),
+            const SizedBox(height: 12),
+          ],
           Text(
             course.name,
             style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: StudioColors.text,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            course.desc,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.9),
+          if (course.desc.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              course.desc,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: StudioColors.muted,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '📚 ${course.meta.modules} 个模块 · ⏱ ${course.meta.duration} · '
-            '${course.meta.students} 人在学',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.8),
+          ],
+          if (metaParts.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              metaParts.join(' / '),
+              style: const TextStyle(fontSize: 13, color: StudioColors.muted),
             ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onOpenContent,
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: theme.colorScheme.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            icon: const Icon(Icons.menu_book, size: 18),
-            label: const Text('查看内容'),
-          ),
+          ],
         ],
       ),
     );

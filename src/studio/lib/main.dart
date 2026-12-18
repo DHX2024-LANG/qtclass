@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/workspace_shell.dart';
+import 'theme/studio_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,13 +16,7 @@ class QtClassApp extends StatelessWidget {
     return MaterialApp(
       title: '量潮课堂',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2F6B4F),
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-      ),
+      theme: buildStudioTheme(),
       home: const WorkspaceShell(),
     );
   }

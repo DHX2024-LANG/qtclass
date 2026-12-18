@@ -34,9 +34,9 @@ class DifficultyBadge extends StatelessWidget {
   }
 
   Color get _color => switch (badgeClass) {
-    'intermediate' => Colors.teal,
-    'advanced' => Colors.indigo,
-    'capstone' => const Color(0xFF2F6B4F),
-    _ => Colors.blue,
+    'intermediate' => const Color(0xFF2F7F7F),
+    'advanced' => const Color(0xFF4F5B9F),
+    'capstone' => const Color(0xFF397A5A),
+    _ => const Color(0xFF2F6F9F),
   };
 }

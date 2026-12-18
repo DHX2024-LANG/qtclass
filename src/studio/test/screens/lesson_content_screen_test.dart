@@ -93,14 +93,16 @@ void main() {
     expect(find.text('第一课'), findsWidgets);
     expect(find.text('走通一条产线。'), findsOneWidget);
     expect(find.text('第 1 / 2 步'), findsOneWidget);
-    expect(find.textContaining('第一步'), findsOneWidget);
+    expect(find.textContaining('第一步'), findsWidgets);
     expect(find.text('做完怎么确认：能看到画面'), findsOneWidget);
     expect(find.textContaining('片段太长'), findsOneWidget);
     expect(find.text('• 场景验收'), findsOneWidget);
+    expect(find.text('返回课程'), findsOneWidget);
+    expect(find.text('上一步'), findsOneWidget);
 
     await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('第二步'), findsOneWidget);
+    expect(find.textContaining('第二步'), findsWidgets);
     expect(find.text('第 2 / 2 步'), findsOneWidget);
 
     await tester.tap(find.text('下一步'));
@@ -109,10 +111,12 @@ void main() {
     expect(find.text('• 交出草稿'), findsOneWidget);
     expect(find.text('判定方式：real-world'), findsOneWidget);
     expect(find.text('从头再看一遍'), findsNothing);
+    expect(find.text('返回课时'), findsNWidgets(2));
 
-    await tester.tap(find.text('返回课时'));
+    await tester.tap(find.widgetWithText(OutlinedButton, '返回课时'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('第一步'), findsOneWidget);
+    expect(find.textContaining('第一步'), findsWidgets);
+    expect(find.text('第 1 / 2 步'), findsOneWidget);
   });
 
   testWidgets('服务不可用时提示并可重试', (tester) async {
@@ -132,6 +136,22 @@ void main() {
     expect(find.textContaining('HTTP 503'), findsOneWidget);
     await tester.tap(find.text('重新加载'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('第一步'), findsOneWidget);
+    expect(find.textContaining('第一步'), findsWidgets);
+  });
+
+  testWidgets('点击场景导航可直接切换场景', (tester) async {
+    final client = MockClient(
+      (_) async => http.Response(
+        jsonEncode(_contentJson),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    await tester.pumpWidget(app(client));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('2. 第二步'));
+    await tester.pumpAndSettle();
+    expect(find.text('第 2 / 2 步'), findsOneWidget);
   });
 }

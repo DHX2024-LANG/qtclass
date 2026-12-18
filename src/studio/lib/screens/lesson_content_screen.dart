@@ -1,5 +1,5 @@
 /// 课时内容预览：按课程云的 `LessonContent / Scene / Criterion` 展示课时正文与验收，
-/// 数据来自 qtclass provider `/content`。作为内容生产端的预览面，交互去学员化。
+/// 数据来自 qtclass provider `/content`。作为独立全屏阅读界面，不显示工作台侧栏。
 library;
 
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../services/course_content.dart';
+import '../theme/studio_theme.dart';
 
 class LessonContentScreen extends StatefulWidget {
   const LessonContentScreen({
@@ -15,6 +16,8 @@ class LessonContentScreen extends StatefulWidget {
     required this.courseId,
     required this.lessonId,
     this.lessonTitle,
+    this.courseName,
+    this.moduleName,
     this.contentApiUrl,
     this.client,
   });
@@ -22,6 +25,8 @@ class LessonContentScreen extends StatefulWidget {
   final String courseId;
   final String lessonId;
   final String? lessonTitle;
+  final String? courseName;
+  final String? moduleName;
   final String? contentApiUrl;
   final http.Client? client;
 
@@ -77,26 +82,42 @@ class _LessonContentScreenState extends State<LessonContentScreen> {
     }
   }
 
+  String? get _breadcrumb {
+    final course = widget.courseName?.trim() ?? '';
+    final module = widget.moduleName?.trim() ?? '';
+    if (course.isEmpty && module.isEmpty) return null;
+    return [course, module].where((part) => part.isNotEmpty).join(' / ');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final bundle = _bundle;
+    final ready = !_loading && _error == null && bundle != null;
+    final total = bundle?.scenes.length ?? 0;
+    final finished = ready && _step >= total;
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: StudioColors.surface,
       body: SafeArea(
         child: Column(
           children: [
             _TopBar(
-              title: widget.lessonTitle ?? widget.courseId,
-              onBack: () => Navigator.pop(context),
+              label: finished ? '返回课时' : '返回课程',
+              breadcrumb: finished ? null : _breadcrumb,
+              onBack: finished
+                  ? () => setState(() => _step = 0)
+                  : () => Navigator.of(context).maybePop(),
             ),
-            Expanded(child: _buildBody(theme)),
+            Expanded(child: _buildBody(context, bundle)),
+            if (ready) _buildBottomBar(bundle, finished),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody(ThemeData theme) {
+  Widget _buildBody(BuildContext context, LessonContentBundle? bundle) {
+    final theme = Theme.of(context);
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -112,7 +133,6 @@ class _LessonContentScreenState extends State<LessonContentScreen> {
         ),
       );
     }
-    final bundle = _bundle;
     if (bundle == null) {
       return const Center(child: Text('这个课时还没有课程云内容'));
     }
@@ -120,42 +140,97 @@ class _LessonContentScreenState extends State<LessonContentScreen> {
       bundle: bundle,
       step: _step,
       onStep: (step) => setState(() => _step = step),
+      theme: theme,
+    );
+  }
+
+  Widget _buildBottomBar(LessonContentBundle bundle, bool finished) {
+    final total = bundle.scenes.length;
+    return Container(
+      decoration: const BoxDecoration(
+        color: StudioColors.surface,
+        border: Border(top: BorderSide(color: StudioColors.divider)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: Row(
+            children: finished
+                ? [
+                    OutlinedButton(
+                      onPressed: () => setState(() => _step = 0),
+                      child: const Text('返回课时'),
+                    ),
+                  ]
+                : [
+                    OutlinedButton.icon(
+                      onPressed: _step == 0
+                          ? null
+                          : () => setState(() => _step -= 1),
+                      icon: const Icon(Icons.arrow_back, size: 16),
+                      label: const Text('上一步'),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _step >= total
+                          ? null
+                          : () => setState(() => _step += 1),
+                      child: const Text('下一步'),
+                    ),
+                  ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _TopBar extends StatelessWidget {
-  final String title;
-  final VoidCallback onBack;
+  const _TopBar({
+    required this.label,
+    required this.breadcrumb,
+    required this.onBack,
+  });
 
-  const _TopBar({required this.title, required this.onBack});
+  final String label;
+  final String? breadcrumb;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+      decoration: const BoxDecoration(
+        color: StudioColors.surface,
+        border: Border(bottom: BorderSide(color: StudioColors.divider)),
       ),
       child: Row(
         children: [
-          IconButton(
+          TextButton.icon(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back),
-            tooltip: '返回',
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            style: TextButton.styleFrom(
+              foregroundColor: StudioColors.text,
+              visualDensity: VisualDensity.compact,
             ),
+            icon: const Icon(Icons.arrow_back, size: 16),
+            label: Text(label),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: breadcrumb == null
+                ? const SizedBox.shrink()
+                : Text(
+                    breadcrumb!,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: StudioColors.muted,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -167,16 +242,17 @@ class _LessonPreview extends StatelessWidget {
   final LessonContentBundle bundle;
   final int step;
   final ValueChanged<int> onStep;
+  final ThemeData theme;
 
   const _LessonPreview({
     required this.bundle,
     required this.step,
     required this.onStep,
+    required this.theme,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final lesson = bundle.content;
     final scenes = bundle.scenes;
     final total = scenes.length;
@@ -197,57 +273,94 @@ class _LessonPreview extends StatelessWidget {
         .whereType<qc.Criterion>()
         .toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-      children: [
-        Text(
-          lesson.title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (lesson.description != null && lesson.description!.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(lesson.description!, style: theme.textTheme.bodyMedium),
-        ],
-        const SizedBox(height: 16),
-        if (!finished && total > 0)
-          Text(
-            '第 ${step + 1} / $total 步',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        const SizedBox(height: 20),
-        if (scene != null)
-          _SceneView(scene: scene, criteria: sceneCriteria)
-        else
-          _AcceptanceView(lesson: lesson, criteria: lessonCriteria),
-        const SizedBox(height: 20),
-        if (finished)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: () => onStep(0),
-              child: const Text('返回课时'),
-            ),
-          )
-        else
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed: step == 0 ? null : () => onStep(step - 1),
-                icon: const Icon(Icons.arrow_back, size: 16),
-                label: const Text('上一步'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontal = constraints.maxWidth > 868
+            ? (constraints.maxWidth - 820) / 2
+            : 24.0;
+        return ListView(
+          padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 20),
+          children: [
+            Text(
+              lesson.title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: StudioColors.text,
               ),
-              const Spacer(),
-              FilledButton(
-                onPressed: () => onStep(step + 1),
-                child: const Text('下一步'),
+            ),
+            if (lesson.description != null &&
+                lesson.description!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                lesson.description!,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: StudioColors.muted,
+                ),
               ),
             ],
-          ),
-      ],
+            const SizedBox(height: 16),
+            if (!finished && total > 0)
+              Text(
+                '第 ${step + 1} / $total 步',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: StudioColors.muted,
+                ),
+              ),
+            const SizedBox(height: 14),
+            if (!finished && total > 0) ...[
+              _SceneNav(scenes: scenes, step: step, onStep: onStep),
+              const SizedBox(height: 18),
+            ],
+            if (scene != null)
+              _SceneView(scene: scene, criteria: sceneCriteria)
+            else
+              _AcceptanceView(lesson: lesson, criteria: lessonCriteria),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SceneNav extends StatelessWidget {
+  const _SceneNav({
+    required this.scenes,
+    required this.step,
+    required this.onStep,
+  });
+
+  final List<qc.Scene> scenes;
+  final int step;
+  final ValueChanged<int> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: StudioColors.background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: StudioColors.divider),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < scenes.length; i++)
+            ChoiceChip(
+              label: Text('${i + 1}. ${scenes[i].title ?? '场景 ${i + 1}'}'),
+              selected: i == step,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onStep(i),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -268,15 +381,14 @@ class _SceneView extends StatelessWidget {
           '第 ${scene.sortOrder ?? 1} 步${scene.title == null ? '' : ' · ${scene.title}'}',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
+            color: StudioColors.text,
           ),
         ),
         if (scene.videoUrl != null) ...[
           const SizedBox(height: 10),
           Text(
             '视频：${scene.videoUrl}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
+            style: const TextStyle(fontSize: 13, color: StudioColors.brand),
           ),
         ],
         if (scene.body != null && scene.body!.isNotEmpty) ...[
@@ -298,8 +410,10 @@ class _SceneView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '做完怎么确认：${scene.verifyTip}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.primary,
+            style: const TextStyle(
+              fontSize: 14,
+              color: StudioColors.brand,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -309,8 +423,9 @@ class _SceneView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(10),
+              color: StudioColors.background,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: StudioColors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,13 +465,14 @@ class _AcceptanceView extends StatelessWidget {
           '这一课怎么算做完',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
+            color: StudioColors.text,
           ),
         ),
         const SizedBox(height: 12),
         if (criteria.isNotEmpty)
           _CriteriaList(title: '课时验收', criteria: criteria)
         else
-          Text('这一课没有单独的验收标准，做完最后一个场景就算完成。'),
+          const Text('这一课没有单独的验收标准，做完最后一个场景就算完成。'),
         if (lesson.method != null) ...[
           const SizedBox(height: 8),
           Text('判定方式：${lesson.method}'),
@@ -378,15 +494,15 @@ class _CriteriaList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.primary,
+          style: const TextStyle(
+            fontSize: 12,
             fontWeight: FontWeight.w700,
+            color: StudioColors.brand,
           ),
         ),
         const SizedBox(height: 6),

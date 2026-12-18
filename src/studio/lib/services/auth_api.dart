@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auth_events.dart';
+
 class AuthApi {
   AuthApi({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
@@ -53,11 +55,13 @@ class AuthApi {
   static Future<void> saveToken(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(tokenKey, value);
+    AuthEvents.bump();
   }
 
   static Future<void> clearToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(tokenKey);
+    AuthEvents.bump();
   }
 
   Future<void> login({

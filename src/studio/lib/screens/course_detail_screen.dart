@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../models/course.dart';
 import '../services/course_service.dart';
+import '../widgets/common/state_views.dart';
+import '../widgets/common/studio_page.dart';
 import '../widgets/course/course_hero.dart';
 import '../widgets/course/module_directory.dart';
 import 'lesson_content_screen.dart';
 
-/// 工作台 · 课程 · 课程概要与模块目录。
+/// 工作台 · 课程详情 — 课程概要与模块目录合并为一个页面。
 ///
 /// 课程工作空间首期是只读资产视图：概要给课程信息，模块目录给编排与课时清单，
-/// 课时点击进入内容预览。不展示学习进度，不设学员入口。
+/// 点击课时进入独立全屏的课时预览。不展示学习进度，不设学员入口。
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
 
@@ -21,7 +23,6 @@ class CourseDetailScreen extends StatefulWidget {
 
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   Course? _course;
-  bool _showModules = false;
   int _moduleIndex = 0;
 
   @override
@@ -31,13 +32,14 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 
   void _openLesson(CourseLesson lesson, Course course) {
-    Navigator.push(
-      context,
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (_) => LessonContentScreen(
           courseId: course.id,
           lessonId: lesson.id,
           lessonTitle: lesson.title,
+          courseName: course.name,
+          moduleName: '模块 ${_moduleIndex + 1}',
         ),
       ),
     );
@@ -46,60 +48,37 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final course = _course;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(course == null ? '课程' : '课程 / ${course.name}'),
-      ),
-      body: SafeArea(
-        child: course == null
-            ? const Center(child: Text('未找到该课程'))
-            : _showModules
-            ? _buildModules(course)
-            : _buildSummary(course),
-      ),
-    );
-  }
-
-  Widget _buildSummary(Course course) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('返回课程列表'),
+    if (course == null) {
+      return StudioPage(
+        title: '课程',
+        description: '课程概要与内容目录',
+        children: [
+          BackLink(
+            label: '返回课程列表',
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
-        ),
-        const SizedBox(height: 12),
-        CourseHero(
-          course: course,
-          onOpenContent: () => setState(() => _showModules = true),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildModules(Course course) {
+          const EmptyView('未找到该课程'),
+        ],
+      );
+    }
     final stages = course.stages;
     final index = stages.isEmpty
         ? 0
         : (_moduleIndex < stages.length ? _moduleIndex : 0);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+
+    return StudioPage(
+      title: '课程 / ${course.name}',
+      description: '课程概要与内容目录',
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _showModules = false),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('返回课程概要'),
-          ),
+        BackLink(
+          label: '返回课程列表',
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
-        const SizedBox(height: 12),
+        CourseHero(course: course),
+        const SizedBox(height: 24),
+        const SectionTitle('课程内容'),
         if (stages.isEmpty)
-          const Center(child: Text('还没有模块'))
+          const EmptyView('还没有模块')
         else
           ModuleDirectory(
             stages: stages,

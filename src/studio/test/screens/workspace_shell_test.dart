@@ -15,15 +15,17 @@ void main() {
       homeScreen: const Center(child: Text('首页页')),
       courseListScreen: const Center(child: Text('课程页')),
       cohortScreen: const Center(child: Text('班级页')),
-      practiceScreen: const Center(child: Text('实践项目页')),
+      practiceScreen: const Center(child: Text('实践页')),
     ),
   );
 
-  testWidgets('侧边导航四项：首页 / 课程 / 班级 / 实践项目', (tester) async {
+  testWidgets('侧边导航四项：首页 / 课程 / 班级 / 实践，分组为工作台与教学', (tester) async {
     await tester.pumpWidget(shell());
     await tester.pumpAndSettle();
 
-    for (final label in ['首页', '课程', '班级', '实践项目']) {
+    expect(find.text('工作台'), findsOneWidget);
+    expect(find.text('教学'), findsOneWidget);
+    for (final label in ['首页', '课程', '班级', '实践']) {
       expect(find.widgetWithText(ListTile, label), findsOneWidget);
     }
     expect(find.text('首页页'), findsOneWidget);
@@ -41,9 +43,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('班级页'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ListTile, '实践项目'));
+    await tester.tap(find.widgetWithText(ListTile, '实践'));
     await tester.pumpAndSettle();
-    expect(find.text('实践项目页'), findsOneWidget);
+    expect(find.text('实践页'), findsOneWidget);
   });
 
   testWidgets('侧栏常驻管理员登录入口', (tester) async {
