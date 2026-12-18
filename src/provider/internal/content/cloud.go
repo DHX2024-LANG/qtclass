@@ -16,15 +16,39 @@ import (
 )
 
 // cloudCourse / cloudLesson 是课程云实体的解码形态：在 toolkit 模型之上补课程云的
-// 发布字段（Course.online 课程上架、Lesson.status 课时上架）；开关的事实源在课程云。
+// 发布字段（Course.online 课程上架、Lesson.status 课时上架）与展示/编排字段；
+// 课程内容、上架开关与展示投影的事实源都在课程云。
 type cloudCourse struct {
 	course.Course
-	Online bool `json:"online"`
+	Online     bool         `json:"online"`
+	Icon       string       `json:"icon,omitempty"`
+	Badge      string       `json:"badge,omitempty"`
+	BadgeClass string       `json:"badgeClass,omitempty"`
+	Difficulty string       `json:"difficulty,omitempty"`
+	Audience   string       `json:"audience,omitempty"`
+	Modules    []string     `json:"modules,omitempty"`
+	Stages     []cloudStage `json:"stages,omitempty"`
+}
+
+type cloudStage struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	LessonIDs []string `json:"lessonIds"`
 }
 
 type cloudLesson struct {
 	course.Lesson
-	Status string `json:"status"`
+	Status      string          `json:"status"`
+	LiteID      string          `json:"liteId,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Kicker      string          `json:"kicker,omitempty"`
+	Phase       string          `json:"phase,omitempty"`
+	Lede        string          `json:"lede,omitempty"`
+	Steps       json.RawMessage `json:"steps,omitempty"`
+	Tip         string          `json:"tip,omitempty"`
+	Foot        string          `json:"foot,omitempty"`
+	Type        string          `json:"type,omitempty"`
+	Duration    string          `json:"duration,omitempty"`
 }
 
 // Cloud 是课程云内容实体（Course / Lesson / Scene / Criterion）的读取面。

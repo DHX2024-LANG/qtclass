@@ -169,10 +169,10 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 组装规则（课堂货架白名单）：
 
-- 课程：课程云 `Course.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项，来自侧车 `course-meta`），否则不下发；
-- 课时：课程云 `Lesson.status=published` 且侧车有 `lesson-display` 投影才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
+- 课程：课程云 `Course.online=true` 才下发；展示与编排字段（`level` → `track`、`difficulty` → `level`、`audience`、`modules`、`description` → `description`/`summary`）直接取自课程实体；
+- 课时：课程云 `Lesson.status=published` 才下发——`draft` 课时不下发，列表与深链都取不到；
 - `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
-- `lessons[].steps` 为课堂侧展示步骤（来自 `lesson-display`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；无侧车步骤时回退为课件提示；
+- `lessons[].steps` 为课堂侧展示步骤（来自课程云 `Lesson.steps`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；空时回退为课件提示；
 - `lessons[].status` 取自课程云 `Lesson.status`（能出现在载荷里的都是 `published`）。
 
 ### 班级

@@ -61,16 +61,16 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 
 ```
 oss://qtclass-provider/
-├── course/   course-meta.json · lesson-display.json · examples.json   展示元数据 / 课时投影 / 示例
+├── course/   examples.json                                             示例
 ├── learn/    cohorts.json                                           班级展示投影（核心字段已迁学习云）
 └── crowd/    tasks.json                                              众包任务
 ```
 
-`course-meta.json` 存课程展示/编排元数据（图标/徽标/课程卡文案/难度/阶段编排），`lesson-display.json` 存课时展示投影（Lite 块结构）；课程与课时实体（标题/归属/顺序）一律来自课程云 API。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 已从桶清理（备份 `_backup/2026-12-15/`），不再作为事实源。
+课程与课时的全部内容与展示投影（展示/编排元数据、Lite 块结构）一律来自课程云 API；`course-meta.json` / `lesson-display.json` 已彻底移除。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 已从桶清理，不再作为事实源。
 
 **课堂上架由课程云控制**（课程云是内容库也是货架开关源）：
 - 课程级：课程云 `Course.online=true` 才进课堂；
-- 课时级：课程云 `Lesson.status=published` 且在 `lesson-display` 里有展示投影；`draft` 或无投影的课时不会下发到 `/content`（深链也取不到）；
+- 课时级：课程云 `Lesson.status=published`；`draft` 课时不会下发到 `/content`（深链也取不到）；
 - 上架/下架走课程云写入面（改 `online` 或 `status`）；展示元数据仍改侧车。两侧各最多 60 秒生效；Studio `/courses` 只下发 `Course.online=true` 的课程（带 `online` 字段），展示元数据仅作装饰、缺省由客户端兜底。
 
 侧车每次请求读，60 秒缓存：过期重取，取失败给上一份好的；课程云请求超时 5 秒、缓存 60 秒，拉取失败时用上一份好的，从没成功过才 503。任何一份侧车缺失或为空整体 503，不给半份载荷。班级状态与字段变更走管理员接口 `PUT /admin/cohorts/{id}`（写学习云 Class，不写侧车）；其余侧车应急改法：

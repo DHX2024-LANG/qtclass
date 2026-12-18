@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.4.5-alpha.1] - 2026-12-18
+
+### Removed
+
+- 彻底移除课程侧车 `course/course-meta.json` 与 `course/lesson-display.json`；课程展示元数据与课时展示投影全部改由课程云实体提供（课程云 `provider/v0.2.5-alpha.1`）
+
+### Changed
+
+- `/courses` 与 `/content` 的展示字段直接读取课程云 `Course` / `Lesson` 实体字段（icon / badge / badgeClass / difficulty / audience / modules / stages、liteId / description / kicker / phase / lede / steps / tip / foot / type / duration）
+- `/content` 下发口径收敛为课程云上架状态：`Course.online=true` 与 `Lesson.status=published`
+- 内容快照与合成夹具移除两个侧车文件，展示字段合并进 `cloud/courses.json` / `cloud/lessons.json`；一致性守卫改为校验课程 `stages[].lessonIds` 外键
+
 ## [0.4.4-alpha.3] - 2026-12-18
 
 ### Changed

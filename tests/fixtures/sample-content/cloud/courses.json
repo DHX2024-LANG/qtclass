@@ -5,7 +5,13 @@
     "name": "demo-create",
     "level": "通识",
     "description": "示例创意课程摘要",
-    "online": true
+    "online": true,
+    "difficulty": "入门",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一",
+      "示例模块二"
+    ]
   },
   {
     "id": "demo-office",
@@ -13,7 +19,12 @@
     "name": "demo-office",
     "level": "通识",
     "description": "示例办公课程摘要",
-    "online": true
+    "online": true,
+    "difficulty": "入门",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一"
+    ]
   },
   {
     "id": "demo-code",
@@ -21,7 +32,13 @@
     "name": "demo-code",
     "level": "通识",
     "description": "示例编程课程摘要",
-    "online": true
+    "online": true,
+    "difficulty": "入门",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一",
+      "示例模块二"
+    ]
   },
   {
     "id": "demo-write",
@@ -29,7 +46,12 @@
     "name": "demo-write",
     "level": "通识",
     "description": "示例写作课程摘要",
-    "online": true
+    "online": true,
+    "difficulty": "入门",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一"
+    ]
   },
   {
     "id": "demo-intern",
@@ -37,7 +59,12 @@
     "name": "demo-intern",
     "level": "职业",
     "description": "示例实习课程摘要",
-    "online": true
+    "online": true,
+    "difficulty": "实训",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一"
+    ]
   },
   {
     "id": "demo-hidden",
@@ -45,7 +72,12 @@
     "name": "demo-hidden",
     "level": "领域",
     "description": "隐藏示例课程摘要",
-    "online": false
+    "online": false,
+    "difficulty": "进阶",
+    "audience": "示例学员",
+    "modules": [
+      "示例模块一"
+    ]
   },
   {
     "id": "sample-studio-course",
@@ -53,6 +85,18 @@
     "name": "sample-studio-course",
     "level": "学科",
     "description": "合成测试用课程目录条目。",
-    "online": true
+    "online": true,
+    "icon": "📁",
+    "badge": "入门",
+    "badgeClass": "beginner",
+    "stages": [
+      {
+        "id": "s1",
+        "name": "示例阶段",
+        "lessonIds": [
+          "demo-1-1"
+        ]
+      }
+    ]
   }
 ]

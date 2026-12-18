@@ -15,7 +15,7 @@ import (
 func fixtureDir(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
-	if _, err := os.Stat(filepath.Join(dir, "course", "course-meta.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "course", "examples.json")); err != nil {
 		t.Fatalf("合成夹具缺失 %s: %v", dir, err)
 	}
 	return dir
@@ -70,15 +70,13 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
-		"course/course-meta.json":    `[{"key":"c1","icon":"📁","track":"通识","level":"入门"}]`,
-		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","description":"课时描述"}]`,
-		"course/examples.json":       `[]`,
-		"learn/cohorts.json":         `[]`,
-		"crowd/tasks.json":           `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
-		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true}]`,
-		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"}]`,
-		"cloud/scenes.json":          `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
-		"cloud/criteria.json":        `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
+		"course/examples.json": `[]`,
+		"learn/cohorts.json":   `[]`,
+		"crowd/tasks.json":     `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
+		"cloud/courses.json":   `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true,"icon":"📁","difficulty":"入门","modules":["示例模块一"]}]`,
+		"cloud/lessons.json":   `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1","description":"课时描述","kicker":"第 1 课","steps":[{"num":1,"title":"第一步","do":"","blocks":[]}]}]`,
+		"cloud/scenes.json":    `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
+		"cloud/criteria.json":  `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
 	}
 	for rel, body := range files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
@@ -103,9 +101,9 @@ func TestDirSourceReadsFresh(t *testing.T) {
 	if !strings.Contains(string(body), `"l1"`) {
 		t.Fatalf("内容缺课时: %.200s", body)
 	}
-	// 改展示投影后不重启再读，就是新值
-	path := filepath.Join(dir, "course", "lesson-display.json")
-	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","description":"课时描述"}]`
+	// 改课程云课时展示投影后不重启再读，就是新值
+	path := filepath.Join(dir, "cloud", "lessons.json")
+	fresh := `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published","liteId":"l1-new","description":"课时描述"}]`
 	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -261,21 +259,20 @@ func TestAggregate_StudioOnlyOnlineCourses(t *testing.T) {
 	}
 }
 
-// 课堂上架白名单：云上有课时但侧车无展示投影 → 不下发。
-func TestAggregate_UnlistedLessonHidden(t *testing.T) {
+// 课堂上架口径：课程云 published 课时全部下发，不再依赖展示侧车。
+func TestAggregate_PublishedLessonIncluded(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	// 再加一条云课时，但不给它写 lesson-display
 	cloud := filepath.Join(dir, "cloud", "lessons.json")
-	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"},{"title":"未上架课时","id":"l2","courseId":"c1","content":"","status":"published"}]`), 0o644); err != nil {
+	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"},{"title":"云上新增课时","id":"l2","courseId":"c1","content":"","status":"published"}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	body, err := NewDirSource(dir).Content()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(body), `"l2"`) {
-		t.Fatalf("无展示投影的课时不应下发: %.200s", body)
+	if !strings.Contains(string(body), `"l2"`) {
+		t.Fatalf("published 课时应下发: %.200s", body)
 	}
 }
 
@@ -283,10 +280,10 @@ func TestAggregate_UnlistedLessonHidden(t *testing.T) {
 func TestAggregate_InvalidSidecar(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
-	if err := os.WriteFile(filepath.Join(dir, "course", "course-meta.json"), []byte(`{`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "course", "examples.json"), []byte(`{`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewDirSource(dir).Courses(); err == nil {
+	if _, err := NewDirSource(dir).Content(); err == nil {
 		t.Fatal("非法侧车 JSON 应报错")
 	}
 }

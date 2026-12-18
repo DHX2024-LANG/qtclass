@@ -155,7 +155,7 @@ func TestContent(t *testing.T) {
 			t.Fatalf("content.%s is empty", name)
 		}
 	}
-	// 课堂货架：只有 online 课程 + lesson-display 存在且 published 的课时下发（draft 不出现）
+	// 课堂货架：只有 online 课程 + published 课时下发（draft 不出现）
 	if len(payload.Lessons) != 15 {
 		t.Fatalf("lessons = %d, want 15", len(payload.Lessons))
 	}

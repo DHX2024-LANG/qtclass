@@ -18,15 +18,13 @@ func newCohortServer(t *testing.T, cohorts string) (http.Handler, string) {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		"course/course-meta.json":    `[]`,
-		"course/lesson-display.json": `[]`,
-		"course/examples.json":       `[]`,
-		"learn/cohorts.json":         cohorts,
-		"crowd/tasks.json":           `[]`,
-		"cloud/courses.json":         `[]`,
-		"cloud/lessons.json":         `[]`,
-		"cloud/scenes.json":          `[]`,
-		"cloud/criteria.json":        `[]`,
+		"course/examples.json": `[]`,
+		"learn/cohorts.json":   cohorts,
+		"crowd/tasks.json":     `[]`,
+		"cloud/courses.json":   `[]`,
+		"cloud/lessons.json":   `[]`,
+		"cloud/scenes.json":    `[]`,
+		"cloud/criteria.json":  `[]`,
 	}
 	for rel, body := range files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))

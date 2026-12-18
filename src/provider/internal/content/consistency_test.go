@@ -8,9 +8,8 @@ import (
 )
 
 // TestSampleContent_KeyConsistency 合成夹具的键一致性守卫：
-// 内容实体只在 cloud/（课程云导出）；侧车 course-meta / lesson-display / examples / cohorts
-// 引用的课程键必须都在课程云键集内，课时展示必须绑定到存在的课时。
-// 真实内容快照的同一组约束见父仓 scripts/check-content.py。
+// 内容实体与展示投影都在 cloud/（课程云导出）；examples / cohorts 引用的课程键
+// 必须在课程云键集内，课程 stages 引用的课时必须存在且属于该课程。
 func TestSampleContent_KeyConsistency(t *testing.T) {
 	base := filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content")
 	read := func(rel string, out any) {
@@ -25,8 +24,13 @@ func TestSampleContent_KeyConsistency(t *testing.T) {
 	}
 
 	var courses []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
+		ID     string `json:"id"`
+		Name   string `json:"name"`
+		Stages []struct {
+			ID        string   `json:"id"`
+			Name      string   `json:"name"`
+			LessonIDs []string `json:"lessonIds"`
+		} `json:"stages"`
 	}
 	read("cloud/courses.json", &courses)
 	courseKeys := make(map[string]bool, len(courses))
@@ -63,42 +67,20 @@ func TestSampleContent_KeyConsistency(t *testing.T) {
 		lessonCourse[l.ID] = l.CourseID
 	}
 
-	var metas []struct {
-		Key string `json:"key"`
-	}
-	read("course/course-meta.json", &metas)
-	seenMeta := make(map[string]bool, len(metas))
-	for i, m := range metas {
-		if _, ok := courseKeys[m.Key]; !ok {
-			t.Fatalf("course-meta[%d] key=%q 不在课程云键集", i, m.Key)
-		}
-		if seenMeta[m.Key] {
-			t.Fatalf("course-meta key 重复: %s", m.Key)
-		}
-		seenMeta[m.Key] = true
-	}
-
-	var displays []struct {
-		LessonID string `json:"lessonId"`
-		Course   string `json:"course"`
-	}
-	read("course/lesson-display.json", &displays)
-	for i, d := range displays {
-		if d.LessonID == "" {
-			t.Fatalf("lesson-display[%d] 缺 lessonId", i)
-		}
-		courseID, ok := lessonCourse[d.LessonID]
-		if !ok {
-			t.Fatalf("lesson-display[%d] lessonId=%q 不在课程云课时集", i, d.LessonID)
-		}
-		if d.Course == "" {
-			t.Fatalf("lesson-display[%d] 缺 course", i)
-		}
-		if _, ok := courseKeys[d.Course]; !ok {
-			t.Fatalf("lesson-display[%d] course=%q 不在课程云键集", i, d.Course)
-		}
-		if d.Course != courseID {
-			t.Fatalf("lesson-display[%d] course=%q 与课时 courseId=%q 不一致", i, d.Course, courseID)
+	for _, c := range courses {
+		for _, stage := range c.Stages {
+			if stage.ID == "" || stage.Name == "" {
+				t.Fatalf("课程 %s 阶段缺 id/name: %+v", c.ID, stage)
+			}
+			for _, lid := range stage.LessonIDs {
+				courseID, ok := lessonCourse[lid]
+				if !ok {
+					t.Fatalf("课程 %s 阶段 %s 引用未知课时 %q", c.ID, stage.ID, lid)
+				}
+				if courseID != c.ID {
+					t.Fatalf("课程 %s 阶段 %s 引用的课时 %q 属于 %q", c.ID, stage.ID, lid, courseID)
+				}
+			}
 		}
 	}
 

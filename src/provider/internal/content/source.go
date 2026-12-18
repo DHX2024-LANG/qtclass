@@ -20,14 +20,11 @@ type Sidecar interface {
 }
 
 // 逻辑键 → 对象路径/本地相对路径（两侧永远同名同路径）。
-// 课程内容实体（课程/课时正文）已归课程云，qtclass 侧只留侧车：
-// 课程展示元数据、课时展示投影、示例、班级、任务。
+// 课程内容实体与展示投影都归课程云，qtclass 侧只留侧车：示例、班级展示投影、任务。
 var sidecarKeys = map[string]string{
-	"course-meta":    "course/course-meta.json",
-	"lesson-display": "course/lesson-display.json",
-	"examples":       "course/examples.json",
-	"cohorts":        "learn/cohorts.json",
-	"tasks":          "crowd/tasks.json",
+	"examples": "course/examples.json",
+	"cohorts":  "learn/cohorts.json",
+	"tasks":    "crowd/tasks.json",
 }
 
 // ── 本地目录（QTCLASS_CONTENT_DIR）：开发与 e2e ──

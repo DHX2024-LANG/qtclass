@@ -4,7 +4,7 @@
 
 **v0.1 里的角色 = 契约的落笔处之一，但接口不超前。** 模型未定不浇筑——本阶段只做两件事：把任务链路的模型定义收敛进一版契约，保持既有骨架运行。契约定型后，下方任务链路照契约施工。
 
-已交付（运行中）：服务骨架、FC 部署管道；beta.1 重写为应用侧内容服务（`GET /courses|/cohorts` 原样下发、`GET /me` 转发 qtcloud-auth，学习云依赖与播放器/回写端点下线）；v0.2.0 内容移出二进制——数据不再编进镜像，provider 运行时读取（改内容只传 OSS，不发版），仓内只留内容同步快照；v0.2.1 桶内按云分组 `course/ learn/ crowd/`（`auth/` 组本仓无对象），键与仓内快照目录同构；测试夹具改为合成数据 `tests/fixtures/sample-content/`，测试不读内容快照；**v0.3.0（2026-12-15）回灌**——内容实体（Course / Lesson）改从课程云 API（`<API_BASE>/qtcloud-course` 的 `/courses` `/lessons`）读取，qtclass OSS 只留应用侧侧车 `course/course-meta.json`、`course/lesson-display.json`、`course/examples.json` 与 `learn/cohorts.json`、`crowd/tasks.json`；旧 `course/{courses,lite-courses,lessons}.json` 退出事实源并从桶清理（备份 `_backup/2026-12-15/`）；课程云桶 `source/` 旧 seed 素材同步归档。
+已交付（运行中）：服务骨架、FC 部署管道；beta.1 重写为应用侧内容服务（`GET /courses|/cohorts` 原样下发、`GET /me` 转发 qtcloud-auth，学习云依赖与播放器/回写端点下线）；v0.2.0 内容移出二进制——数据不再编进镜像，provider 运行时读取（改内容只传 OSS，不发版），仓内只留内容同步快照；v0.2.1 桶内按云分组 `course/ learn/ crowd/`（`auth/` 组本仓无对象），键与仓内快照目录同构；测试夹具改为合成数据 `tests/fixtures/sample-content/`，测试不读内容快照；**v0.3.0（2026-12-15）回灌**——内容实体（Course / Lesson）改从课程云 API（`<API_BASE>/qtcloud-course` 的 `/courses` `/lessons`）读取，qtclass OSS 只留应用侧侧车 `course/course-meta.json`、`course/lesson-display.json`、`course/examples.json` 与 `learn/cohorts.json`、`crowd/tasks.json`；旧 `course/{courses,lite-courses,lessons}.json` 退出事实源并从桶清理（备份 `_backup/2026-12-15/`）；课程云桶 `source/` 旧 seed 素材同步归档；v0.4.5-alpha.1 起两个课程展示侧车（`course-meta.json` / `lesson-display.json`）彻底移除，展示元数据与课时展示投影归课程云实体。
 
 ## v0.1：模型定义进契约（不铺接口）
 
