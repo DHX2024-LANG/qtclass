@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.4.2-alpha.1] - 2026-12-18
+
+### Added
+- Studio 接入 provider 新增能力，使得 Studio 能够读写班级数据并获取众包任务清单
+
 ## [Unreleased]
 
 ### Added
