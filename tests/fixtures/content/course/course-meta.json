@@ -1,19 +1,15 @@
 [
   {
-    "key": "career-development",
-    "online": false
+    "key": "career-development"
   },
   {
-    "key": "communication-management",
-    "online": false
+    "key": "communication-management"
   },
   {
-    "key": "course-development",
-    "online": false
+    "key": "course-development"
   },
   {
     "key": "data-engineering",
-    "online": false,
     "icon": "🛠️",
     "badge": "高阶",
     "badgeClass": "advanced",
@@ -25,16 +21,13 @@
     "stages": []
   },
   {
-    "key": "devops-engineering",
-    "online": false
+    "key": "devops-engineering"
   },
   {
-    "key": "english-language",
-    "online": false
+    "key": "english-language"
   },
   {
     "key": "production-internship",
-    "online": true,
     "track": "职业",
     "level": "实训",
     "audience": "拿企业真实课题当毕业论文的大四学员",
@@ -67,12 +60,10 @@
     ]
   },
   {
-    "key": "software-engineering",
-    "online": false
+    "key": "software-engineering"
   },
   {
     "key": "vibe-coding",
-    "online": true,
     "track": "通识",
     "level": "入门",
     "audience": "不会写代码、想把想法做成能玩的东西的人",
@@ -136,7 +127,6 @@
   },
   {
     "key": "vibe-creating",
-    "online": true,
     "track": "通识",
     "level": "入门",
     "audience": "想把一段小说画成漫画的人",
@@ -175,7 +165,6 @@
   },
   {
     "key": "vibe-working",
-    "online": true,
     "track": "通识",
     "level": "入门",
     "audience": "想自己判断一个小游戏能不能挣钱的人",
@@ -203,7 +192,6 @@
   },
   {
     "key": "vibe-writing",
-    "online": true,
     "track": "通识",
     "level": "入门",
     "audience": "手里有素材、想把它们写成短篇的人",

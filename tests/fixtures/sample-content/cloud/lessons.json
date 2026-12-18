@@ -3,102 +3,119 @@
     "title": "示例创意第一课",
     "id": "create-01-one",
     "courseId": "demo-create",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例创意第二课",
     "id": "create-02-two",
     "courseId": "demo-create",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例创意第三课",
     "id": "create-03-three",
     "courseId": "demo-create",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例创意第四课",
     "id": "create-04-four",
     "courseId": "demo-create",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例办公第一课",
     "id": "office-01-one",
     "courseId": "demo-office",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例办公第二课",
     "id": "office-02-two",
     "courseId": "demo-office",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "草稿课时",
     "id": "office-99-draft",
     "courseId": "demo-office",
-    "content": ""
+    "content": "",
+    "status": "draft"
   },
   {
     "title": "示例编程第一课",
     "id": "code-01-first",
     "courseId": "demo-code",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例编程第二课",
     "id": "code-02-second",
     "courseId": "demo-code",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例编程第三课",
     "id": "code-03-third",
     "courseId": "demo-code",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例写作第一课",
     "id": "write-01-one",
     "courseId": "demo-write",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "示例写作第二课",
     "id": "write-02-two",
     "courseId": "demo-write",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "第一周：示例任务",
     "id": "intern-01-week1",
     "courseId": "demo-intern",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "第二周：示例任务",
     "id": "intern-02-week2",
     "courseId": "demo-intern",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "第三周：示例任务",
     "id": "intern-03-week3",
     "courseId": "demo-intern",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "第四周：示例任务",
     "id": "intern-04-week4",
     "courseId": "demo-intern",
-    "content": ""
+    "content": "",
+    "status": "published"
   },
   {
     "title": "1.1 示例课时",
     "id": "demo-1-1",
     "courseId": "sample-studio-course",
-    "content": "sample/demo/index.html"
+    "content": "sample/demo/index.html",
+    "status": "draft"
   }
 ]

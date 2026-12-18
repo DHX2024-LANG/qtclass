@@ -34,6 +34,7 @@ void main() {
     expect(course.isProd, isTrue);
     expect(course.name, '生产实习');
     expect(course.badgeClass, 'capstone');
+    expect(course.online, isTrue);
     expect(course.meta.modules, 5);
     expect(course.meta.duration, '2 周');
     expect(course.meta.students, 38);
@@ -52,6 +53,7 @@ void main() {
     expect(course.icon, '');
     expect(course.badge, '');
     expect(course.badgeClass, 'beginner');
+    expect(course.online, isTrue);
     expect(course.isProd, isFalse);
     expect(course.meta.modules, 0);
     expect(course.stages, isEmpty);

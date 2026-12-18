@@ -57,6 +57,19 @@ void main() {
     expect(find.text('查看课程 ->'), findsOneWidget);
   });
 
+  testWidgets('未上架课程显示状态标签', (tester) async {
+    final course = CourseService.byId('data-engineering')!;
+    expect(course.online, isFalse);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CourseCard(course: course, onTap: () {}),
+        ),
+      ),
+    );
+    expect(find.text('未上架'), findsOneWidget);
+  });
+
   testWidgets('课程列表页渲染 5 张卡片，带搜索与难度筛选', (tester) async {
     await tester.pumpWidget(MaterialApp(home: CourseListScreen(loader: _noop)));
     await tester.pumpAndSettle();

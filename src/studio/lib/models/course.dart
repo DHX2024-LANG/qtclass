@@ -9,6 +9,7 @@ class Course {
   final String badge; // 胶囊标签文案（如 "生产实习 · 微型创业"）
   final String badgeClass; // 难度变体：beginner / intermediate / advanced / capstone
   final String desc;
+  final bool online; // 课堂货架上架开关（课程云 Course.online）；false 显示未上架
   final CourseMeta meta;
   final List<CourseStage> stages;
 
@@ -19,6 +20,7 @@ class Course {
     required this.badge,
     required this.badgeClass,
     required this.desc,
+    this.online = true,
     required this.meta,
     required this.stages,
   });
@@ -30,6 +32,7 @@ class Course {
     badge: json['badge'] as String? ?? '',
     badgeClass: json['badgeClass'] as String? ?? 'beginner',
     desc: json['desc'] as String? ?? '',
+    online: json['online'] as bool? ?? true,
     meta: CourseMeta.fromJson(
       json['meta'] is Map
           ? Map<String, dynamic>.from(json['meta'] as Map)

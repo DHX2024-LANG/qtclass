@@ -15,10 +15,22 @@ import (
 	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
 
+// cloudCourse / cloudLesson 是课程云实体的解码形态：在 toolkit 模型之上补课程云的
+// 发布字段（Course.online 课程上架、Lesson.status 课时上架）；开关的事实源在课程云。
+type cloudCourse struct {
+	course.Course
+	Online bool `json:"online"`
+}
+
+type cloudLesson struct {
+	course.Lesson
+	Status string `json:"status"`
+}
+
 // Cloud 是课程云内容实体（Course / Lesson / Scene / Criterion）的读取面。
 // 内容实体归课程云，qtclass 只做聚合与展示投影。
 type Cloud interface {
-	Load(ctx context.Context) ([]course.Course, []course.Lesson, error)
+	Load(ctx context.Context) ([]cloudCourse, []cloudLesson, error)
 	LessonContent(ctx context.Context, lessonID string) ([]course.Scene, []course.Criterion, error)
 }
 
@@ -43,12 +55,12 @@ func (c *dirCloud) read(name string, out any) error {
 	return nil
 }
 
-func (c *dirCloud) Load(_ context.Context) ([]course.Course, []course.Lesson, error) {
-	var courses []course.Course
+func (c *dirCloud) Load(_ context.Context) ([]cloudCourse, []cloudLesson, error) {
+	var courses []cloudCourse
 	if err := c.read("courses.json", &courses); err != nil {
 		return nil, nil, err
 	}
-	var lessons []course.Lesson
+	var lessons []cloudLesson
 	if err := c.read("lessons.json", &lessons); err != nil {
 		return nil, nil, err
 	}
@@ -97,8 +109,8 @@ type HTTPCloud struct {
 	mu        sync.Mutex
 	cached    bool
 	fetchedAt time.Time
-	courses   []course.Course
-	lessons   []course.Lesson
+	courses   []cloudCourse
+	lessons   []cloudLesson
 	contents  map[string]cachedLessonContent
 }
 
@@ -114,17 +126,17 @@ func NewHTTPCloud(baseURL string) *HTTPCloud {
 	}
 }
 
-func (c *HTTPCloud) Load(ctx context.Context) ([]course.Course, []course.Lesson, error) {
+func (c *HTTPCloud) Load(ctx context.Context) ([]cloudCourse, []cloudLesson, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.cached && time.Since(c.fetchedAt) < c.ttl {
 		return c.courses, c.lessons, nil
 	}
-	var courses []course.Course
+	var courses []cloudCourse
 	if err := fetchJSON(ctx, c.HTTP, c.BaseURL+course.RouteCourses, &courses); err != nil {
 		return c.staleOr(err)
 	}
-	var lessons []course.Lesson
+	var lessons []cloudLesson
 	if err := fetchJSON(ctx, c.HTTP, c.BaseURL+course.RouteLessons, &lessons); err != nil {
 		return c.staleOr(err)
 	}
@@ -132,7 +144,7 @@ func (c *HTTPCloud) Load(ctx context.Context) ([]course.Course, []course.Lesson,
 	return courses, lessons, nil
 }
 
-func (c *HTTPCloud) staleOr(err error) ([]course.Course, []course.Lesson, error) {
+func (c *HTTPCloud) staleOr(err error) ([]cloudCourse, []cloudLesson, error) {
 	if c.cached {
 		return c.courses, c.lessons, nil
 	}

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 上架开关迁回课程云：`/content` 课程过滤改读课程云 `Course.online`，课时过滤改读课程云 `Lesson.status=published`；侧车 `course-meta.online` 与 `lesson-display.status` 退出事实源（缺字段忽略）
+- `/courses`（Studio 目录）课程项新增 `online` 字段，透传课程云 `Course.online`；未上架课程仍在目录中可见
+- 课时展示投影仍须存在（`lesson-display` 只保留渲染投影，不再决定上架）
+
 ## [0.4.2-alpha.1] - 2026-12-18
 
 ### Added

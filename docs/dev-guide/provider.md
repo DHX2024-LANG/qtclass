@@ -110,7 +110,8 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 |------|------|------|------|
 | Course / Lesson / Scene / Criterion | 课程云 | OSS `qtcloud-course-provider` | 课程云写入面，`role=admin` |
 | 课程展示与编排元数据（icon / badge / stages / track / audience） | qtclass 侧车 | `course/course-meta.json` | qtclass 桶直改 |
-| 课时展示投影（Lite 块结构、上架状态） | qtclass 侧车 | `course/lesson-display.json` | qtclass 桶直改 |
+| 课时展示投影（Lite 块结构） | qtclass 侧车 | `course/lesson-display.json` | qtclass 桶直改 |
+| 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
 | 示例、班级、报名记录、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | `PUT /admin/cohorts/{id}`（班级）、`POST /enroll`（报名）或桶直改（示例/任务） |
 
 两侧以**课程云的键为外键**：`course-meta.key` 必须是课程云的课程 id，`lesson-display.lessonId` 必须是课程云的课时 id，且 `lesson-display.course` 要与该课时的 `courseId` 一致。改名不再静默断链。
@@ -120,7 +121,8 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 写入面是分开的，互不越界：
 
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）。带外键校验（Lesson 的 `courseId`、Scene 的 `lessonId`）、Criterion 标题全局唯一（409）、表快照 ETag + `If-Match`（412）。
-- **上架状态、展示元数据、示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
+- **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
+- **展示元数据、课时展示投影、示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
 - **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：局部更新写回 `learn/cohorts.json`，保留未传字段；三态只进不退、逐级迁移由服务端守卫；写 OSS 后同步刷新 60 秒缓存。
 - **报名** → qtclass `POST /enroll`，落 `learn/enrollments/{班}/{sub}`，一条一对象，同人同班同键天然幂等。
 
@@ -139,7 +141,7 @@ qtclass 对内容**只读不写**——这是这条关系里最容易被破坏�
 
 ## 六、上架门槛与一致性守卫
 
-课程内容不等于课堂货架。qtclass 通过应用侧投影控制发布，但两个端点的过滤条件**并不相同**：
+课程内容不等于课堂货架。上架开关在课程云（`Course.online` / `Lesson.status`），qtclass 用应用侧投影补渲染面；两个端点的过滤条件**并不相同**：
 
 ```mermaid
 flowchart TD
@@ -147,21 +149,22 @@ flowchart TD
     REQ --> META["侧车 course-meta.json"]
     REQ --> DISP["侧车 lesson-display.json"]
 
-    CLOUD --> G1{"course-meta 有该课且 online = true"}
-    META --> G1
-    G1 -- "无侧车或未上架" --> DROP1["不进课堂"]
-    G1 -- "通过" --> G2{"lesson-display 有投影"}
+    CLOUD --> G1{"Course.online = true"}
+    G1 -- "未上架" --> DROP1["不进课堂"]
+    G1 -- "上架" --> G1B{"course-meta 有 Lite 展示元数据"}
+    META --> G1B
+    G1B -- "无" --> DROP1
+    G1B -- "有" --> G2{"Lesson.status = published"}
 
-    DISP --> G2
-    G2 -- "无" --> DROP2["不下发，深链也取不到"]
-    G2 -- "有" --> G3{"status = published"}
-
-    G3 -- "draft 等" --> DROP2
-    G3 -- "published" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks · taskProgress"]
+    G2 -- "draft 等" --> DROP2["不下发，深链也取不到"]
+    G2 -- "published" --> G3{"lesson-display 有投影"}
+    DISP --> G3
+    G3 -- "无" --> DROP2
+    G3 -- "有" --> OUT["/content 载荷 · courses · cohorts · lessons · examples · tasks · taskProgress"]
 ```
 
-- **`/content`（Lite 学员面）**：课程要 `online=true` **且**有 Lite 展示元数据；课时要有 `lesson-display` 投影 **且** `status=published`。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
-- **`/courses`（Studio 目录）**：门槛是「有 Studio 展示元数据」（icon / badge / meta / stages），**不看 `online`**。所以 Studio 能编排尚未上架的课，而学员面看不到——这是有意的，不是漏过滤。
+- **`/content`（Lite 学员面）**：课程要课程云 `Course.online=true` **且**有 Lite 展示元数据；课时要课程云 `Lesson.status=published` **且**有 `lesson-display` 投影。缺投影或 draft 的课时不只是列表里看不见，**深链也取不到**。
+- **`/courses`（Studio 目录）**：门槛是「有 Studio 展示元数据」（icon / badge / meta / stages），**不看 `online`**；条目带 `online` 字段供 Studio 标注未上架。所以 Studio 能编排尚未上架的课，而学员面看不到——这是有意的，不是漏过滤。
 
 键约束不是靠约定，是有测试拦着的：
 
@@ -171,8 +174,8 @@ flowchart TD
 ## 七、边界
 
 - qtclass 不直读课程云的 OSS 桶，只走 API；
-- qtcloud-course 不知道侧车的存在，也就不会知道「上架」这件事；
-- 展示/编排元数据（`icon` `badge` `meta` `track` `audience` `online` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；课程简介以课程云 `Course.description` 为准，`/content` 同时下发 `description` 与兼容旧 Lite 的 `summary`（值相同，课程云为空时回退侧车 `summary`）；
+- qtcloud-course 不依赖侧车；上架状态（`Course.online`、`Lesson.status`）由课程云持有，课堂与 Studio 都从这里读取；
+- 展示/编排元数据（`icon` `badge` `meta` `track` `audience` 等）是应用侧侧车字段，**不进**课程云 `Course` 模型；课程简介以课程云 `Course.description` 为准，`/content` 同时下发 `description` 与兼容旧 Lite 的 `summary`（值相同，课程云为空时回退侧车 `summary`）；
 - 课时正文以课程云 `LessonContent / Scene / Criterion` 为正本；课堂展示用的 `steps[].blocks` 仍随 `/content` 下发（取自 `lesson-display`，无侧车步骤时回退为课件提示）。
 
 ## 八、回归状态

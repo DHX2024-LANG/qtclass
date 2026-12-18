@@ -28,6 +28,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
     {
       "id": "production-internship",
       "name": "生产实习",
+      "online": true,
       "icon": "🏭",
       "badge": "生产实习 · 微型创业",
       "badgeClass": "capstone",
@@ -52,6 +53,7 @@ Studio 课程列表的数据源形态。课程与课时实体来自课程云，�
 
 - `id`：课程键，后续接口的路径参数；
 - `name`：显示名（课程云 `title`，缺省回退课程键）；
+- `online`：课堂货架上架开关，来自课程云 `Course.online`；未上架课程也在目录中返回；
 - `desc`：课程云描述；
 - `stages`：阶段编排，来自侧车 `stages`；侧车无编排但有课时时，合成单阶段 `{id:"all", name:"课时"}`；
 - `lessons[].duration` / `lessons[].type`：来自侧车 `lessonMeta`，可缺省；
@@ -165,11 +167,11 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 
 组装规则（课堂货架白名单）：
 
-- 课程：侧车 `course-meta.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项），否则不下发；
-- 课时：云上有、侧车有 `lesson-display` 且 `status=published` 才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
+- 课程：课程云 `Course.online=true` 且有 Lite 展示元数据（`track`/`audience`/`summary`/`modules` 至少一项，来自侧车 `course-meta`），否则不下发；
+- 课时：课程云 `Lesson.status=published` 且侧车有 `lesson-display` 投影才下发——`draft` 或无投影的课时不下发，列表与深链都取不到；
 - `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
 - `lessons[].steps` 为课堂侧展示步骤（来自 `lesson-display`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；无侧车步骤时回退为课件提示；
-- `lessons[].status` 固定回 `published`（能出现在载荷里的都已过白名单）。
+- `lessons[].status` 取自课程云 `Lesson.status`（能出现在载荷里的都是 `published`）。
 
 ### 班级
 

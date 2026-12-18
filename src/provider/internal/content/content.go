@@ -18,6 +18,9 @@ import (
 // Lite 按它判断自己能否渲染：版本不认识时页面给提示，不猜字段。
 const ContentVersion = 3
 
+// lessonStatusPublished 是课程云课时上架状态；只有该状态才进课堂。
+const lessonStatusPublished = "published"
+
 // Source 是对外下发的契约入口（Studio 目录 / 班级 / 任务 / Lite 载荷）
 // 与班级写回面（管理员工写入侧车 learn/cohorts.json）。
 type Source interface {
@@ -56,7 +59,6 @@ type CourseMeta struct {
 	Audience   string                `json:"audience,omitempty"`
 	Summary    string                `json:"summary,omitempty"`
 	Modules    []string              `json:"modules,omitempty"`
-	Online     bool                  `json:"online"`
 	Stages     []StageMeta           `json:"stages,omitempty"`
 	LessonMeta map[string]LessonMeta `json:"lessonMeta,omitempty"`
 }
@@ -69,7 +71,6 @@ type LessonDisplay struct {
 	Name        string          `json:"name"`
 	Title       string          `json:"title,omitempty"`
 	Description string          `json:"description,omitempty"`
-	Status      string          `json:"status,omitempty"`
 	Kicker      string          `json:"kicker,omitempty"`
 	Phase       string          `json:"phase,omitempty"`
 	Lede        string          `json:"lede,omitempty"`
@@ -96,6 +97,7 @@ type studioStage struct {
 type studioCourse struct {
 	ID         string         `json:"id"`
 	Name       string         `json:"name"`
+	Online     bool           `json:"online"`
 	Icon       string         `json:"icon,omitempty"`
 	Badge      string         `json:"badge,omitempty"`
 	BadgeClass string         `json:"badgeClass,omitempty"`
@@ -204,7 +206,7 @@ func (a *aggregate) read(key string) ([]byte, error) {
 	return raw, nil
 }
 
-func courseKey(c course.Course) string {
+func courseKey(c cloudCourse) string {
 	if c.Name != "" {
 		return c.Name
 	}
@@ -234,9 +236,9 @@ func parseLessonDisplay(raw []byte) ([]LessonDisplay, error) {
 	return list, nil
 }
 
-func lessonsOfCourse(lessons []course.Lesson, c course.Course) []course.Lesson {
+func lessonsOfCourse(lessons []cloudLesson, c cloudCourse) []cloudLesson {
 	key := courseKey(c)
-	var out []course.Lesson
+	var out []cloudLesson
 	for _, l := range lessons {
 		if l.CourseID == c.ID || (key != "" && l.CourseID == key) {
 			out = append(out, l)
@@ -296,6 +298,7 @@ func (a *aggregate) Courses() ([]byte, error) {
 		out = append(out, studioCourse{
 			ID:         key,
 			Name:       name,
+			Online:     c.Online,
 			Icon:       meta.Icon,
 			Badge:      meta.Badge,
 			BadgeClass: meta.BadgeClass,
@@ -307,12 +310,12 @@ func (a *aggregate) Courses() ([]byte, error) {
 	return json.Marshal(studioPayload{Courses: out})
 }
 
-func studioLessonOf(l course.Lesson, metas map[string]LessonMeta) studioLesson {
+func studioLessonOf(l cloudLesson, metas map[string]LessonMeta) studioLesson {
 	lm := metas[l.ID]
 	return studioLesson{ID: l.ID, Title: l.Title, Duration: lm.Duration, Type: lm.Type}
 }
 
-func buildStages(meta CourseMeta, lessons []course.Lesson) []studioStage {
+func buildStages(meta CourseMeta, lessons []cloudLesson) []studioStage {
 	stages := []studioStage{}
 	if len(meta.Stages) == 0 {
 		if len(lessons) == 0 {
@@ -324,7 +327,7 @@ func buildStages(meta CourseMeta, lessons []course.Lesson) []studioStage {
 		}
 		return append(stages, st)
 	}
-	byID := make(map[string]course.Lesson, len(lessons))
+	byID := make(map[string]cloudLesson, len(lessons))
 	for _, l := range lessons {
 		byID[l.ID] = l
 	}
@@ -403,8 +406,8 @@ func (a *aggregate) Content() ([]byte, error) {
 	for _, c := range courses {
 		key := courseKey(c)
 		meta, ok := metas[key]
-		if !ok || !meta.Online || (meta.Track == "" && meta.Audience == "" && meta.Summary == "" && len(meta.Modules) == 0) {
-			continue // 课堂侧车未上架（online=false）或缺 Lite 展示元数据的课程不进课堂
+		if !ok || !c.Online || (meta.Track == "" && meta.Audience == "" && meta.Summary == "" && len(meta.Modules) == 0) {
+			continue // 课程云未上架（online=false）或缺 Lite 展示元数据的课程不进课堂
 		}
 		keyOfCourseID[c.ID] = key
 		name := c.Title
@@ -425,7 +428,7 @@ func (a *aggregate) Content() ([]byte, error) {
 		}
 		liteCourses = append(liteCourses, liteCoursePayload{
 			ID: key, SourceCourseID: c.ID, Name: name, Slug: key, Track: track, Level: meta.Level,
-			Audience: meta.Audience, Description: desc, Summary: desc, Modules: mods, Online: meta.Online,
+			Audience: meta.Audience, Description: desc, Summary: desc, Modules: mods, Online: c.Online,
 		})
 	}
 
@@ -450,11 +453,11 @@ func (a *aggregate) Content() ([]byte, error) {
 		if !found {
 			disp, found = byCourseTitle[key+"\x00"+l.Title]
 		}
-		if !found {
-			continue // 云上有但侧车无展示投影：未上架课堂，不下发
+		if l.Status != lessonStatusPublished {
+			continue // 课程云未上架（draft 等）不下发（不仅是列表隐藏，深链也取不到）
 		}
-		if disp.Status != "" && disp.Status != "published" {
-			continue // draft 等未上架状态不下发（不仅是列表隐藏，深链也取不到）
+		if !found {
+			continue // 云上有但侧车无展示投影：渲染不出，不下发
 		}
 		title := l.Title
 		if title == "" {
@@ -464,7 +467,7 @@ func (a *aggregate) Content() ([]byte, error) {
 		if name == "" {
 			name = l.ID
 		}
-		status := "published"
+		status := l.Status
 		steps := disp.Steps
 		if len(steps) == 0 {
 			steps = fallbackSteps(l)
@@ -524,7 +527,7 @@ func splitTasks(raw []byte) ([]liteTask, []liteTaskProgress, error) {
 	return tasks, progress, nil
 }
 
-func fallbackSteps(l course.Lesson) json.RawMessage {
+func fallbackSteps(l cloudLesson) json.RawMessage {
 	line := l.Content
 	if line == "" {
 		line = l.Title

@@ -130,6 +130,7 @@
       "icon": "🛠️",
       "badge": "高阶",
       "badgeClass": "advanced",
+      "online": false,
       "desc": "掌握数据管道的设计与实现，从数据到可用的分析资产。",
       "meta": { "modules": 4, "duration": "2 周", "students": 41 },
       "stages": [

@@ -8,8 +8,7 @@
     "modules": [
       "示例模块一",
       "示例模块二"
-    ],
-    "online": true
+    ]
   },
   {
     "key": "demo-office",
@@ -19,8 +18,7 @@
     "summary": "示例办公课程摘要",
     "modules": [
       "示例模块一"
-    ],
-    "online": true
+    ]
   },
   {
     "key": "demo-code",
@@ -31,8 +29,7 @@
     "modules": [
       "示例模块一",
       "示例模块二"
-    ],
-    "online": true
+    ]
   },
   {
     "key": "demo-write",
@@ -42,8 +39,7 @@
     "summary": "示例写作课程摘要",
     "modules": [
       "示例模块一"
-    ],
-    "online": true
+    ]
   },
   {
     "key": "demo-intern",
@@ -53,8 +49,7 @@
     "summary": "示例实习课程摘要",
     "modules": [
       "示例模块一"
-    ],
-    "online": true
+    ]
   },
   {
     "key": "demo-hidden",
@@ -64,8 +59,7 @@
     "summary": "隐藏示例课程摘要",
     "modules": [
       "示例模块一"
-    ],
-    "online": false
+    ]
   },
   {
     "key": "sample-studio-course",
@@ -77,7 +71,6 @@
       "duration": "1 周",
       "students": 1
     },
-    "online": false,
     "stages": [
       {
         "id": "s1",

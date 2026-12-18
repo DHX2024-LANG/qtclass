@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/course.dart';
 import '../../theme/studio_theme.dart';
+import '../common/status_tag.dart';
 import 'difficulty_badge.dart';
 
 /// 课程概要卡片 — 课程详情页上半部分，只读资产视图。
@@ -32,8 +33,20 @@ class CourseHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (course.badge.isNotEmpty) ...[
-            DifficultyBadge(label: course.badge, badgeClass: course.badgeClass),
+          if (course.badge.isNotEmpty || !course.online) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (course.badge.isNotEmpty)
+                  DifficultyBadge(
+                    label: course.badge,
+                    badgeClass: course.badgeClass,
+                  ),
+                if (!course.online)
+                  const StatusTag(label: '未上架', tone: StatusTone.warning),
+              ],
+            ),
             const SizedBox(height: 12),
           ],
           Text(

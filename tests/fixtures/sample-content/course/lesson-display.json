@@ -5,7 +5,6 @@
     "name": "create-01-one",
     "title": "示例创意第一课",
     "description": "示例创意第一课描述",
-    "status": "published",
     "kicker": "示例创意 · 第 1 课",
     "phase": "阶段一 · 起步",
     "steps": [
@@ -70,7 +69,6 @@
     "name": "create-02-two",
     "title": "示例创意第二课",
     "description": "示例创意第二课描述",
-    "status": "published",
     "kicker": "示例创意 · 第 2 课",
     "phase": "阶段一 · 起步",
     "steps": [
@@ -96,7 +94,6 @@
     "name": "create-03-three",
     "title": "示例创意第三课",
     "description": "示例创意第三课描述",
-    "status": "published",
     "kicker": "示例创意 · 第 3 课",
     "phase": "阶段二 · 进阶",
     "steps": [
@@ -122,7 +119,6 @@
     "name": "create-04-four",
     "title": "示例创意第四课",
     "description": "示例创意第四课描述",
-    "status": "published",
     "kicker": "示例创意 · 第 4 课",
     "phase": "阶段二 · 进阶",
     "steps": [
@@ -148,7 +144,6 @@
     "name": "office-01-one",
     "title": "示例办公第一课",
     "description": "示例办公第一课描述",
-    "status": "published",
     "kicker": "示例办公 · 第 1 课",
     "phase": "阶段一",
     "steps": [
@@ -172,7 +167,6 @@
     "name": "office-02-two",
     "title": "示例办公第二课",
     "description": "示例办公第二课描述",
-    "status": "published",
     "kicker": "示例办公 · 第 2 课",
     "phase": "阶段一",
     "steps": [
@@ -198,7 +192,6 @@
     "name": "office-99-draft",
     "title": "草稿课时",
     "description": "草稿课时描述",
-    "status": "draft",
     "kicker": "示例办公 · 草稿",
     "phase": "阶段一",
     "steps": [
@@ -224,7 +217,6 @@
     "name": "code-01-first",
     "title": "示例编程第一课",
     "description": "示例编程第一课描述",
-    "status": "published",
     "kicker": "示例编程 · 第 1 课",
     "phase": "阶段一",
     "steps": [
@@ -269,7 +261,6 @@
     "name": "code-02-second",
     "title": "示例编程第二课",
     "description": "示例编程第二课描述",
-    "status": "published",
     "kicker": "示例编程 · 第 2 课",
     "phase": "阶段一",
     "steps": [
@@ -295,7 +286,6 @@
     "name": "code-03-third",
     "title": "示例编程第三课",
     "description": "示例编程第三课描述",
-    "status": "published",
     "kicker": "示例编程 · 第 3 课",
     "phase": "阶段二",
     "steps": [
@@ -319,7 +309,6 @@
     "name": "write-01-one",
     "title": "示例写作第一课",
     "description": "示例写作第一课描述",
-    "status": "published",
     "kicker": "示例写作 · 第 1 课",
     "phase": "阶段一",
     "steps": [
@@ -345,7 +334,6 @@
     "name": "write-02-two",
     "title": "示例写作第二课",
     "description": "示例写作第二课描述",
-    "status": "published",
     "kicker": "示例写作 · 第 2 课",
     "phase": "阶段一",
     "steps": [
@@ -371,7 +359,6 @@
     "name": "intern-01-week1",
     "title": "第一周：示例任务",
     "description": "第一周示例描述",
-    "status": "published",
     "kicker": "示例实习 · 第 1 周",
     "phase": "阶段一 · 四周",
     "steps": [
@@ -397,7 +384,6 @@
     "name": "intern-02-week2",
     "title": "第二周：示例任务",
     "description": "第二周示例描述",
-    "status": "published",
     "kicker": "示例实习 · 第 2 周",
     "phase": "阶段一 · 四周",
     "steps": [
@@ -423,7 +409,6 @@
     "name": "intern-03-week3",
     "title": "第三周：示例任务",
     "description": "第三周示例描述",
-    "status": "published",
     "kicker": "示例实习 · 第 3 周",
     "phase": "阶段一 · 四周",
     "steps": [
@@ -449,7 +434,6 @@
     "name": "intern-04-week4",
     "title": "第四周：示例任务",
     "description": "第四周示例描述",
-    "status": "published",
     "kicker": "示例实习 · 第 4 周",
     "phase": "阶段一 · 四周",
     "steps": [

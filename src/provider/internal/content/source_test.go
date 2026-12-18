@@ -70,13 +70,13 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{
-		"course/course-meta.json":    `[{"key":"c1","icon":"📁","track":"通识","level":"入门","online":true}]`,
-		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","description":"课时描述","status":"published"}]`,
+		"course/course-meta.json":    `[{"key":"c1","icon":"📁","track":"通识","level":"入门"}]`,
+		"course/lesson-display.json": `[{"lessonId":"l1","course":"c1","name":"l1","title":"课时一","description":"课时描述"}]`,
 		"course/examples.json":       `[]`,
 		"learn/cohorts.json":         `[]`,
 		"crowd/tasks.json":           `[{"slug":"t1","title":"任务一","description":"摘要","status":"doing","detail":{"business":"b","status":"s","background":"bg","content":[],"inputs":[],"deliverable":"d","acceptance":[],"notes":[]}}]`,
-		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介"}]`,
-		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":""}]`,
+		"cloud/courses.json":         `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":true}]`,
+		"cloud/lessons.json":         `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"}]`,
 		"cloud/scenes.json":          `[{"id":"s1","lessonId":"l1","title":"场景一","slug":"s1","body":"场景正文","choices":[],"sortOrder":1}]`,
 		"cloud/criteria.json":        `[{"id":"c1","lessonId":"l1","title":"完成","description":"完成课时"}]`,
 	}
@@ -105,7 +105,7 @@ func TestDirSourceReadsFresh(t *testing.T) {
 	}
 	// 改展示投影后不重启再读，就是新值
 	path := filepath.Join(dir, "course", "lesson-display.json")
-	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","description":"课时描述","status":"published"}]`
+	fresh := `[{"lessonId":"l1","course":"c1","name":"l1-new","title":"课时一","description":"课时描述"}]`
 	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestAggregate_EntitiesFromCloud(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
 	path := filepath.Join(dir, "cloud", "courses.json")
-	newCloud := `[{"id":"c1","title":"云上标题","name":"c1","level":"通识","description":"简介"}]`
+	newCloud := `[{"id":"c1","title":"云上标题","name":"c1","level":"通识","description":"简介","online":true}]`
 	if err := os.WriteFile(path, []byte(newCloud), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -203,13 +203,57 @@ func TestHTTPCloud_StaleFallback(t *testing.T) {
 	}
 }
 
+// 课堂白名单：云上课时有展示投影但 status=draft → 不下发（课程云开关）。
+func TestAggregate_DraftLessonHidden(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	path := filepath.Join(dir, "cloud", "lessons.json")
+	fresh := `[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"draft"}]`
+	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	body, err := NewDirSource(dir).Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), `"l1"`) {
+		t.Fatalf("draft 课时不应下发: %.200s", body)
+	}
+}
+
+// 课程云未上架（online=false）的课程不进课堂，但仍在 Studio 目录。
+func TestAggregate_OfflineCourseHiddenFromLite(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	path := filepath.Join(dir, "cloud", "courses.json")
+	fresh := `[{"id":"c1","title":"课程一","name":"c1","level":"通识","description":"简介","online":false}]`
+	if err := os.WriteFile(path, []byte(fresh), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	src := NewDirSource(dir)
+	lite, err := src.Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(lite), `"slug":"c1"`) || strings.Contains(string(lite), `"name":"课程一"`) {
+		t.Fatalf("online=false 课程不应下发到课堂: %.200s", lite)
+	}
+	studio, err := src.Courses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(studio), `"id":"c1"`) || !strings.Contains(string(studio), `"online":false`) {
+		t.Fatalf("Studio 目录应保留未上架课程并带 online 字段: %.200s", studio)
+	}
+}
+
 // 课堂上架白名单：云上有课时但侧车无展示投影 → 不下发。
 func TestAggregate_UnlistedLessonHidden(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
 	// 再加一条云课时，但不给它写 lesson-display
 	cloud := filepath.Join(dir, "cloud", "lessons.json")
-	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":""},{"title":"未上架课时","id":"l2","courseId":"c1","content":""}]`), 0o644); err != nil {
+	if err := os.WriteFile(cloud, []byte(`[{"title":"课时一","id":"l1","courseId":"c1","content":"","status":"published"},{"title":"未上架课时","id":"l2","courseId":"c1","content":"","status":"published"}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	body, err := NewDirSource(dir).Content()

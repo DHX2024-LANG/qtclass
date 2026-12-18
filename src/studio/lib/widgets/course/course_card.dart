@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/course.dart';
 import '../../theme/studio_theme.dart';
+import '../common/status_tag.dart';
 import 'difficulty_badge.dart';
 
 /// 课程卡片 — 课程列表的目录单元。
@@ -42,6 +43,10 @@ class CourseCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (!course.online) ...[
+                    const SizedBox(width: 8),
+                    const StatusTag(label: '未上架', tone: StatusTone.warning),
+                  ],
                   if (course.badge.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     DifficultyBadge(
