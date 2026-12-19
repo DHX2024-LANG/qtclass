@@ -102,7 +102,7 @@ func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	if !c.failedAt.IsZero() && time.Since(c.failedAt) < c.ttl {
 		return c.staleOr(c.lastErr)
 	}
-	url := c.BaseURL + "/api/tasks?status=published"
+	url := c.BaseURL + "/tasks?status=published"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return c.failed(err)

@@ -32,7 +32,7 @@ func canonicalCrowdTaskJSON(slug, title string) string {
 
 func TestHTTPCrowd_PublishedTasksCanonicalShape(t *testing.T) {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/tasks", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /tasks", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("status") != "published" {
 			t.Fatalf("status query = %q, want published", r.URL.Query().Get("status"))
 		}

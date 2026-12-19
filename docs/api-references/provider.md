@@ -207,7 +207,7 @@ GET /cohorts
 GET /tasks
 ```
 
-任务定义（唯一取自 qtcloud-crowd `GET /api/tasks?status=published`；不可用/不合约时返回 503），按 qtclass 任务书契形（`slug/title/description/detail`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
+任务定义（唯一取自 qtcloud-crowd `GET /tasks?status=published`；不可用/不合约时返回 503），按 qtclass 任务书契形（`slug/title/description/detail`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
 
 ```json
 {

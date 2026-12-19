@@ -48,7 +48,7 @@
 
 #### Added（众包任务接入）
 
-- [x] 任务源切到 qtcloud-crowd：生产从 `<API_BASE>/qtcloud-crowd/api/tasks?status=published` 读取 published 任务，按 qtclass 任务书契形（`slug/title/description/detail`）校验；旧 `id/content/acceptance_criteria` 形状判无效
+- [x] 任务源切到 qtcloud-crowd：生产从 `<API_BASE>/qtcloud-crowd/tasks?status=published` 读取 published 任务（2026-12-19 修复 `/api` 前缀），按 qtclass 任务书契形（`slug/title/description/detail`）校验；旧 `id/content/acceptance_criteria` 形状判无效
 - [x] 众包任务客户端超时 5 秒、60 秒缓存、失败陈旧降级；众包不可用/不合约时回退侧车 `crowd/tasks.json`，迁移期不断供
 - [x] 任务生命周期 `status` 与学员进度分离：`taskProgress` 默认 `todo`（进度后续归学习云）
 - [x] `/tasks` 与 `/content` 统一任务源，外部载荷与 `version=3` 不变

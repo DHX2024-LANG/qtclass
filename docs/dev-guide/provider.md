@@ -54,8 +54,8 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | qtclass 端点 | 课程云来源 | 侧车来源 |
 |---|---|---|
 | `GET /courses` | `/courses` + `/lessons`（含展示与编排字段） | — |
-| `GET /tasks` | qtcloud-crowd `/api/tasks?status=published`（唯一来源，不含学员进度） | — |
-| `GET /content` | `/courses` + `/lessons`（含展示投影）+ `/lessons/{id}/scenes` + `/lessons/{id}/criteria` + qtcloud-crowd `/api/tasks?status=published` | `examples`、`cohorts`（学习云合并） |
+| `GET /tasks` | qtcloud-crowd `/tasks?status=published`（唯一来源，不含学员进度） | — |
+| `GET /content` | `/courses` + `/lessons`（含展示投影）+ `/lessons/{id}/scenes` + `/lessons/{id}/criteria` + qtcloud-crowd `/tasks?status=published` | `examples`、`cohorts`（学习云合并） |
 | `GET /cohorts` | — | `learn/cohorts.json`（展示投影） |
 
 内容读取面二选一：生产走 `<API_BASE>/qtcloud-course` 的 HTTP，本地与 e2e 走 `QTCLASS_COURSE_DIR` 目录直读（缺省 `<ContentDir>/cloud`）。两者都没配则启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
@@ -121,7 +121,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **课程/课时展示投影（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
-- **任务** → 改 qtcloud-crowd 的已发布任务（`PUT /api/tasks` 置 `published`），qtclass-provider 最多 60 秒生效；qtclass 不保留任务副本，众包不可用时 `/tasks` 与 `/content` 回 503。
+- **任务** → 改 qtcloud-crowd 的已发布任务（`PUT /tasks` 置 `published`），qtclass-provider 最多 60 秒生效；qtclass 不保留任务副本，众包不可用时 `/tasks` 与 `/content` 回 503。
 - **示例** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
 - **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class，不写侧车核心字段；三态只进不退、逐级迁移由学习云守卫。
 - **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）；旧侧车 `learn/enrollments/` 读写代码已清理。

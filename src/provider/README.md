@@ -1,6 +1,6 @@
 # qtclass-provider
 
-qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）只从课程云 API 读取**（`<API_BASE>/qtcloud-course`）；**众包任务定义唯一来自 qtcloud-crowd 的 `published` 任务**（`<API_BASE>/qtcloud-crowd/api/tasks?status=published`，不可用时回 503）；**班级核心字段与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；应用侧侧车（示例、班级展示投影）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份转发 qtcloud-auth。二进制不带内容数据——改内容与上架状态走课程云，改任务走众包云，改展示侧车才传 qtclass 桶，不改代码、不发版。
+qtclass 的数据面，应用侧集成层：**内容实体（Course / Lesson）只从课程云 API 读取**（`<API_BASE>/qtcloud-course`）；**众包任务定义唯一来自 qtcloud-crowd 的 `published` 任务**（`<API_BASE>/qtcloud-crowd/tasks?status=published`，不可用时回 503）；**班级核心字段与报名来自学习云**（`<API_BASE>/qtcloud-learn`）；应用侧侧车（示例、班级展示投影）在 OSS（桶 `qtclass-provider`，按分组 `course/` `learn/`），provider 运行时聚合后为 Site / Lite / Studio 统一下发；身份转发 qtcloud-auth。二进制不带内容数据——改内容与上架状态走课程云，改任务走众包云，改展示侧车才传 qtclass 桶，不改代码、不发版。
 
 ## 运行
 
@@ -82,7 +82,7 @@ oss://qtclass-provider/
 └── learn/    cohorts.json                                           班级展示投影（核心字段已迁学习云）
 ```
 
-**任务定义唯一来自 qtcloud-crowd**：生产与本地联调都读 `<API_BASE>/qtcloud-crowd/api/tasks?status=published`，只取 qtclass 任务书字段（`slug/title/description/detail`）；众包不可用、返回旧形状或解析失败时 `/tasks` 与 `/content` 回 503，不再保留侧车副本。本地开发与测试用合成夹具 `tests/fixtures/sample-content/crowd/tasks.json`（由 `NewDirCrowd` 读取，仅本地模式）。众包侧任务生命周期 `status` 不进入任务定义，`taskProgress` 当前默认 `todo`（后续归学习云）。
+**任务定义唯一来自 qtcloud-crowd**：生产与本地联调都读 `<API_BASE>/qtcloud-crowd/tasks?status=published`，只取 qtclass 任务书字段（`slug/title/description/detail`）；众包不可用、返回旧形状或解析失败时 `/tasks` 与 `/content` 回 503，不再保留侧车副本。本地开发与测试用合成夹具 `tests/fixtures/sample-content/crowd/tasks.json`（由 `NewDirCrowd` 读取，仅本地模式）。众包侧任务生命周期 `status` 不进入任务定义，`taskProgress` 当前默认 `todo`（后续归学习云）。
 
 课程与课时的全部内容与展示投影（展示/编排元数据、Lite 块结构）一律来自课程云 API；`course-meta.json` / `lesson-display.json` 已彻底移除。旧 `course/courses.json`、`lite-courses.json`、`lessons.json` 已从桶清理，不再作为事实源。
 
