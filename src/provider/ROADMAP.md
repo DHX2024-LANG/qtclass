@@ -27,22 +27,24 @@
 
 身份统一走 qtcloud-auth（RS256 验签），支付走 qtcloud-pay，形成「身份 → 课程 → 学习 → 付费 → 发券」闭环；身份键 `sub` 同源直连（`auth.sub == learner.user_id == account.customer_id`），不建映射表。设计全文（架构、路由与代理表、概念映射、环境变量、风险与注意点）见 [`docs/dev-guide/auth-pay.md`](docs/dev-guide/auth-pay.md)。
 
-版本归类：**所有非破坏性更新归 `0.4.5`，破坏性更新归 `0.5.0`**；qtcloud-pay 侧待办统一归其 `0.1.0`。归类口径：新增接口/客户端/配置/文档/测试为非破坏性；替换既有接口鉴权链路、改变既有接口行为/错误码/载荷或提高配置必填为破坏性。
+版本归类：**所有非破坏性更新归 `0.4.5`，破坏性更新归 `0.5.0`**；qtcloud-pay 侧待办统一归其 `0.1.0`，qtcloud-auth 侧服务身份能力归其 `0.1.5`（patch）。归类口径：新增接口/客户端/配置/文档/测试为非破坏性；替换既有接口鉴权链路、改变既有接口行为/错误码/载荷或提高配置必填为破坏性。
 
 ### [0.4.5] — 非破坏性更新（规划中）
 
-当前 `provider/v0.4.5-alpha.1` 的内容侧车移除归入本版。
+当前已发布 `provider/v0.4.5-alpha.2`（首版支付代理走静态服务凭据，待按本版切换为 qtcloud-auth 服务 JWT）；alpha.1 的内容侧车移除归入本版。
 
 #### Added
 
 - [x] 新增 `internal/pay` 客户端：超时、JSON 请求、错误映射、mock 单测；钱包读不做陈旧缓存
-- [x] 可选配置 `QTPAY_API_BASE_URL` 与 pay 服务凭据；未配置时仅支付路由不可用，既有接口与启动流程不受影响
+- [ ] 下线静态服务凭据方案：移除 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN`、`Config.PayToken` 与 `X-Service-Token` 发送逻辑；支付云基址改用 `QTCLOUD_PAY_API_BASE`
+- [ ] 通过 qtcloud-auth 服务账号获取短期服务 JWT：新增 `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`，以 `client_credentials` 换取并缓存 token，调用 qtcloud-pay 改发 `Authorization: Bearer <service-jwt>`；401 刷新重试一次；未配置时支付路由回 503，既有接口与启动流程不受影响
 - [x] 支付只读代理：`GET /wallet`、`GET /wallet/transactions`、`GET /wallet/coupons`、`GET /wallet/vouchers`
 - [x] 钱包接口按 `customer_id = sub` 查询或幂等创建账户；使用现有身份查询取得 `sub`，不改既有令牌校验链
 - [x] 交易代理：`POST /orders`、`GET /orders/{id}`、`POST /pay`、`GET /pay/query/{id}`
 - [x] 按学习扣费、按交付发券的代理端点（`POST /orders` 余额/券结算；运营发券 `POST /admin/wallet/coupons|vouchers`）
 - [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
 - [x] 钱包、订单、扣费、发券的单测与 mock 上游测试
+- [ ] 服务 token 获取/缓存/过期刷新、401 重试、缺配置 503 与不再发送 `X-Service-Token` 的 mock 测试
 
 #### Changed
 
@@ -50,9 +52,12 @@
 - [x] 同步 `README.md` 接口表与 `docs/api-references/provider.md`
 - [x] 清理 `manifests/terraform/fc.tf` 中已废弃的 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`
 - [x] pay 服务保持独立实例、独立数据库与独立部署，补所需环境变量注入说明
+- [ ] 更新 `docs/dev-guide/auth-pay.md`、`README.md`、`docs/api-references/provider.md`，删除静态服务凭据及 `SECRET_KEY` 作 Bearer 的过时描述
+- [ ] `manifests/terraform` 与 `.github/workflows/deploy-provider.yml` 删除 `qtpay_service_token` / `QTPAY_SERVICE_TOKEN`，注入 `QTCLOUD_PAY_API_BASE` 与 auth 服务账号凭据
 
 #### Notes
 
+- 依赖顺序：qtcloud-auth `0.1.5`（服务账号 + `client_credentials`）→ qtcloud-pay `0.1.0`（auth 服务 token 验签并下线 `SERVICE_TOKEN`）→ 本仓切换；依赖未就绪时支付代理保持未启用（503）。
 - 不改变 `POST /enroll`、`GET /content`、`/me`、`/admin/*` 等既有接口的行为与错误口径。
 - 前置条件未满足的条目保持未完成；已具备条件的非破坏性条目可按 `0.4.5` 发布。
 - 客户端支付入口（Site 价目与报名、Lite 任务付费、Studio 运营发券界面）归 lite / studio / site 各自版本线。
