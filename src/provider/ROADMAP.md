@@ -46,6 +46,21 @@
 - [x] 钱包、订单、扣费、发券的单测与 mock 上游测试
 - [x] 服务 token 获取/缓存/过期刷新、401 重试、缺配置 503 与不再发送 `X-Service-Token` 的 mock 测试
 
+#### Added（课堂消费）
+
+- [ ] 课堂消费定价读取：新增只读价格/商品映射端点（课程/课时 → `product_id`、`scope=course`、价格），定价权威待定（qtcloud-pay 商品目录 T1 或 qtclass 配置）；价格字段不进 `/content`（进入 `/content` 归 0.5.0 version 升级）
+- [ ] 课堂扣费端点：登录学员按课程/课时消费，服务端取价并注入 `account_id` / `customer_id`，不接受客户端金额；订单键幂等（如 `lesson:{sub}:{course}:{lesson}`，重复请求返回同一订单）；422 余额不足透传；扣费触发点（首次打开课时 / 完成课时）与幂等口径写进接口文档与测试
+- [ ] 我的消费记录：`GET /wallet/transactions`（已有）与订单查询对外契约在 Lite 消费页对齐文档与测试
+- [ ] 课堂消费 mock 单测：服务端定价、幂等重放、余额不足 422、券与代金券抵扣结算透传
+
+#### Added（实践领券）
+
+- [ ] 实践交付触发点：补齐或接入任务交付提交与验收状态回写（依赖任务模型与学习云对齐）；未接通前由运营在 Studio 手工验收并发券兜底
+- [ ] 实践交付验收后自动发券：服务端以 qtcloud-auth 服务账号调用 qtcloud-pay `POST /accounts/{id}/vouchers`（`provider` 角色已具 `voucher:write`），批次号幂等 `practice:{taskSlug}:{sub}:{deliveryId}`；金额/scope/有效期来自发放规则，记录批次号 ↔ 交付记录
+- [ ] 实践发券规则读取：从 qtcloud-pay `/admin/voucher-pricing-rules` 或 qtclass 配置读取「课堂实训任务」发行参数（当前档案：100 元、`scope=all`、奖励类型/渠道），接口化后供服务端发券使用
+- [ ] 运营手工发券补齐：现有 `POST /admin/wallet/vouchers` 强制或生成 `batch_no` 幂等键，透传 `note` 关联交付，管理员鉴权与测试保持
+- [ ] 实践领券 mock 单测：验收通过发券幂等（重复验收不重发）、未通过不发、发放失败不阻断交付状态并记录可重试、钱包查券可见
+
 #### Changed
 
 - [x] 按 qtcloud-pay `0.1.0` 当前代码重核并更新 `docs/dev-guide/auth-pay.md`
@@ -60,13 +75,16 @@
 - 依赖顺序：qtcloud-auth `0.1.5`（服务账号 + `client_credentials`）→ qtcloud-pay `0.1.0`（auth 服务 token 验签并下线 `SERVICE_TOKEN`）→ 本仓切换；依赖未就绪时支付代理保持未启用（503）。
 - 不改变 `POST /enroll`、`GET /content`、`/me`、`/admin/*` 等既有接口的行为与错误口径。
 - 前置条件未满足的条目保持未完成；已具备条件的非破坏性条目可按 `0.4.5` 发布。
-- 客户端支付入口（Site 价目与报名、Lite 任务付费、Studio 运营发券界面）归 lite / studio / site 各自版本线。
+- 客户端支付入口归各自版本线：Lite 课堂消费与实践领券（`lite/v0.7.0`）、Studio 运营发券与消费视图（`studio/v0.4.0`）、Site 仅同步展示价目（不加入消费与领券入口）。
+- 管理端只读缺口：现有 `/wallet*` 只读当前登录人；Studio 需要按学员查看余额/流水/代金券/订单，provider 需补管理员只读代理（见 Studio 版本线）。
 
 ### [0.5.0] — 破坏性更新（规划中）
 
 - [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
 - [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
 - [ ] 若业务拍板报名需校验余额或订单：`POST /enroll` 增加付费/额度门槛，改变既有免费报名语义
+- [ ] 既有 `POST /orders` 收敛为服务端定价并拒绝客户端任意 `amount`，或下线改由课堂扣费端点承接（既有行为变更）
+- [ ] 若课堂扣费改为校验报名/班级进行中/课时进度：接入学习云状态校验，未满足条件的课时访问语义调整
 - [ ] 若价格或支付字段进入 `/content`：`/content` 载荷升级 `version`（如 v3 → v4），Lite 版本闸门需同步升级
 - [ ] 若决定将部分支付配置改为启动必填（未配置即失败）：既有部署需补环境变量
 - [ ] 清理旧鉴权兼容路径或旧错误码映射
