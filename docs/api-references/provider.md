@@ -11,7 +11,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 - 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
 - 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
 - 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、众包云 `<base>/qtcloud-crowd`、学习云 `<base>/qtcloud-learn`。
-- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/` `crowd/`）；任务定义生产同时以 `qtcloud-crowd` 的 `published` 任务为主源，不可用时回退 `crowd/tasks.json`。
+- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/` `crowd/`）；任务定义生产同时以 `qtcloud-crowd` 的 `published` 任务为主源（超时 5 秒、缓存/失败冷却 60 秒），不可用时回退 `crowd/tasks.json`。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
 
 ## 内容接口（只读，无需认证）

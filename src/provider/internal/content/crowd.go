@@ -50,6 +50,10 @@ type HTTPCrowd struct {
 
 	mu    sync.Mutex
 	cache *cachedCrowdTasks
+
+	// 失败冷却：上游不可用时避免每个请求都等满超时再回退侧车。
+	failedAt time.Time
+	lastErr  error
 }
 
 // NewHTTPCrowd 创建众包任务客户端。基址为 <API_BASE>/qtcloud-crowd。
@@ -70,29 +74,40 @@ func (c *HTTPCrowd) PublishedTasks(ctx context.Context) ([]rawTask, error) {
 	if c.cache != nil && time.Since(c.cache.fetchedAt) < c.ttl {
 		return c.cache.tasks, nil
 	}
+	if !c.failedAt.IsZero() && time.Since(c.failedAt) < c.ttl {
+		return c.staleOr(c.lastErr)
+	}
 	url := c.BaseURL + "/api/tasks?status=published"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return c.staleOr(err)
+		return c.failed(err)
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return c.staleOr(err)
+		return c.failed(err)
 	}
 	defer resp.Body.Close() //nolint:errcheck
 	if resp.StatusCode != http.StatusOK {
-		return c.staleOr(fmt.Errorf("crowd %s: HTTP %d", url, resp.StatusCode))
+		return c.failed(fmt.Errorf("crowd %s: HTTP %d", url, resp.StatusCode))
 	}
 	var rows []crowdTask
 	if err := json.NewDecoder(resp.Body).Decode(&rows); err != nil {
-		return c.staleOr(fmt.Errorf("crowd %s: 解析任务: %w", url, err))
+		return c.failed(fmt.Errorf("crowd %s: 解析任务: %w", url, err))
 	}
 	tasks, err := normalizeCrowdTasks(rows)
 	if err != nil {
-		return c.staleOr(err)
+		return c.failed(err)
 	}
 	c.cache = &cachedCrowdTasks{tasks: tasks, fetchedAt: time.Now()}
+	c.failedAt = time.Time{}
+	c.lastErr = nil
 	return tasks, nil
+}
+
+func (c *HTTPCrowd) failed(err error) ([]rawTask, error) {
+	c.failedAt = time.Now()
+	c.lastErr = err
+	return c.staleOr(err)
 }
 
 func (c *HTTPCrowd) staleOr(err error) ([]rawTask, error) {

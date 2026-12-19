@@ -110,6 +110,26 @@ func crowdRawTasks() []rawTask {
 	}}
 }
 
+func TestHTTPCrowd_CachesFailure(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits++
+		http.Error(w, "down", http.StatusBadGateway)
+	}))
+	defer srv.Close()
+
+	crowd := NewHTTPCrowd(srv.URL)
+	if _, err := crowd.PublishedTasks(context.Background()); err == nil {
+		t.Fatal("上游 502 应报错")
+	}
+	if _, err := crowd.PublishedTasks(context.Background()); err == nil {
+		t.Fatal("冷却期内应继续报错")
+	}
+	if hits != 1 {
+		t.Fatalf("冷却期内不应重复打上游，hits=%d", hits)
+	}
+}
+
 func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)

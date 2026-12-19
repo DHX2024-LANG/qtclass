@@ -5,7 +5,7 @@
 ### Added
 
 - 任务源接入 qtcloud-crowd provider：生产环境从 `<API_BASE>/qtcloud-crowd/api/tasks?status=published` 读取众包任务定义（`internal/content/crowd.go`），按 qtclass 任务书契形校验（`slug` / `title` / `description` / `detail`，`detail` 缺字段或仍为旧 `id/content/acceptance_criteria` 形状判为无效）
-- 众包任务客户端超时 5 秒、缓存 60 秒、失败陈旧降级；众包不可用或数据不合约时回退侧车 `crowd/tasks.json`（迁移期兜底，保证线上实践货架不断供）
+- 众包任务客户端超时 5 秒、缓存 60 秒、失败陈旧降级与 60 秒失败冷却（避免上游不可用时每请求等满超时）；众包不可用或数据不合约时回退侧车 `crowd/tasks.json`（迁移期兜底，保证线上实践货架不断供）
 - 任务定义与学员进度仍分离：众包生命周期 `status` 不进入任务定义，`taskProgress` 默认 `todo`（进度后续归学习云）
 - `Config.CrowdBase()` 从 `QTCLASS_API_BASE_URL` 派生 `/qtcloud-crowd`；`GET /tasks` 与 `GET /content` 的 tasks 统一走同一任务源
 - 单测覆盖众包任务拉取与字段截取、旧形状拒绝、陈旧降级、主源切换与侧车回退
