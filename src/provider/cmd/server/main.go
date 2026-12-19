@@ -45,7 +45,8 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	cohortHandler := handler.NewCohortHandler(auth, src)
 	var payClient *payclient.Client
 	if cfg.PayEnabled() {
-		payClient = payclient.New(cfg.PayBaseURL, cfg.PayToken)
+		tokens := payclient.NewTokenSource(cfg.AuthBase(), cfg.AuthClientID, cfg.AuthClientSecret)
+		payClient = payclient.New(cfg.PayBaseURL, tokens)
 	}
 	payHandler := handler.NewPayHandler(auth, payClient)
 
@@ -69,7 +70,7 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	// 班级写回（管理员；更新学习云 Class，状态只进不退；响应合并侧车展示字段）
 	mux.HandleFunc("PUT /admin/cohorts/{id}", cohortHandler.Update)
 
-	// 支付（qtcloud-pay 代理；未配置 QTPAY_API_BASE_URL/QTPAY_SERVICE_TOKEN 时返回 503，不影响既有接口）
+	// 支付（qtcloud-pay 代理；未配置 QTCLOUD_PAY_API_BASE 或 qtcloud-auth 服务账号凭据时返回 503，不影响既有接口）
 	mux.HandleFunc("GET /wallet", payHandler.Wallet)
 	mux.HandleFunc("GET /wallet/transactions", payHandler.WalletTransactions)
 	mux.HandleFunc("GET /wallet/coupons", payHandler.WalletCoupons)

@@ -15,6 +15,14 @@ import (
 func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	t.Helper()
 	auth := http.NewServeMux()
+	auth.HandleFunc("POST /oauth/token", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("grant_type") != "client_credentials" || r.FormValue("client_id") != "client-id" || r.FormValue("client_secret") != "client-secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"invalid_client"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"access_token":"service-jwt","token_type":"Bearer","expires_in":900}`))
+	})
 	auth.HandleFunc("GET /userinfo", func(w http.ResponseWriter, r *http.Request) {
 		switch strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") {
 		case "admin-token":
@@ -32,7 +40,8 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	cap := &capturePay{}
 	payMux := http.NewServeMux()
 	payMux.HandleFunc("POST /customers/{customer_id}/account", func(w http.ResponseWriter, r *http.Request) {
-		cap.serviceToken = r.Header.Get("X-Service-Token")
+		cap.serviceToken = r.Header.Get("Authorization")
+		cap.legacyServiceToken = r.Header.Get("X-Service-Token")
 		customer := r.PathValue("customer_id")
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"id":"acc_` + customer + `","customer_id":"` + customer + `","balance":0}`))
@@ -76,7 +85,7 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 
 	var client *pay.Client
 	if enabled {
-		client = pay.New(payUp.URL, "svc-token")
+		client = pay.New(payUp.URL, pay.NewTokenSource(authUp.URL, "client-id", "client-secret"))
 	}
 	h := NewPayHandler(identity.New(authUp.URL), client)
 	mux := http.NewServeMux()
@@ -94,8 +103,9 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 }
 
 type capturePay struct {
-	serviceToken string
-	lastBody     []byte
+	serviceToken       string
+	legacyServiceToken string
+	lastBody           []byte
 }
 
 func doPayReq(t *testing.T, h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
@@ -125,8 +135,11 @@ func TestWalletAndWalletLists(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"id":"acc_sub-user"`) {
 		t.Fatalf("wallet body = %s", rec.Body.String())
 	}
-	if cap.serviceToken != "svc-token" {
-		t.Fatalf("service token = %q", cap.serviceToken)
+	if cap.serviceToken != "Bearer service-jwt" {
+		t.Fatalf("authorization = %q", cap.serviceToken)
+	}
+	if cap.legacyServiceToken != "" {
+		t.Fatalf("legacy X-Service-Token = %q", cap.legacyServiceToken)
 	}
 
 	rec = doPayReq(t, h, http.MethodGet, "/wallet/transactions?limit=5&offset=0", "user-token", "")

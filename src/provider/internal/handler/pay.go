@@ -13,7 +13,7 @@ import (
 
 // PayHandler 代理 qtcloud-pay：钱包查询、订单结算、支付与运营发券。
 // 身份取自身份云 sub（== pay customer_id），钱包/订单按该身份解析账户；
-// 服务凭据由 provider 侧持有，禁止把 X-Admin-Token 暴露给客户端。
+// 服务 token 由 provider 通过 qtcloud-auth client_credentials 换取，禁止把 X-Admin-Token 暴露给客户端。
 type PayHandler struct {
 	Auth   *identity.Client
 	Client *pay.Client

@@ -1,7 +1,8 @@
 // Package pay 是 qtclass 对支付云服务端（qtcloud-pay provider）的最小客户端。
 //
-// 客户端只依赖 qtclass provider，由 provider 用服务凭据（QTPAY_SERVICE_TOKEN）
-// 代理钱包、订单、支付与发券；身份键仍以身份云 sub 为准，映射到 pay 的 customer_id。
+// 客户端只依赖 qtclass provider，由 provider 以 qtcloud-auth 服务账号的短期服务
+// JWT（client_credentials）代理钱包、订单、支付与发券；身份键仍以身份云 sub 为准，
+// 映射到 pay 的 customer_id。
 package pay
 
 import (
@@ -44,18 +45,19 @@ type Response struct {
 }
 
 // Client 是支付云 HTTP 客户端。
-// 服务凭据通过 X-Service-Token 传递；钱包/订单不缓存，避免展示过期余额或订单状态。
+// 服务 token 由 TokenSource 提供并通过 Authorization: Bearer 传递；
+// 钱包/订单不缓存，避免展示过期余额或订单状态。
 type Client struct {
 	BaseURL string
-	Token   string
+	Tokens  *TokenSource
 	HTTP    *http.Client
 }
 
 // New 创建支付云客户端。baseURL 为 <API_BASE>/qtcloud-pay。
-func New(baseURL, token string) *Client {
+func New(baseURL string, tokens *TokenSource) *Client {
 	return &Client{
 		BaseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
-		Token:   strings.TrimSpace(token),
+		Tokens:  tokens,
 		HTTP:    &http.Client{Timeout: 5 * time.Second},
 	}
 }
@@ -79,10 +81,28 @@ func (c *Client) EnsureAccount(ctx context.Context, customerID string) (*Account
 }
 
 // Do 向支付云发起请求；2xx 返回原始响应，非 2xx 返回 *APIError。
+// 收到 401 时刷新服务 token 并重试一次。
 func (c *Client) Do(ctx context.Context, method, path string, body []byte) (*Response, error) {
-	if c == nil || c.BaseURL == "" || c.Token == "" {
+	if c == nil || c.BaseURL == "" || c.Tokens == nil {
 		return nil, ErrUnavailable
 	}
+	token, err := c.Tokens.Token(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.doOnce(ctx, method, path, body, token)
+	var apiErr *APIError
+	if err != nil && errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusUnauthorized {
+		fresh, tokenErr := c.Tokens.Token(ctx, true)
+		if tokenErr != nil {
+			return nil, tokenErr
+		}
+		return c.doOnce(ctx, method, path, body, fresh)
+	}
+	return resp, err
+}
+
+func (c *Client) doOnce(ctx context.Context, method, path string, body []byte, token string) (*Response, error) {
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
@@ -91,7 +111,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body []byte) (*Res
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("X-Service-Token", c.Token)
+	req.Header.Set("Authorization", "Bearer "+token)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

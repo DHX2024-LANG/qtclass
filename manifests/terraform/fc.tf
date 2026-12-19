@@ -2,7 +2,7 @@
 # provider（qtclass 学员端集成层）—— 阿里云 FC 3.0 容器部署
 # 内容事实源在课程云与 OSS 桶 qtclass-provider（按云分组 course/ learn/ crowd/，运行时读取，
 # 60 秒缓存，不进镜像）；身份校验上游为 qtcloud-auth（QTCLASS_API_BASE_URL 派生）；
-# 班级与报名走学习云；支付代理为 qtcloud-pay（QTPAY_API_BASE_URL / QTPAY_SERVICE_TOKEN，未配置则支付路由不可用）。
+# 班级与报名走学习云；支付代理为 qtcloud-pay（QTCLOUD_PAY_API_BASE + qtcloud-auth 服务账号，未配置则支付路由不可用）。
 # ============================================================
 
 # FC 默认角色：允许 FC 服务挂载弹性网卡访问 VPC（应用级）
@@ -48,8 +48,9 @@ resource "alicloud_fcv3_function" "this" {
     # 内容事实源：同桶按云分组（course/ learn/ crowd/，改内容只传 OSS，不发版）
     QTCLASS_CONTENT_BUCKET = alicloud_oss_bucket.provider.bucket
     # 支付代理（qtcloud-pay）：留空则支付路由返回 503，不影响既有接口
-    QTPAY_API_BASE_URL    = var.qtpay_api_base_url
-    QTPAY_SERVICE_TOKEN   = var.qtpay_service_token
+    QTCLOUD_PAY_API_BASE        = var.qtcloud_pay_api_base
+    QTCLOUD_AUTH_CLIENT_ID      = var.qtcloud_auth_client_id
+    QTCLOUD_AUTH_CLIENT_SECRET  = var.qtcloud_auth_client_secret
   }
 
   tags = {

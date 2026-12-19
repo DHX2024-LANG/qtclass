@@ -354,7 +354,7 @@ Authorization: Bearer <token>
 
 ## 支付代理（qtcloud-pay）
 
-需登录（`Authorization: Bearer <qtcloud-auth token>`）；provider 用服务凭据（`QTPAY_SERVICE_TOKEN` → `X-Service-Token`）调用 qtcloud-pay，身份键取自身份云 `sub`（等于 pay `customer_id`）。未配置 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN` 时支付路由回 `503` `{"error":"pay unavailable"}`，不影响既有接口。
+需登录（`Authorization: Bearer <qtcloud-auth token>`）；provider 用 qtcloud-auth 服务账号（`client_credentials`）换取的短期服务 JWT 以 `Authorization: Bearer` 调用 qtcloud-pay，身份键取自身份云 `sub`（等于 pay `customer_id`）。未配置 `QTCLOUD_PAY_API_BASE` 或 `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET` 时支付路由回 `503` `{"error":"pay unavailable"}`，不影响既有接口。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|

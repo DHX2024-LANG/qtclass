@@ -28,8 +28,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
 | `QTCLASS_OSS_ENDPOINT` | `https://oss-cn-hangzhou.aliyuncs.com` | OSS endpoint（侧车） |
 | `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 空 | 本地凭证；FC 上改用角色注入的 `ALIBABA_CLOUD_*` |
-| `QTPAY_API_BASE_URL` | 空 | 支付云基址（如 `https://api.quanttide.com/qtcloud-pay`）；与 `QTPAY_SERVICE_TOKEN` 同时配置才启用支付代理 |
-| `QTPAY_SERVICE_TOKEN` | 空 | 支付云服务凭据，与 qtcloud-pay 的 `SERVICE_TOKEN` 同值；以 `X-Service-Token` 发送 |
+| `QTCLOUD_PAY_API_BASE` | 空 | 支付云基址（如 `https://api.quanttide.com/qtcloud-pay`）；与 qtcloud-auth 服务账号凭据同时配置才启用支付代理 |
+| `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET` | 空 | qtcloud-auth 服务账号凭据，以 `client_credentials` 换取短期服务 JWT；与支付云基址同时配置才启用支付代理 |
 
 ## 接口
 
@@ -53,7 +53,7 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | GET | `/admin/enrollments` | 全量明细 + 各班计数，可带 `?cohortId=` 过滤；需身份云 `role=admin`，普通账号 403 |
 | `PUT` | `/admin/cohorts/{id}` | 局部更新学习云 Class，响应合并侧车展示字段；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
 
-支付代理（需登录；未配置 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN` 时回 503 `pay unavailable`）：
+支付代理（需登录；未配置 `QTCLOUD_PAY_API_BASE` 或 qtcloud-auth 服务账号凭据时回 503 `pay unavailable`）：
 
 | 方法 | 路径 | 说明 |
 |------|------|------|

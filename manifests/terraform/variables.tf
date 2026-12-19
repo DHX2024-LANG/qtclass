@@ -27,14 +27,20 @@ variable "api_base_url" {
   default     = "https://api.quanttide.com"
 }
 
-variable "qtpay_api_base_url" {
-  description = "支付云基址（QTPAY_API_BASE_URL）；留空则支付代理不可用，既有接口不受影响"
+variable "qtcloud_pay_api_base" {
+  description = "支付云基址（QTCLOUD_PAY_API_BASE）；留空则支付代理不可用，既有接口不受影响"
   type        = string
   default     = ""
 }
 
-variable "qtpay_service_token" {
-  description = "支付云服务凭据（QTPAY_SERVICE_TOKEN），与 qtcloud-pay 的 SERVICE_TOKEN 同值；留空则支付代理不可用"
+variable "qtcloud_auth_client_id" {
+  description = "qtcloud-auth 服务账号 client_id（QTCLOUD_AUTH_CLIENT_ID）；与 client_secret 同时配置才启用支付代理"
+  type        = string
+  default     = ""
+}
+
+variable "qtcloud_auth_client_secret" {
+  description = "qtcloud-auth 服务账号 client_secret（QTCLOUD_AUTH_CLIENT_SECRET），用于 client_credentials 换取服务 JWT；留空则支付代理不可用"
   type        = string
   sensitive   = true
   default     = ""

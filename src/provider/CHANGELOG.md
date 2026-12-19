@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.4.5-alpha.3] - 2026-12-19
+
+### Changed
+
+- 下线静态服务凭据方案：移除 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN`、`Config.PayToken` 与 `X-Service-Token` 发送逻辑；支付云基址改用 `QTCLOUD_PAY_API_BASE`
+- 接入 qtcloud-auth 服务账号：新增 `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`，以 `client_credentials` 换取并缓存短期服务 JWT，调用 qtcloud-pay 改发 `Authorization: Bearer <service-jwt>`；401 刷新重试一次，未配置时支付路由回 503
+- `manifests/terraform` 与 `.github/workflows/deploy-provider.yml` 删除 `qtpay_service_token` / `QTPAY_SERVICE_TOKEN`，注入 `QTCLOUD_PAY_API_BASE` 与 auth 服务账号凭据；同步 `README.md`、`docs/api-references/provider.md`、`docs/dev-guide/auth-pay.md`
+
+### Added
+
+- `internal/pay` 服务 token 来源：进程内缓存、过期前刷新、401 强制刷新重试；单测覆盖 token 获取/缓存/过期刷新/401 重试/缺配置 503
+
 ## [0.4.5-alpha.2] - 2026-12-19
 
 ### Added

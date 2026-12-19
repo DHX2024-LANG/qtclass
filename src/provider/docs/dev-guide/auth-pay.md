@@ -6,7 +6,7 @@
 >
 > 阶段划分与勾选进度见 [`ROADMAP.md`](../../ROADMAP.md)。
 >
-> 2026-12-19 实施核对（provider/v0.4.5-alpha.2 ↔ qtcloud-pay/v0.1.0-alpha.17）：身份校验仍沿用 `/userinfo` 回查（本地 RS256 `AuthMiddleware` 属破坏性变更，归 `0.5.0`）；支付对接已落地：provider 配置 `QTPAY_API_BASE_URL` 与 `QTPAY_SERVICE_TOKEN`（与 pay `SERVICE_TOKEN` 同值，通过 `X-Service-Token` 发送，pay 映射为 `provider` 角色），账户查建走幂等 `POST /customers/{customer_id}/account`；订单金额按 pay 当前契约为结构化 `money.Money`（整数分）；支付渠道异步回调（pay F3/T5）尚未接入。
+> 2026-12-19 实施核对（provider/v0.4.5-alpha.3 ↔ qtcloud-pay/v0.1.0-alpha.18 ↔ qtcloud-auth/v0.1.5-alpha.1）：身份校验仍沿用 `/userinfo` 回查（本地 RS256 `AuthMiddleware` 属破坏性变更，归 `0.5.0`）；支付对接已切换为 qtcloud-auth 服务账号：provider 配置 `QTCLOUD_PAY_API_BASE` 与 `QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`，以 `client_credentials` 换取短期服务 JWT，调 pay 时用 `Authorization: Bearer`，pay 按 `scope=pay:provider` 映射 `provider` 角色；账户查建走幂等 `POST /customers/{customer_id}/account`；订单金额按 pay 当前契约为结构化 `money.Money`（整数分）；支付渠道异步回调（pay F3/T5）尚未接入。
 
 ## 目标与范围
 
@@ -80,7 +80,7 @@ provider 当前对 auth 只做转发（`GET /me` 携带 Bearer 转发 `/userinfo
 
 ```go
 type PayClient struct {
-    BaseURL string // 建议独立变量 QTPAY_API_BASE_URL，避免与内容源耦合
+    BaseURL string // 建议独立变量 QTCLOUD_PAY_API_BASE，避免与内容源耦合
     HTTP    *http.Client
 }
 // 透传 Authorization，封装 GET/POST 到对应路径
@@ -140,10 +140,10 @@ class PayApi {
 
 ### 环境变量
 
-- qtclass provider 新增：`QTPAY_API_BASE_URL`（支付云基址）、`QTPAY_SERVICE_TOKEN`（与 pay `SERVICE_TOKEN` 同值，`X-Service-Token` 发送）；`QTCLASS_AUTH_JWKS_URL` 或 `QTCLASS_AUTH_PUBLIC_KEY`（auth 公钥，用于 0.5.0 RS256 验签）
+- qtclass provider 新增：`QTCLOUD_PAY_API_BASE`（支付云基址）、`QTCLOUD_AUTH_CLIENT_ID` / `QTCLOUD_AUTH_CLIENT_SECRET`（qtcloud-auth 服务账号，`client_credentials` 换取短期服务 JWT）；`QTCLASS_AUTH_JWKS_URL` 或 `QTCLASS_AUTH_PUBLIC_KEY`（auth 公钥，用于 0.5.0 RS256 验签）
 - qtclass provider 现有：`QTCLASS_API_BASE_URL`、`QTCLASS_CONTENT_BUCKET`、`LISTEN_ADDR`
-- qtcloud-auth 现有：`JWT_PRIVATE_KEY`、`ADMIN_TOKEN`、`DB_*`、`SMS_DRIVER`
-- qtcloud-pay 现有：`SECRET_KEY`、`SERVICE_TOKEN`（服务接入方静态凭据，映射 `provider` 角色）、`DB_*`、渠道凭据（wechat/alipay），Bearer / `X-Service-Token` / `X-Admin-Token` 鉴权
+- qtcloud-auth 现有：`JWT_PRIVATE_KEY`、`ADMIN_TOKEN`、`DB_*`、`SMS_DRIVER`；服务账号经 `POST /admin/clients` 登记（`grant_types: ["client_credentials"]`、`scopes: ["pay:provider"]`、`audiences: ["qtcloud-pay"]`）
+- qtcloud-pay 现有：`SECRET_KEY`、`AUTH_JWT_PUBLIC_JWK`、`AUTH_JWT_SERVICE_ISSUER` / `AUTH_JWT_SERVICE_AUDIENCE`、`DB_*`、渠道凭据（wechat/alipay），Bearer / `X-Admin-Token` 鉴权；服务 token 按 `scope=pay:provider` 映射 `provider` 角色
 
 ### 网关路由
 
@@ -152,7 +152,7 @@ class PayApi {
 ### 基础设施
 
 - 复用 `qtclass/manifests/terraform`（FC 或容器 + OSS 或 CDN + 网关），为 qtcloud-pay 增加 Provider、函数与路由资源，参考 pay 的 `Makefile` 与 Docker 部署
-- 密钥分发：auth 公钥下发给 qtclass，仅验签不可签发；pay 的 `SECRET_KEY` 用于 provider 调 pay 时携带 Bearer，pay 要求 401 与 403 fail-closed
+- 密钥分发：auth 公钥下发给 qtclass 与 pay，仅验签不可签发；qtclass 用 qtcloud-auth 服务账号换取短期服务 JWT 调 pay，pay 校验 `iss` / `aud` / `scope` / `exp` 并要求 401 与 403 fail-closed
 
 ## 风险与注意点
 
