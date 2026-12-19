@@ -92,6 +92,8 @@ jobs:
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       ALICLOUD_REGION_ID: cn-hangzhou
+      TF_VAR_qtpay_api_base_url: ${{ vars.QTPAY_API_BASE_URL }}
+      TF_VAR_qtpay_service_token: ${{ secrets.QTPAY_SERVICE_TOKEN }}
 
     steps:
       - name: Checkout

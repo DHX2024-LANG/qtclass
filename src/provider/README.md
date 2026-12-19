@@ -28,6 +28,8 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | `QTCLASS_COURSE_DIR` | 空 | 本地课程云导出目录（`courses.json` / `lessons.json`）；配了 `QTCLASS_CONTENT_DIR` 但未配本项时用 `<ContentDir>/cloud` |
 | `QTCLASS_OSS_ENDPOINT` | `https://oss-cn-hangzhou.aliyuncs.com` | OSS endpoint（侧车） |
 | `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 空 | 本地凭证；FC 上改用角色注入的 `ALIBABA_CLOUD_*` |
+| `QTPAY_API_BASE_URL` | 空 | 支付云基址（如 `https://api.quanttide.com/qtcloud-pay`）；与 `QTPAY_SERVICE_TOKEN` 同时配置才启用支付代理 |
+| `QTPAY_SERVICE_TOKEN` | 空 | 支付云服务凭据，与 qtcloud-pay 的 `SERVICE_TOKEN` 同值；以 `X-Service-Token` 发送 |
 
 ## 接口
 
@@ -49,7 +51,22 @@ QTCLASS_CONTENT_DIR=../../tests/fixtures/content go run ./cmd/server
 | POST | `/enroll` | 报名一个班，body `{"cohortId":"..."}`；新建回 201，此前报过回 200 并带 `created:false` |
 | GET | `/enrollments` | 当前登录人的报名列表（lite 判断「已报名」用） |
 | GET | `/admin/enrollments` | 全量明细 + 各班计数，可带 `?cohortId=` 过滤；需身份云 `role=admin`，普通账号 403 |
-| PUT | `/admin/cohorts/{id}` | 局部更新学习云 Class，响应合并侧车展示字段；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
+| `PUT` | `/admin/cohorts/{id}` | 局部更新学习云 Class，响应合并侧车展示字段；需 `role=admin`；状态只进不退、逐级迁移由服务端守卫 |
+
+支付代理（需登录；未配置 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN` 时回 503 `pay unavailable`）：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/wallet` | 当前登录人账户与余额；按 `customer_id = sub` 幂等查建 |
+| GET | `/wallet/transactions` | 交易流水，透传 `limit` / `offset` |
+| GET | `/wallet/coupons` | 优惠券列表 |
+| GET | `/wallet/vouchers` | 代金券列表 |
+| POST | `/orders` | 下单并结算；服务端注入 `account_id` / `customer_id`，`order_id` 缺失时取 `Idempotency-Key` 头 |
+| GET | `/orders/{id}` | 订单查询，校验归属当前登录人 |
+| POST | `/pay` | 发起微信 JSAPI / 支付宝网页支付（透传 qtcloud-pay `/pay`） |
+| GET | `/pay/query/{id}` | 支付状态查询，映射到 qtcloud-pay `GET /query/{order_id}` |
+| POST | `/admin/wallet/coupons` | 运营按 `customer_id` 发优惠券；需 `role=admin` |
+| POST | `/admin/wallet/vouchers` | 运营按 `customer_id` 发代金券；需 `role=admin` |
 
 `/enroll` 的拒绝面：班不在班级表里 404；班存在但不是 `recruiting` 回 409 并带实际 `status`；内容源读不到回 503——不把内容失联伪装成「班不存在」。
 

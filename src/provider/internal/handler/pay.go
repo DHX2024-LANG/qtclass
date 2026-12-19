@@ -1,0 +1,316 @@
+package handler
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/quanttide/qtclass-provider/internal/pay"
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+)
+
+// PayHandler 代理 qtcloud-pay：钱包查询、订单结算、支付与运营发券。
+// 身份取自身份云 sub（== pay customer_id），钱包/订单按该身份解析账户；
+// 服务凭据由 provider 侧持有，禁止把 X-Admin-Token 暴露给客户端。
+type PayHandler struct {
+	Auth   *identity.Client
+	Client *pay.Client
+}
+
+func NewPayHandler(auth *identity.Client, payClient *pay.Client) *PayHandler {
+	return &PayHandler{Auth: auth, Client: payClient}
+}
+
+func (h *PayHandler) authenticate(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
+	if err != nil {
+		writeAuthError(w, err)
+		return identity.User{}, false
+	}
+	return user, true
+}
+
+func (h *PayHandler) resolveAccount(w http.ResponseWriter, r *http.Request, user identity.User) (*pay.Account, bool) {
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return nil, false
+	}
+	acc, _, err := h.Client.EnsureAccount(r.Context(), user.Sub)
+	if err != nil {
+		writePayError(w, err)
+		return nil, false
+	}
+	return acc, true
+}
+
+// Wallet GET /wallet：当前登录人的账户与余额（按 customer_id = sub 幂等查建）。
+func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return
+	}
+	_, raw, err := h.Client.EnsureAccount(r.Context(), user.Sub)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	writeJSONBytes(w, http.StatusOK, raw)
+}
+
+// WalletTransactions GET /wallet/transactions：当前登录人的交易流水。
+func (h *PayHandler) WalletTransactions(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, user)
+	if !ok {
+		return
+	}
+	path := "/accounts/" + url.PathEscape(acc.ID) + "/transactions"
+	if q := r.URL.RawQuery; q != "" {
+		path += "?" + q
+	}
+	h.relay(w, r, http.MethodGet, path, nil)
+}
+
+// WalletCoupons GET /wallet/coupons：当前登录人的优惠券。
+func (h *PayHandler) WalletCoupons(w http.ResponseWriter, r *http.Request) {
+	h.walletList(w, r, "coupons")
+}
+
+// WalletVouchers GET /wallet/vouchers：当前登录人的代金券。
+func (h *PayHandler) WalletVouchers(w http.ResponseWriter, r *http.Request) {
+	h.walletList(w, r, "vouchers")
+}
+
+func (h *PayHandler) walletList(w http.ResponseWriter, r *http.Request, resource string) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, user)
+	if !ok {
+		return
+	}
+	h.relay(w, r, http.MethodGet, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, nil)
+}
+
+// CreateOrder POST /orders：下单并结算。account_id/customer_id 由服务端注入，
+// 忽略客户端传入值；order_id 缺失时取 Idempotency-Key 请求头（保证重试幂等）。
+func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, user)
+	if !ok {
+		return
+	}
+	body, ok := decodeJSONObject(w, r)
+	if !ok {
+		return
+	}
+	orderID, _ := body["order_id"].(string)
+	orderID = strings.TrimSpace(orderID)
+	if orderID == "" {
+		orderID = firstHeader(r, "Idempotency-Key", "X-Idempotency-Key")
+	}
+	if orderID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
+		return
+	}
+	body["order_id"] = orderID
+	body["account_id"] = acc.ID
+	body["customer_id"] = user.Sub
+	raw, err := json.Marshal(body)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+	h.relay(w, r, http.MethodPost, "/orders", raw)
+}
+
+// GetOrder GET /orders/{id}：查询订单，校验订单归属当前登录人。
+func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, user)
+	if !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	if id == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
+		return
+	}
+	resp, err := h.Client.Do(r.Context(), http.MethodGet, "/orders/"+url.PathEscape(id), nil)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	var order struct {
+		AccountID  string `json:"account_id"`
+		CustomerID string `json:"customer_id"`
+	}
+	if err := json.Unmarshal(resp.Body, &order); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
+		return
+	}
+	if order.AccountID != acc.ID && order.CustomerID != user.Sub {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		return
+	}
+	writeJSONBytes(w, resp.StatusCode, resp.Body)
+}
+
+// Pay POST /pay：发起渠道支付（微信 JSAPI / 支付宝网页），透传 pay /pay。
+func (h *PayHandler) Pay(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.authenticate(w, r); !ok {
+		return
+	}
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return
+	}
+	body, ok := decodeJSONObject(w, r)
+	if !ok {
+		return
+	}
+	orderID, _ := body["order_id"].(string)
+	if strings.TrimSpace(orderID) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
+		return
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+	h.relay(w, r, http.MethodPost, "/pay", raw)
+}
+
+// PayQuery GET /pay/query/{id}：支付状态查询，映射到 pay GET /query/{order_id}。
+func (h *PayHandler) PayQuery(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.authenticate(w, r); !ok {
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	if id == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
+		return
+	}
+	h.relay(w, r, http.MethodGet, "/query/"+url.PathEscape(id), nil)
+}
+
+// AdminIssueCoupon POST /admin/wallet/coupons：运营按交付给指定学员发优惠券。
+func (h *PayHandler) AdminIssueCoupon(w http.ResponseWriter, r *http.Request) {
+	h.adminIssue(w, r, "coupons")
+}
+
+// AdminIssueVoucher POST /admin/wallet/vouchers：运营按交付给指定学员发代金券。
+func (h *PayHandler) AdminIssueVoucher(w http.ResponseWriter, r *http.Request) {
+	h.adminIssue(w, r, "vouchers")
+}
+
+func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource string) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	if !isAdmin(user) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		return
+	}
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return
+	}
+	body, ok := decodeJSONObject(w, r)
+	if !ok {
+		return
+	}
+	customerID, _ := body["customer_id"].(string)
+	if strings.TrimSpace(customerID) == "" {
+		customerID, _ = body["customerId"].(string)
+	}
+	customerID = strings.TrimSpace(customerID)
+	if customerID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
+		return
+	}
+	delete(body, "customer_id")
+	delete(body, "customerId")
+	acc, _, err := h.Client.EnsureAccount(r.Context(), customerID)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+	h.relay(w, r, http.MethodPost, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, raw)
+}
+
+func (h *PayHandler) relay(w http.ResponseWriter, r *http.Request, method, path string, body []byte) {
+	resp, err := h.Client.Do(r.Context(), method, path, body)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	writeJSONBytes(w, resp.StatusCode, resp.Body)
+}
+
+func decodeJSONObject(w http.ResponseWriter, r *http.Request) (map[string]any, bool) {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	dec.UseNumber()
+	var body map[string]any
+	if err := dec.Decode(&body); err != nil || body == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return nil, false
+	}
+	return body, true
+}
+
+func firstHeader(r *http.Request, names ...string) string {
+	for _, name := range names {
+		if value := strings.TrimSpace(r.Header.Get(name)); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func writePayError(w http.ResponseWriter, err error) {
+	var apiErr *pay.APIError
+	if errors.As(err, &apiErr) {
+		switch apiErr.StatusCode {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay authorization failed"})
+		case http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity:
+			if len(apiErr.Body) > 0 && json.Valid(apiErr.Body) {
+				writeJSONBytes(w, apiErr.StatusCode, apiErr.Body)
+			} else {
+				writeJSON(w, apiErr.StatusCode, map[string]string{"error": apiErr.Code})
+			}
+		default:
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
+		}
+		return
+	}
+	if errors.Is(err, pay.ErrUnavailable) {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+}

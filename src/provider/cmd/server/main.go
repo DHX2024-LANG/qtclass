@@ -11,6 +11,7 @@ import (
 	"github.com/quanttide/qtclass-provider/internal/handler"
 	"github.com/quanttide/qtclass-provider/internal/learn"
 	"github.com/quanttide/qtclass-provider/internal/middleware"
+	payclient "github.com/quanttide/qtclass-provider/internal/pay"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
@@ -42,6 +43,11 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	meHandler := handler.NewMeHandler(auth)
 	enrollHandler := handler.NewCloudEnrollmentHandler(auth, learnClient)
 	cohortHandler := handler.NewCohortHandler(auth, src)
+	var payClient *payclient.Client
+	if cfg.PayEnabled() {
+		payClient = payclient.New(cfg.PayBaseURL, cfg.PayToken)
+	}
+	payHandler := handler.NewPayHandler(auth, payClient)
 
 	mux := http.NewServeMux()
 
@@ -62,6 +68,18 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 
 	// 班级写回（管理员；更新学习云 Class，状态只进不退；响应合并侧车展示字段）
 	mux.HandleFunc("PUT /admin/cohorts/{id}", cohortHandler.Update)
+
+	// 支付（qtcloud-pay 代理；未配置 QTPAY_API_BASE_URL/QTPAY_SERVICE_TOKEN 时返回 503，不影响既有接口）
+	mux.HandleFunc("GET /wallet", payHandler.Wallet)
+	mux.HandleFunc("GET /wallet/transactions", payHandler.WalletTransactions)
+	mux.HandleFunc("GET /wallet/coupons", payHandler.WalletCoupons)
+	mux.HandleFunc("GET /wallet/vouchers", payHandler.WalletVouchers)
+	mux.HandleFunc("POST /orders", payHandler.CreateOrder)
+	mux.HandleFunc("GET /orders/{id}", payHandler.GetOrder)
+	mux.HandleFunc("POST /pay", payHandler.Pay)
+	mux.HandleFunc("GET /pay/query/{id}", payHandler.PayQuery)
+	mux.HandleFunc("POST /admin/wallet/coupons", payHandler.AdminIssueCoupon)
+	mux.HandleFunc("POST /admin/wallet/vouchers", payHandler.AdminIssueVoucher)
 
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

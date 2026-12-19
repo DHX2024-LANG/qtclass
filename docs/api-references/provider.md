@@ -9,7 +9,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 - 请求与响应均为 JSON；错误响应统一为 `{"error":"..."}`（个别接口附带补充字段，见各接口）；
 - 状态码：200 成功、201 新建、400 参数非法、401 未认证、403 无权限、404 资源不存在、409 状态冲突、500 服务端错误、502 身份上游不可用、503 内容不可用；
 - 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
-- 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
+- 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
 - 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、学习云 `<base>/qtcloud-learn`。
 - 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/` `crowd/`）。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
@@ -351,6 +351,27 @@ Authorization: Bearer <token>
 | 401 | `token_expired` | 长期令牌已过期 |
 | 401 | `authorization required` | 缺少或无效凭据 |
 | 502 | `auth upstream unavailable` | 身份云故障，不放行 |
+
+## 支付代理（qtcloud-pay）
+
+需登录（`Authorization: Bearer <qtcloud-auth token>`）；provider 用服务凭据（`QTPAY_SERVICE_TOKEN` → `X-Service-Token`）调用 qtcloud-pay，身份键取自身份云 `sub`（等于 pay `customer_id`）。未配置 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN` 时支付路由回 `503` `{"error":"pay unavailable"}`，不影响既有接口。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/wallet` | 账户与余额；按 `customer_id = sub` 幂等查建账户（pay `POST /customers/{customer_id}/account`） |
+| GET | `/wallet/transactions` | 交易流水，透传 `limit` / `offset` |
+| GET | `/wallet/coupons` | 优惠券列表 |
+| GET | `/wallet/vouchers` | 代金券列表 |
+| POST | `/orders` | 下单并结算；provider 注入 `account_id` / `customer_id`，忽略客户端传入值；`order_id` 缺失时取 `Idempotency-Key` 或 `X-Idempotency-Key` 请求头，两者都无回 400 |
+| GET | `/orders/{id}` | 订单查询；订单归属不是当前登录人时回 404 `order not found` |
+| POST | `/pay` | 透传 qtcloud-pay `POST /pay`（body 含 `order_id` / `amount` / `subject` 等） |
+| GET | `/pay/query/{id}` | 映射到 qtcloud-pay `GET /query/{order_id}` |
+| POST | `/admin/wallet/coupons` | 按 `customer_id` 给指定学员发优惠券（需 `role=admin`）；其余字段透传 pay `/accounts/{id}/coupons` |
+| POST | `/admin/wallet/vouchers` | 按 `customer_id` 给指定学员发代金券（需 `role=admin`） |
+
+- 金额与载荷形状按 qtcloud-pay 当前契约透传（订单 `amount` 为结构化 `money.Money`：`{"amount": 整数分, "currency": "CNY"}`；渠道 `/pay` 的 `amount` 为元）。
+- 错误口径：pay 的 400 / 404 / 409 / 422 原样透传；pay 401 / 403 统一回 `502` `{"error":"pay authorization failed"}`；其他上游故障回 `502` `{"error":"pay upstream unavailable"}`；网络不可达或未配置回 `503` `{"error":"pay unavailable"}`。
+- 支付渠道异步通知回调（pay F3/T5）尚未接入，当前闭环依赖钱包记额度与余额/券结算。
 
 ## 健康检查
 

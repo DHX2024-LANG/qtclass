@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.4.5-alpha.2] - 2026-12-19
+
+### Added
+
+- 支付代理（qtcloud-pay 接入）：新增 `internal/pay` 客户端与可选配置 `QTPAY_API_BASE_URL`、`QTPAY_SERVICE_TOKEN`（未配置时支付路由回 503 `pay unavailable`，既有接口与启动不受影响）
+- 钱包代理：`GET /wallet`、`GET /wallet/transactions`、`GET /wallet/coupons`、`GET /wallet/vouchers`；按 `customer_id = sub` 经 pay `POST /customers/{customer_id}/account` 幂等查建账户，服务凭据走 `X-Service-Token`
+- 交易代理：`POST /orders`（服务端注入 `account_id` / `customer_id`，`order_id` 缺失时取 `Idempotency-Key` 头）、`GET /orders/{id}`（校验订单归属）、`POST /pay`、`GET /pay/query/{id}`
+- 运营发券代理：`POST /admin/wallet/coupons`、`POST /admin/wallet/vouchers`（`role=admin`，按 `customer_id` 定位账户）
+
+### Changed
+
+- `docs/dev-guide/auth-pay.md` 按 qtcloud-pay `0.1.0-alpha.17` 当前契约重核；`README.md` 与 `docs/api-references/provider.md` 补支付代理接口与环境变量
+- `manifests/terraform/fc.tf` 清理已废弃的 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`，增加 `QTPAY_API_BASE_URL` / `QTPAY_SERVICE_TOKEN` 注入变量
+
 ## [0.4.5-alpha.1] - 2026-12-18
 
 ### Removed

@@ -232,6 +232,27 @@ func TestCORS(t *testing.T) {
 	}
 }
 
+func TestPayUnavailableWhenNotConfigured(t *testing.T) {
+	srv := newTestServer(t)
+	req, err := http.NewRequest(http.MethodGet, srv.URL+"/wallet", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer jwt-1")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close() //nolint:errcheck
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", resp.StatusCode)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), `"pay unavailable"`) {
+		t.Fatalf("body = %s", body)
+	}
+}
+
 func TestHealthz(t *testing.T) {
 	srv := newTestServer(t)
 	resp, err := http.Get(srv.URL + "/healthz")

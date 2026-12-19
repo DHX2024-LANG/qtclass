@@ -5,6 +5,8 @@
 > 已作废、未收录的一段：原「现状盘点」写于 provider 重写（beta.1，2026-12-08）之前——那时 provider 还聚合课程云 / 学习云，`internal/upstream/`、`internal/handler/proxy.go`、`docs/api-references/provider.md` 都在重写中删除，据此写的端点与文件清单不成立。
 >
 > 阶段划分与勾选进度见 [`ROADMAP.md`](../../ROADMAP.md)。
+>
+> 2026-12-19 实施核对（provider/v0.4.5-alpha.2 ↔ qtcloud-pay/v0.1.0-alpha.17）：身份校验仍沿用 `/userinfo` 回查（本地 RS256 `AuthMiddleware` 属破坏性变更，归 `0.5.0`）；支付对接已落地：provider 配置 `QTPAY_API_BASE_URL` 与 `QTPAY_SERVICE_TOKEN`（与 pay `SERVICE_TOKEN` 同值，通过 `X-Service-Token` 发送，pay 映射为 `provider` 角色），账户查建走幂等 `POST /customers/{customer_id}/account`；订单金额按 pay 当前契约为结构化 `money.Money`（整数分）；支付渠道异步回调（pay F3/T5）尚未接入。
 
 ## 目标与范围
 
@@ -90,14 +92,16 @@ type PayClient struct {
 
 | qtclass 路径 | 上游 pay 路径 | 说明 |
 |:-------------|:-------------|:-----|
-| `GET /wallet` | `GET /accounts/{id}` | 账户与余额，id 由 `sub` 解析 |
-| `GET /wallet/transactions` | `GET /accounts/{id}/transactions` | 流水 |
+| `GET /wallet` | `POST /customers/{customer_id}/account` | 按 `customer_id = sub` 幂等查建账户并返回账户与余额 |
+| `GET /wallet/transactions` | `GET /accounts/{id}/transactions` | 流水（透传 `limit` / `offset`） |
 | `GET /wallet/coupons` | `GET /accounts/{id}/coupons` | 我的券 |
 | `GET /wallet/vouchers` | `GET /accounts/{id}/vouchers` | 我的代金券 |
-| `POST /orders` | `POST /orders` | 报名下单并结算（ProductID 为课程或课时） |
-| `GET /orders/{id}` | `GET /orders/{id}` | 订单明细 |
-| `POST /pay` | `POST /pay` | 发起支付，返回微信 JSAPI 或支付宝调起参数 |
+| `POST /orders` | `POST /orders` | 下单并结算；provider 注入 `account_id` / `customer_id`，`order_id` 缺失时取 `Idempotency-Key` 头 |
+| `GET /orders/{id}` | `GET /orders/{id}` | 订单明细，校验归属当前登录人 |
+| `POST /pay` | `POST /pay` | 发起支付，返回微信 JSAPI 或支付宝调起参数（body 用 snake_case） |
 | `GET /pay/query/{id}` | `GET /query/{order_id}` | 支付状态查询 |
+| `POST /admin/wallet/coupons` | `POST /accounts/{id}/coupons` | 运营按 `customer_id` 发优惠券（`role=admin`） |
+| `POST /admin/wallet/vouchers` | `POST /accounts/{id}/vouchers` | 运营按 `customer_id` 发代金券（`role=admin`） |
 
 三条接入要点：
 
@@ -136,10 +140,10 @@ class PayApi {
 
 ### 环境变量
 
-- qtclass provider 新增：`QTPAY_API_BASE_URL`（支付云基址，建议独立变量）；`QTCLASS_AUTH_JWKS_URL` 或 `QTCLASS_AUTH_PUBLIC_KEY`（auth 公钥，用于 RS256 验签）
+- qtclass provider 新增：`QTPAY_API_BASE_URL`（支付云基址）、`QTPAY_SERVICE_TOKEN`（与 pay `SERVICE_TOKEN` 同值，`X-Service-Token` 发送）；`QTCLASS_AUTH_JWKS_URL` 或 `QTCLASS_AUTH_PUBLIC_KEY`（auth 公钥，用于 0.5.0 RS256 验签）
 - qtclass provider 现有：`QTCLASS_API_BASE_URL`、`QTCLASS_CONTENT_BUCKET`、`LISTEN_ADDR`
 - qtcloud-auth 现有：`JWT_PRIVATE_KEY`、`ADMIN_TOKEN`、`DB_*`、`SMS_DRIVER`
-- qtcloud-pay 现有：`SECRET_KEY`、`DB_*`、渠道凭据（wechat/alipay），Bearer 或 `X-Admin-Token` 鉴权
+- qtcloud-pay 现有：`SECRET_KEY`、`SERVICE_TOKEN`（服务接入方静态凭据，映射 `provider` 角色）、`DB_*`、渠道凭据（wechat/alipay），Bearer / `X-Service-Token` / `X-Admin-Token` 鉴权
 
 ### 网关路由
 
@@ -154,7 +158,7 @@ class PayApi {
 
 - JWT 算法：auth 已为 RS256，qtclass 校验必须用公钥，不能用共享 secret
 - 幂等：pay 所有写接口都有幂等键（充值 `recharge:{voucher_no}`、退款、发券批次号、订单号），provider 调用需带稳定幂等键，避免重试重复入账
-- 金额单位：pay 账本内部用分，API 用元（两位小数），provider 聚合展示时统一换算，避免百倍误差
+- 金额单位：pay 账本内部用整数分，当前 API 账本载荷为结构化 `money.Money`（`{"amount": 整数分, "currency": "CNY"}`）；渠道 `/pay` 金额仍为元，按上游实际契约透传
 - 余额不足：pay 返回 422 且订单不落库，客户端需给出余额不足与充值引导
 - 跨云一致性：完成回写触发发券属跨服务写，建议完成记录落库后异步或补偿发券，不把发券放进内容侧事务
 - 安全：auth 与 pay 运维端点均 fail-closed（缺 token 或不匹配一律 403）；provider 转发只放行白名单路径，禁止把 `X-Admin-Token` 与管理端点透传给客户端

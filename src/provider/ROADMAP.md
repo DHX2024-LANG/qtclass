@@ -35,21 +35,21 @@
 
 #### Added
 
-- [ ] 新增 `internal/pay` 客户端：超时、JSON 请求、错误映射、mock 单测；钱包读不做陈旧缓存
-- [ ] 可选配置 `QTPAY_API_BASE_URL` 与 pay 服务凭据；未配置时仅支付路由不可用，既有接口与启动流程不受影响
-- [ ] 支付只读代理：`GET /wallet`、`GET /wallet/transactions`、`GET /wallet/coupons`、`GET /wallet/vouchers`
-- [ ] 钱包接口按 `customer_id = sub` 查询或幂等创建账户；使用现有身份查询取得 `sub`，不改既有令牌校验链
-- [ ] 交易代理：`POST /orders`、`GET /orders/{id}`、`POST /pay`、`GET /pay/query/{id}`
-- [ ] 按学习扣费、按交付发券的代理端点，路径以 qtcloud-pay `0.1.0` 契约为准
-- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`
-- [ ] 钱包、订单、扣费、发券的单测与 mock 上游测试
+- [x] 新增 `internal/pay` 客户端：超时、JSON 请求、错误映射、mock 单测；钱包读不做陈旧缓存
+- [x] 可选配置 `QTPAY_API_BASE_URL` 与 pay 服务凭据；未配置时仅支付路由不可用，既有接口与启动流程不受影响
+- [x] 支付只读代理：`GET /wallet`、`GET /wallet/transactions`、`GET /wallet/coupons`、`GET /wallet/vouchers`
+- [x] 钱包接口按 `customer_id = sub` 查询或幂等创建账户；使用现有身份查询取得 `sub`，不改既有令牌校验链
+- [x] 交易代理：`POST /orders`、`GET /orders/{id}`、`POST /pay`、`GET /pay/query/{id}`
+- [x] 按学习扣费、按交付发券的代理端点（`POST /orders` 余额/券结算；运营发券 `POST /admin/wallet/coupons|vouchers`）
+- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
+- [x] 钱包、订单、扣费、发券的单测与 mock 上游测试
 
 #### Changed
 
-- [ ] 按 qtcloud-pay `0.1.0` 当前代码重核并更新 `docs/dev-guide/auth-pay.md`
-- [ ] 同步 `README.md` 接口表与 `docs/api-references/provider.md`
-- [ ] 清理 `manifests/terraform/fc.tf` 中已废弃的 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`
-- [ ] pay 服务保持独立实例、独立数据库与独立部署，补所需环境变量注入说明
+- [x] 按 qtcloud-pay `0.1.0` 当前代码重核并更新 `docs/dev-guide/auth-pay.md`
+- [x] 同步 `README.md` 接口表与 `docs/api-references/provider.md`
+- [x] 清理 `manifests/terraform/fc.tf` 中已废弃的 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`
+- [x] pay 服务保持独立实例、独立数据库与独立部署，补所需环境变量注入说明
 
 #### Notes
 

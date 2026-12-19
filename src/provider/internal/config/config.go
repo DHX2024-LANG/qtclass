@@ -17,6 +17,8 @@ type Config struct {
 	ContentDir    string // 侧车目录（QTCLASS_CONTENT_DIR）：本地直读，开发与 e2e 用；为空走 OSS
 	ContentBucket string // 侧车桶（QTCLASS_CONTENT_BUCKET）：OSS 桶名，侧车在 content/ 前缀
 	CourseDir     string // 课程云导出目录（QTCLASS_COURSE_DIR）：本地直读 courses.json / lessons.json；为空时用 ContentDir/cloud
+	PayBaseURL    string // 支付云基址（QTPAY_API_BASE_URL）：留空则支付代理不可用
+	PayToken      string // 支付云服务凭据（QTPAY_SERVICE_TOKEN）：与 pay SERVICE_TOKEN 同值
 }
 
 // Load 从环境变量加载配置，缺失时使用默认值。
@@ -27,7 +29,14 @@ func Load() *Config {
 		ContentDir:    getEnv("QTCLASS_CONTENT_DIR", ""),
 		ContentBucket: getEnv("QTCLASS_CONTENT_BUCKET", ""),
 		CourseDir:     getEnv("QTCLASS_COURSE_DIR", ""),
+		PayBaseURL:    getEnv("QTPAY_API_BASE_URL", ""),
+		PayToken:      getEnv("QTPAY_SERVICE_TOKEN", ""),
 	}
+}
+
+// PayEnabled 支付代理是否可用：基址与服务凭据都配了才启用，缺一项不影响既有接口。
+func (c *Config) PayEnabled() bool {
+	return strings.TrimSpace(c.PayBaseURL) != "" && strings.TrimSpace(c.PayToken) != ""
 }
 
 // AuthBase 身份云上游基址（qtcloud-auth）。

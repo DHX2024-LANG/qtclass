@@ -27,6 +27,19 @@ variable "api_base_url" {
   default     = "https://api.quanttide.com"
 }
 
+variable "qtpay_api_base_url" {
+  description = "支付云基址（QTPAY_API_BASE_URL）；留空则支付代理不可用，既有接口不受影响"
+  type        = string
+  default     = ""
+}
+
+variable "qtpay_service_token" {
+  description = "支付云服务凭据（QTPAY_SERVICE_TOKEN），与 qtcloud-pay 的 SERVICE_TOKEN 同值；留空则支付代理不可用"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "fc_memory" {
   description = "FC 函数内存（MB）"
   type        = number
