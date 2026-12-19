@@ -53,6 +53,9 @@ func (c *Config) CourseBase() string { return strings.TrimRight(c.APIBaseURL, "/
 // LearnBase 学习云基址（班级与报名上游，<base>/qtcloud-learn）。
 func (c *Config) LearnBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-learn" }
 
+// CrowdBase 众包云基址（任务定义上游，<base>/qtcloud-crowd）。
+func (c *Config) CrowdBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-crowd" }
+
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v

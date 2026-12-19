@@ -1,6 +1,6 @@
 # ROADMAP — qtclass-provider
 
-数据面，应用侧集成层：下游 Studio / Lite / Site；上游 **qtcloud-course**（课程/课时内容实体；唯一事实源在课程云 OSS，经课程云 API 提供）与 **qtcloud-auth**（身份）；应用侧只留展示侧车、班级、报名与任务，落在 OSS 桶 `qtclass-provider`。
+数据面，应用侧集成层：下游 Studio / Lite / Site；上游 **qtcloud-course**（课程/课时内容实体；唯一事实源在课程云 OSS，经课程云 API 提供）、**qtcloud-crowd**（众包任务定义；唯一事实源在众包云）与 **qtcloud-auth**（身份）；应用侧只留展示侧车、班级与报名，落在 OSS 桶 `qtclass-provider`。
 
 **v0.1 里的角色 = 契约的落笔处之一，但接口不超前。** 模型未定不浇筑——本阶段只做两件事：把任务链路的模型定义收敛进一版契约，保持既有骨架运行。契约定型后，下方任务链路照契约施工。
 
@@ -45,6 +45,15 @@
 - [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`（依赖 qtcloud-pay F3/T5）
 - [x] 钱包、订单、扣费、发券的单测与 mock 上游测试
 - [x] 服务 token 获取/缓存/过期刷新、401 重试、缺配置 503 与不再发送 `X-Service-Token` 的 mock 测试
+
+#### Added（众包任务接入）
+
+- [x] 任务源切到 qtcloud-crowd：生产从 `<API_BASE>/qtcloud-crowd/api/tasks?status=published` 读取 published 任务，按 qtclass 任务书契形（`slug/title/description/detail`）校验；旧 `id/content/acceptance_criteria` 形状判无效
+- [x] 众包任务客户端超时 5 秒、60 秒缓存、失败陈旧降级；众包不可用/不合约时回退侧车 `crowd/tasks.json`，迁移期不断供
+- [x] 任务生命周期 `status` 与学员进度分离：`taskProgress` 默认 `todo`（进度后续归学习云）
+- [x] `/tasks` 与 `/content` 统一任务源，外部载荷与 `version=3` 不变
+- [ ] 迁移完成后下线侧车 `crowd/tasks.json` 与回退路径（归 0.5.0 或后续清理）
+- [ ] 实践交付提交/验收写回经 qtclass-provider 转发 qtcloud-crowd（与「实践交付触发点」同批）
 
 #### Added（课堂消费）
 
@@ -96,7 +105,8 @@
 
 - **已回归（2026-12-15）**：课程内容实体（Course / Lesson / Scene / Criterion）以课程云 OSS 为唯一事实源，由 qtcloud-course API 提供给本服务（qtclass 不直读课程云桶）；qtclass 桶只留应用侧侧车（展示元数据、课时展示投影、示例）、班级、报名与任务。旧课程内容副本已从桶清理。回归缝 = 客户端契约不变，应用侧零改动（`provider/v0.3.0` + `lite/v0.5.9` + `studio/v0.2.4` 同批上线）。
 - **待回归**：学习云按新设计接入——学习云管理**班级**与**学习成果**（学员作品，参考 lite.learn.cloud.quanttide.com），旧的 `Learner × Criterion → Completion` 记账模型废止；qtclass 经 `<API_BASE>/qtcloud-learn` 聚合班级与成果，侧车 `learn/cohorts.json` 与报名降为招生/展示投影。
-- **待回归（续）**：任务模型对齐新契约。
+- **已回归（2026-12-19）**：任务模型对齐 qtclass 契约——qtcloud-crowd provider 改用 `slug/title/description/detail` 任务书契形，qtclass-provider 以众包 `published` 任务为主源、侧车兜底。
+- **待回归（续）**：实践交付提交/验收写回与学员进度归学习云。
 - **缓存纪律**：qtclass 侧文件是展示投影与应用数据，不是课程内容事实源，可重建；改内容与上架状态（`Course.online` / `Lesson.status`）走课程云（API / 存储），改展示侧车才动 qtclass 桶。
 - 学习云起步路径（回归后）：整合内容生产工具链 → HTML 教学原型试效果 → 蓝图试效果 → 基础数据就绪后链路跑通
 

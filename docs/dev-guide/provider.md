@@ -54,7 +54,7 @@ qtclass provider 通过 `<API_BASE>/qtcloud-course` 读取，不直接访问课�
 | qtclass 端点 | 课程云来源 | 侧车来源 |
 |---|---|---|
 | `GET /courses` | `/courses` + `/lessons`（含展示与编排字段） | — |
-| `GET /tasks` | — | `crowd/tasks.json`（拆出任务定义，不含学员进度） |
+| `GET /tasks` | qtcloud-crowd `/api/tasks?status=published`（主源） | `crowd/tasks.json`（兜底，拆出任务定义，不含学员进度） |
 | `GET /content` | `/courses` + `/lessons`（含展示投影）+ `/lessons/{id}/scenes` + `/lessons/{id}/criteria` | `examples`、`cohorts`（学习云合并）、`tasks`（拆出 `taskProgress`） |
 | `GET /cohorts` | — | `learn/cohorts.json`（展示投影） |
 
@@ -110,7 +110,8 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 | 课程展示与编排元数据（icon / badge / difficulty / audience / modules / stages） | 课程云 | `Course` 实体（`courses.json`） | 课程云写入面，`role=admin` |
 | 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
 | 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
-| 示例、班级展示投影、众包任务 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | 桶直改（示例/任务）；班级展示投影只读；核心字段与报名走学习云 |
+| 众包任务 | qtcloud-crowd | 众包云数据（`published` 任务）；qtclass 侧车 `crowd/tasks.json` 仅兜底 | 众包 provider API；教师/运营写众包任务 |
+| 示例、班级展示投影 | qtclass 侧车 | `course/examples.json`、`learn/`、`crowd/` | 桶直改（示例）；班级展示投影只读；核心字段与报名走学习云 |
 
 课程与课时的展示投影直接挂在课程云实体上，不存在跨文件外键；课程 `stages[].lessonIds` 必须指向本课程的课时（由 qtclass 一致性守卫与课程云写入面共同约束）。
 
@@ -121,7 +122,8 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **课程/课时展示投影（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
-- **示例、任务** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
+- **任务** → 改 qtcloud-crowd 的已发布任务（`PUT /api/tasks` 置 `published`），qtclass-provider 最多 60 秒生效；侧车 `crowd/tasks.json` 仅作众包不可用时的兜底。
+- **示例** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
 - **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class，不写侧车核心字段；三态只进不退、逐级迁移由学习云守卫。
 - **报名** → qtclass `POST /enroll` 代理学习云报名，落学习云 `Enrollment`（同班同人幂等）；旧侧车 `learn/enrollments/` 读写代码已清理。
 

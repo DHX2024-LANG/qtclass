@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"sync"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
@@ -147,6 +148,7 @@ type Learning interface {
 type aggregate struct {
 	sidecar  Sidecar
 	cloud    Cloud
+	crowd    Crowd
 	learning Learning
 
 	// writeMu 串行化班级侧车的读改写，避免同进程并发写互相覆盖。
@@ -156,11 +158,21 @@ type aggregate struct {
 // NewAggregate 组合侧车与课程云：内容实体来自课程云，展示与辅助数据来自侧车。
 // 可选传入学习云客户端：配置后班级核心字段以学习云为准，侧车只提供展示投影。
 func NewAggregate(sidecar Sidecar, cloud Cloud, learning ...Learning) Source {
+	return newAggregate(sidecar, cloud, nil, learning...)
+}
+
+// NewAggregateWithCrowd 组合众包任务源：任务定义来自 qtcloud-crowd published 列表，
+// 众包不可用时回退侧车 crowd/tasks.json；其余内容口径与 NewAggregate 一致。
+func NewAggregateWithCrowd(sidecar Sidecar, cloud Cloud, crowd Crowd, learning ...Learning) Source {
+	return newAggregate(sidecar, cloud, crowd, learning...)
+}
+
+func newAggregate(sidecar Sidecar, cloud Cloud, crowd Crowd, learning ...Learning) Source {
 	var l Learning
 	if len(learning) > 0 {
 		l = learning[0]
 	}
-	return &aggregate{sidecar: sidecar, cloud: cloud, learning: l}
+	return &aggregate{sidecar: sidecar, cloud: cloud, crowd: crowd, learning: l}
 }
 
 func (a *aggregate) read(key string) ([]byte, error) {
@@ -196,13 +208,34 @@ func (a *aggregate) Cohorts() ([]byte, error) {
 	return a.cohortsPayload()
 }
 
-// Tasks 下发众包任务定义：与 /content 的 tasks 同形（不含学员进度）。
-func (a *aggregate) Tasks() ([]byte, error) {
+// taskRows 读取任务定义：配置了众包源时以 crowd published 为主，
+// 上游失败回退侧车 crowd/tasks.json（迁移期兜底，保证线上实践货架不断供）。
+func (a *aggregate) taskRows() ([]rawTask, error) {
+	if a.crowd != nil {
+		rows, err := a.crowd.PublishedTasks(context.Background())
+		if err == nil {
+			return rows, nil
+		}
+		log.Printf("content: 众包任务源不可用，回退侧车: %v", err)
+	}
 	raw, err := a.read("tasks")
 	if err != nil {
 		return nil, err
 	}
-	tasks, _, err := splitTasks(raw)
+	var rows []rawTask
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, fmt.Errorf("content: 解析 tasks: %w", err)
+	}
+	return rows, nil
+}
+
+// Tasks 下发众包任务定义：与 /content 的 tasks 同形（不含学员进度）。
+func (a *aggregate) Tasks() ([]byte, error) {
+	rows, err := a.taskRows()
+	if err != nil {
+		return nil, err
+	}
+	tasks, _, err := splitTasks(rows)
 	if err != nil {
 		return nil, err
 	}
@@ -299,19 +332,19 @@ func (a *aggregate) Content() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	rawTasks, err := a.read("tasks")
-	if err != nil {
-		return nil, err
-	}
 	for name, raw := range map[string][]byte{
-		"cohorts": rawCohorts, "examples": rawExamples, "tasks": rawTasks,
+		"cohorts": rawCohorts, "examples": rawExamples,
 	} {
 		var v any
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return nil, fmt.Errorf("content: 解析 %s: %w", name, err)
 		}
 	}
-	tasks, taskProgress, err := splitTasks(rawTasks)
+	taskRows, err := a.taskRows()
+	if err != nil {
+		return nil, err
+	}
+	tasks, taskProgress, err := splitTasks(taskRows)
 	if err != nil {
 		return nil, err
 	}
@@ -398,11 +431,7 @@ func (a *aggregate) Content() ([]byte, error) {
 
 // splitTasks 把任务定义与学员进度分开：任务定义不含 status，进度单独成 taskProgress。
 // 当前进度随静态内容快照下发，后续由学习云按学员提供。
-func splitTasks(raw []byte) ([]liteTask, []liteTaskProgress, error) {
-	var rows []rawTask
-	if err := json.Unmarshal(raw, &rows); err != nil {
-		return nil, nil, fmt.Errorf("content: 解析 tasks: %w", err)
-	}
+func splitTasks(rows []rawTask) ([]liteTask, []liteTaskProgress, error) {
 	tasks := make([]liteTask, 0, len(rows))
 	progress := make([]liteTaskProgress, 0, len(rows))
 	for _, row := range rows {

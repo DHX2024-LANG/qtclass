@@ -117,5 +117,7 @@ func contentSource(cfg *config.Config, learning content.Learning) (content.Sourc
 	if err != nil {
 		return nil, err
 	}
-	return content.NewAggregate(sidecar, content.NewHTTPCloud(cfg.CourseBase()), learning), nil
+	return content.NewAggregateWithCrowd(
+		sidecar, content.NewHTTPCloud(cfg.CourseBase()), content.NewHTTPCrowd(cfg.CrowdBase()), learning,
+	), nil
 }

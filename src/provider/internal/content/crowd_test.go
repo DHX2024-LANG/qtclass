@@ -1,0 +1,155 @@
+package content
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func canonicalCrowdTaskJSON(slug, title string) string {
+	return `{
+		"slug": "` + slug + `",
+		"title": "` + title + `",
+		"description": "摘要",
+		"status": "published",
+		"tags": {"requirement": "precise", "acceptance": "closed"},
+		"detail": {
+			"business": "量潮课堂",
+			"category": "测评",
+			"status": "待认领",
+			"background": "任务背景",
+			"content": ["第一步"],
+			"inputs": ["输入"],
+			"deliverable": "交付物",
+			"acceptance": ["验收一"],
+			"notes": ["备注"]
+		}
+	}`
+}
+
+func TestHTTPCrowd_PublishedTasksCanonicalShape(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/tasks", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("status") != "published" {
+			t.Fatalf("status query = %q, want published", r.URL.Query().Get("status"))
+		}
+		_, _ = w.Write([]byte(`[` + canonicalCrowdTaskJSON("qtdata-lite", "测评量潮数据 Lite") + `]`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	crowd := NewHTTPCrowd(srv.URL)
+	rows, err := crowd.PublishedTasks(context.Background())
+	if err != nil {
+		t.Fatalf("PublishedTasks: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Slug != "qtdata-lite" || rows[0].Title != "测评量潮数据 Lite" {
+		t.Fatalf("rows = %+v", rows)
+	}
+	// 众包侧扩展字段（category）不进课堂载荷；detail 必须是 qtclass 任务书字段。
+	detail := string(rows[0].Detail)
+	for _, want := range []string{`"business":"量潮课堂"`, `"status":"待认领"`, `"acceptance":["验收一"]`} {
+		if !strings.Contains(detail, want) {
+			t.Fatalf("detail 缺 %s: %s", want, detail)
+		}
+	}
+	if strings.Contains(detail, `"category"`) {
+		t.Fatalf("detail 不应带 category: %s", detail)
+	}
+	if rows[0].Status != "" {
+		t.Fatalf("众包生命周期不应变成学员进度: %q", rows[0].Status)
+	}
+}
+
+func TestHTTPCrowd_RejectsLegacyShape(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":"t3","title":"渠道推广任务","content":"旧字段","acceptance_criteria":"达标","status":"published"}]`))
+	}))
+	defer srv.Close()
+
+	if _, err := NewHTTPCrowd(srv.URL).PublishedTasks(context.Background()); err == nil {
+		t.Fatal("旧合同（id/content/acceptance_criteria）应报错")
+	}
+}
+
+func TestHTTPCrowd_StaleFallback(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[` + canonicalCrowdTaskJSON("t1", "任务一") + `]`))
+	}))
+	crowd := NewHTTPCrowd(srv.URL)
+	if rows, err := crowd.PublishedTasks(context.Background()); err != nil || len(rows) != 1 {
+		t.Fatalf("首次拉取 = (%d, %v)", len(rows), err)
+	}
+	srv.Close()
+	crowd.cache.fetchedAt = time.Now().Add(-2 * cloudCacheTTL)
+	if rows, err := crowd.PublishedTasks(context.Background()); err != nil || len(rows) != 1 {
+		t.Fatalf("陈旧降级 = (%d, %v)", len(rows), err)
+	}
+	dead := NewHTTPCrowd("http://127.0.0.1:1")
+	if _, err := dead.PublishedTasks(context.Background()); err == nil {
+		t.Fatal("无缓存时上游不可用应报错")
+	}
+}
+
+type fakeCrowd struct {
+	rows []rawTask
+	err  error
+}
+
+func (f fakeCrowd) PublishedTasks(context.Context) ([]rawTask, error) {
+	return f.rows, f.err
+}
+
+func crowdRawTasks() []rawTask {
+	return []rawTask{{
+		Slug: "crowd-task", Title: "众包任务", Description: "众包摘要",
+		Detail: []byte(`{"business":"量潮课堂","status":"待认领","background":"bg","content":["c"],"inputs":["i"],"deliverable":"d","acceptance":["a"],"notes":["n"]}`),
+	}}
+}
+
+func TestAggregate_CrowdTasksPreferred(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	src := NewAggregateWithCrowd(NewDirSidecar(dir), NewDirCloud(dir+"/cloud"), fakeCrowd{rows: crowdRawTasks()})
+
+	body, err := src.Content()
+	if err != nil {
+		t.Fatalf("Content: %v", err)
+	}
+	if !strings.Contains(string(body), `"slug":"crowd-task"`) {
+		t.Fatalf("应从众包源取任务: %.300s", body)
+	}
+	if strings.Contains(string(body), `"slug":"t1"`) {
+		t.Fatalf("有众包源时不应回退侧车: %.300s", body)
+	}
+	if !strings.Contains(string(body), `"taskProgress":[{"taskSlug":"crowd-task","status":"todo"}]`) {
+		t.Fatalf("任务进度应默认 todo: %.300s", body)
+	}
+
+	tasks, err := src.Tasks()
+	if err != nil {
+		t.Fatalf("Tasks: %v", err)
+	}
+	if !strings.Contains(string(tasks), `"slug":"crowd-task"`) {
+		t.Fatalf("Tasks 应从众包源取任务: %.300s", tasks)
+	}
+}
+
+func TestAggregate_CrowdFailureFallsBackToSidecar(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	src := NewAggregateWithCrowd(
+		NewDirSidecar(dir), NewDirCloud(dir+"/cloud"),
+		fakeCrowd{err: context.DeadlineExceeded},
+	)
+	body, err := src.Content()
+	if err != nil {
+		t.Fatalf("Content: %v", err)
+	}
+	if !strings.Contains(string(body), `"slug":"t1"`) {
+		t.Fatalf("众包失败应回退侧车任务: %.300s", body)
+	}
+}
