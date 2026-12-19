@@ -4,7 +4,7 @@
 
 分解一题一答：**lite 的分解是对象正本**——course / lesson / task / cohort / example 已上线，一字不动；studio 只建 lite 刻意不建的对象（学员、学习记录、评审结论）和挂在对象上的状态与动作。内部管理结构（谁招生、谁评审、流程怎么走）落在角色与动作上，不另立对象目录；B/G 端看同一批对象的投影，不另起目录。
 
-现状：Flutter，**v0.2.2 已发布**（`studio.class.quanttide.com`）——v0.2.0 范围已全部交付（管理三模型、班级状态动作、管理四页签、只读页「课堂与实践」、创作空间、脚手架库与修订骨架），四屏按用户旅程定形（首页 / 课程 / 学习 / 众包）。三件模型已独立实现于 `lib/models/`（toolkit 暂不引入，迭代稳定后固定回 `quanttide-tech-toolkit` 的 `dart/course`）。
+现状：Flutter，**v0.3.1 已发布**（当前版本线 `0.3`，`studio.class.quanttide.com`）——v0.2.0 范围已全部交付（管理三模型、班级状态动作、管理四页签、只读页「课堂与实践」、创作空间、脚手架库与修订骨架），四屏按用户旅程定形（首页 / 课程 / 学习 / 众包）；v0.3.1 按 Studio 页面规格 v1 重写教学工作台，实践接入 provider `GET /tasks`。三件模型已独立实现于 `lib/models/`（toolkit 暂不引入，迭代稳定后固定回 `quanttide-tech-toolkit` 的 `dart/course`）。
 
 ## 优先（未完成，2026-12-09）
 
@@ -12,9 +12,9 @@
 
 > 「不够丝滑」（12-08 反馈）：根因是 Flutter 部分框架依赖国外 CDN、缓存慢——**已解决过的问题**，留档防再排查，不立项。
 
-## 运营发券与消费视图（v0.4.0，规划中）
+## 运营发券与消费视图（v0.3 线，规划中）
 
-学员交互仍在 Lite，Studio 只做运营操作与只读账目。依赖 provider `0.4.5` 的管理端只读代理与发券幂等；不内嵌 `X-Admin-Token` 或服务账号凭据，操作以管理员登录态（`role=admin`）鉴权。
+本批功能**继续 `0.3` 版本线，不升 `0.4`**，随 `studio/v0.3.x` 发布（首版 `studio/v0.3.2`）。学员交互仍在 Lite，Studio 只做运营操作与只读账目。依赖 provider `0.4.5` 的管理端只读代理与发券幂等；不内嵌 `X-Admin-Token` 或服务账号凭据，操作以管理员登录态（`role=admin`）鉴权。
 
 - [ ] 实践交付验收发券：实践详情/交付列表对验收通过学员发代金券，调用 provider `POST /admin/wallet/vouchers`，必填 `customer_id` / `amount` / `scope` / `expires_at` / `count` / `batch_no`，展示发放批次与结果；幂等键自动生成可修改，重复提交不重发
 - [ ] 学员账目查询：按 learner（`customer_id`）查看余额、消费流水、代金券与订单；依赖 provider 新增管理员只读代理（现有 `/wallet*` 只读当前登录人，管理员无法看他人账户）
