@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.5.0-alpha.4] - 2026-12-19
+
+### Changed
+
+- 上游客户端收口到 `quanttide-core-toolkit/packages/go` `v0.1.0-alpha.4` 的 `upstream`：`internal/learn` 与 `internal/pay` 的 HTTP 请求、超时、查询参数/请求头与错误解析改用 `upstream.Client`（`DoJSON` / `DoRaw` / 原始请求体 `RawBody`）
+- `internal/learn` 只保留 DTO、错误映射与 60 秒读缓存；`internal/pay` 只保留 DTO、服务令牌来源（含 401 强制刷新重试）与错误映射；对外路径、载荷与错误码不变
+
 ## [0.5.0-alpha.3] - 2026-12-19
 
 ### Changed

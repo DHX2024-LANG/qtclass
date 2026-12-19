@@ -2,11 +2,11 @@
 //
 // 客户端只依赖 qtclass provider，由 provider 以 qtcloud-auth 服务账号的短期服务
 // JWT（client_credentials）代理钱包、订单、支付与发券；身份键仍以身份云 sub 为准，
-// 映射到 pay 的 customer_id。
+// 映射到 pay 的 customer_id。传输骨架用 core 的 upstream.Client；本包保留 DTO、
+// 令牌来源与 401 强制刷新重试。
 package pay
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +16,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/upstream"
 )
 
 // ErrUnavailable 表示支付云未配置或不可达。
@@ -66,14 +68,18 @@ type Client struct {
 	BaseURL string
 	Tokens  *TokenSource
 	HTTP    *http.Client
+	up      *upstream.Client
 }
 
 // New 创建支付云客户端。baseURL 为 <API_BASE>/qtcloud-pay。
 func New(baseURL string, tokens *TokenSource) *Client {
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	httpClient := &http.Client{Timeout: 5 * time.Second}
 	return &Client{
-		BaseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
+		BaseURL: base,
 		Tokens:  tokens,
-		HTTP:    &http.Client{Timeout: 5 * time.Second},
+		HTTP:    httpClient,
+		up:      upstream.New(upstream.Config{BaseURL: base, HTTP: httpClient}),
 	}
 }
 
@@ -135,33 +141,46 @@ func (c *Client) Do(ctx context.Context, method, path string, body []byte) (*Res
 }
 
 func (c *Client) doOnce(ctx context.Context, method, path string, body []byte, token string) (*Response, error) {
-	var reader io.Reader
-	if body != nil {
-		reader = bytes.NewReader(body)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.BaseURL+path, reader)
+	resp, err := c.up.DoRaw(ctx, upstream.Request{
+		Method:  method,
+		Path:    path,
+		RawBody: body,
+		Header:  http.Header{"Authorization": {"Bearer " + token}},
+	})
 	if err != nil {
-		return nil, err
+		return nil, mapAPIError(err)
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	resp, err := c.HTTP.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close() //nolint:errcheck
+	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		return nil, err
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, &APIError{StatusCode: resp.StatusCode, Code: errorCode(raw), Body: raw}
-	}
 	return &Response{StatusCode: resp.StatusCode, Body: raw}, nil
 }
 
+// mapAPIError 把 core upstream.APIError 转成支付云口径的 APIError。
+func mapAPIError(err error) error {
+	var upErr *upstream.APIError
+	if !errors.As(err, &upErr) {
+		return err
+	}
+	code := upErr.Code
+	var payload struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(upErr.Body, &payload) == nil && payload.Error != "" {
+		code = payload.Error
+	}
+	if code == "" {
+		code = strings.TrimSpace(string(upErr.Body))
+	}
+	if code == "" {
+		code = "pay request failed"
+	}
+	return &APIError{StatusCode: upErr.StatusCode, Code: code, Body: upErr.Body}
+}
+
+// errorCode 从错误响应体取错误码：优先 {"error":"..."}，否则取原始文本。
 func errorCode(body []byte) string {
 	var payload struct {
 		Error string `json:"error"`
