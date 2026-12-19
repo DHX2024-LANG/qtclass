@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { allTasks, statusLabel, taskStatusOf } from '../models/task'
+import SubmissionLinkCheck from '../components/SubmissionLinkCheck'
 import { ROUTE_PATHS } from '../routes'
 
 // 只认站点与仓库地址：带协议的 URL，或不带协议但带常见顶级域名的域名；
@@ -99,6 +100,7 @@ function TaskDetail() {
         <section className="detailSection">
           <h2 className="detailHeading">交付物</h2>
           <p className="detailPara">{detail.deliverable}</p>
+          <SubmissionLinkCheck key={task.slug} slug={task.slug} />
         </section>
 
         <section className="detailSection">

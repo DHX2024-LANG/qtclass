@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 生产实习的 Issue 和 PR 任务支持在交付物下核对 GitHub 链接，提示仓库或链接类型不符。
+
 ## [0.6.2-alpha.1] - 2026-12-19
 
 ### Added
