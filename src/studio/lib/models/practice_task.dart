@@ -1,6 +1,6 @@
 /// PracticeTask（实践）— 实践页的任务定义清单。
 ///
-/// 数据源是 qtclass provider `GET /tasks`（`crowd/tasks.json` 的任务定义，
+/// 数据源是 qtclass provider `GET /tasks`（聚合 qtcloud-crowd `published` 任务定义，
 /// 不含学员进度）。`id` 对齐任务的 `slug`；`detail` 为只读任务定义字段。
 class PracticeTask {
   final String id;

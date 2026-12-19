@@ -1,6 +1,6 @@
 # ============================================================
 # provider（qtclass 学员端集成层）—— 阿里云 FC 3.0 容器部署
-# 内容事实源在课程云、众包云与 OSS 桶 qtclass-provider（按云分组 course/ learn/ crowd/，运行时读取，
+# 内容事实源在课程云、众包云与 OSS 桶 qtclass-provider（按云分组 course/ learn/，运行时读取，
 # 60 秒缓存，不进镜像）；身份校验上游为 qtcloud-auth（QTCLASS_API_BASE_URL 派生）；
 # 班级与报名走学习云；支付代理为 qtcloud-pay（QTCLOUD_PAY_API_BASE + qtcloud-auth 服务账号，未配置则支付路由不可用）。
 # ============================================================
@@ -45,7 +45,7 @@ resource "alicloud_fcv3_function" "this" {
   environment_variables = {
     QTCLASS_API_BASE_URL = var.api_base_url
     QTCLASS_OSS_ENDPOINT = "https://oss-${var.region}.aliyuncs.com"
-    # 内容事实源：同桶按云分组（course/ learn/ crowd/，改内容只传 OSS，不发版）；任务优先读 qtcloud-crowd
+    # 内容侧车：同桶按云分组（course/ learn/，改内容只传 OSS，不发版）；任务定义读 qtcloud-crowd
     QTCLASS_CONTENT_BUCKET = alicloud_oss_bucket.provider.bucket
     # 支付代理（qtcloud-pay）：留空则支付路由返回 503，不影响既有接口
     QTCLOUD_PAY_API_BASE        = var.qtcloud_pay_api_base

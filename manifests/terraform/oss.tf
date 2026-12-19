@@ -1,15 +1,14 @@
 # provider 数据桶：报名记录的持久介质，同时是内容事实源。按云分组：
 #
-#   course/  courses.json · lite-courses.json · lessons.json · examples.json
-#   learn/   cohorts.json · enrollments/{班}/{sub}
-#   crowd/   tasks.json
-#   auth/    身份事实源在身份云，本仓无对象（预留组）
+#   course/  examples.json
+#   learn/   cohorts.json（班级展示投影）
+#   任务定义不在本桶，来自 qtcloud-crowd（单一事实源）
 #
 # 为什么必须有：FC 容器 /tmp 随实例回收即失，报名是业务数据，不能留在容器里
 # （fc.tf 头注与 ROADMAP「自带存储」的落地）；内容同理不进镜像——改内容传 OSS 即生效。
 #
 # 数据形态：一条报名一个对象（见 src/provider/internal/store/ossstore.go）；
-# 内容六份文件键 = 分组/文件名（见 src/provider/internal/content/source.go 的 fileKeys），
+# 侧车文件键 = 分组/文件名（见 src/provider/internal/content/source.go 的 sidecarKeys），
 # 与仓内 tests/fixtures/content/ 目录同构。
 # 同人同班永远同一个对象 → 天然幂等，也没有整份 JSON 的读改写。
 # 现网 /tmp 无存量数据（切换前经 /admin/enrollments 导出核对为 0 条），无迁移。

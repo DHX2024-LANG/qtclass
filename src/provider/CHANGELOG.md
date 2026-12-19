@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [0.5.0-alpha.1] - 2026-12-19
+
+### Removed
+
+- 下线任务侧车 `crowd/tasks.json` 与回退路径：provider 不再读取 OSS 侧车任务，`Source` 的 `tasks` 键移除
+- 移除仓库内容同步快照 `tests/fixtures/content/crowd/tasks.json`；线上 OSS 对象 `oss://qtclass-provider/crowd/tasks.json` 已备份至 `_backup/2026-12-19/` 并删除
+- 众包任务不可用/数据不合约时不再回退侧车，`/tasks` 与 `/content` 直接回 503（单一事实源 = qtcloud-crowd）
+
+### Changed
+
+- 众包任务读取改为唯一来源 qtcloud-crowd `published` 列表（`internal/content/crowd.go`）；本地开发与测试由 `NewDirCrowd` 读取合成夹具 `tests/fixtures/sample-content/crowd/tasks.json`（仅本地模式，不参与生产）
+- 侧车分组收敛为 `course/` `learn/`；同步 README、AGENTS、CONTRIBUTING、API 文档、开发指南、Terraform 注释与 ROADMAP
+
+### 破坏性
+
+- 众包云不可用时，`/tasks` 与 `/content` 由「侧车兜底返回旧任务」改为 503；依赖侧车兜底的部署需确认 qtcloud-crowd 可达
+
 ## [0.4.5-alpha.5] - 2026-12-19
 
 ### Added

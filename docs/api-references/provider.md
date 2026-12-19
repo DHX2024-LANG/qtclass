@@ -11,7 +11,7 @@ qtclass provider 的 HTTP 接口清单。qtclass 是客户端唯一依赖的服�
 - 认证：只读接口（`/courses` `/content` `/cohorts` `/tasks`）与 `/healthz` 无需认证。
 - 认证：`/me` `/enroll` `/enrollments` `/admin/enrollments` `/admin/cohorts/{id}` 以及支付代理路由（`/wallet*` `/orders` `/pay*` `/admin/wallet/*`）需 Bearer 令牌，其中 `/admin/*` 需 `role=admin`。
 - 上游：`QTCLASS_API_BASE_URL` 派生身份云 `<base>/qtcloud-auth`、课程云 `<base>/qtcloud-course`、众包云 `<base>/qtcloud-crowd`、学习云 `<base>/qtcloud-learn`。
-- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/` `crowd/`）；任务定义生产同时以 `qtcloud-crowd` 的 `published` 任务为主源（超时 5 秒、缓存/失败冷却 60 秒），不可用时回退 `crowd/tasks.json`。
+- 内容来源：本地用 `QTCLASS_CONTENT_DIR`，生产用 `QTCLASS_CONTENT_BUCKET`（侧车分组 `course/` `learn/`）；任务定义唯一来自 `qtcloud-crowd` 的 `published` 任务（超时 5 秒、缓存/失败冷却 60 秒），不可用时 `/tasks` 与 `/content` 回 503。
 - 学习云读接口：60 秒缓存、超时 5 秒、失败陈旧降级。
 
 ## 内容接口（只读，无需认证）
@@ -164,7 +164,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - `courses` / `lessons`：按白名单装配（见下）；课堂课程/课时带自身 `id` 与课程云来源 `sourceCourseId` / `sourceLessonId`；
 - `courses[].description`：课程简介，取自课程云 `Course.description`；`courses[].summary` 是兼容旧 Lite 的别名，值相同；
 - `cohorts`：学习云 Class 核心字段与 qtclass 侧车展示投影（`signup` / `note` / `sections`）按 id 合并；`taskProgress` 仍是静态内容快照；
-- `examples`：qtclass 侧车数据；`tasks` 是众包（qtcloud-crowd）任务定义（`published` 为主、侧车兜底），不包含学员进度；
+- `examples`：qtclass 侧车数据；`tasks` 是众包（qtcloud-crowd）任务定义（`published` 唯一来源），不包含学员进度；
 - `TaskDetail.status` 是任务业务状态（如「待认领」），不是学员进度 `TaskStatus`。
 
 组装规则（课堂货架白名单）：
@@ -207,7 +207,7 @@ GET /cohorts
 GET /tasks
 ```
 
-任务定义（取自 qtcloud-crowd `GET /api/tasks?status=published`；不可用/不合约时回退侧车 `crowd/tasks.json`），按 qtclass 任务书契形（`slug/title/description/detail`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
+任务定义（唯一取自 qtcloud-crowd `GET /api/tasks?status=published`；不可用/不合约时返回 503），按 qtclass 任务书契形（`slug/title/description/detail`），与 `/content` 的 `tasks` 同形；不含学员进度（进度不在此接口）：
 
 ```json
 {

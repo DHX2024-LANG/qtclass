@@ -143,7 +143,7 @@ func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 		t.Fatalf("应从众包源取任务: %.300s", body)
 	}
 	if strings.Contains(string(body), `"slug":"t1"`) {
-		t.Fatalf("有众包源时不应回退侧车: %.300s", body)
+		t.Fatalf("任务应只来自众包源: %.300s", body)
 	}
 	if !strings.Contains(string(body), `"taskProgress":[{"taskSlug":"crowd-task","status":"todo"}]`) {
 		t.Fatalf("任务进度应默认 todo: %.300s", body)
@@ -158,18 +158,26 @@ func TestAggregate_CrowdTasksPreferred(t *testing.T) {
 	}
 }
 
-func TestAggregate_CrowdFailureFallsBackToSidecar(t *testing.T) {
+func TestAggregate_CrowdFailureReturnsError(t *testing.T) {
 	dir := t.TempDir()
 	writeFixture(t, dir)
 	src := NewAggregateWithCrowd(
 		NewDirSidecar(dir), NewDirCloud(dir+"/cloud"),
 		fakeCrowd{err: context.DeadlineExceeded},
 	)
-	body, err := src.Content()
-	if err != nil {
-		t.Fatalf("Content: %v", err)
+	if _, err := src.Content(); err == nil {
+		t.Fatal("众包失败应报错")
 	}
-	if !strings.Contains(string(body), `"slug":"t1"`) {
-		t.Fatalf("众包失败应回退侧车任务: %.300s", body)
+	if _, err := src.Tasks(); err == nil {
+		t.Fatal("Tasks 在众包失败时应报错")
+	}
+}
+
+func TestAggregate_MissingCrowdReturnsError(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir)
+	src := NewAggregate(NewDirSidecar(dir), NewDirCloud(dir+"/cloud"))
+	if _, err := src.Tasks(); err == nil {
+		t.Fatal("未配置众包源应报错")
 	}
 }

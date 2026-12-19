@@ -33,7 +33,7 @@
 
 ## 货架回填
 
-- [ ] 标准化小任务回填（模板/类别定型后按类产出，落点是 provider 的 `tasks.json`，不再是本仓 `data/tasks/`）
+- [ ] 标准化小任务回填（模板/类别定型后按类产出，落点是 qtcloud-crowd 的 `published` 任务，经 provider `/tasks`/`/content` 下发，不再是本仓 `data/tasks/`）
 - [ ] 两把尺标注随新任务书一并落 frontmatter
 - [ ] 静态纪律自查：任何「先接个接口试试」都等契约定型
 

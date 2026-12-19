@@ -34,7 +34,8 @@ Studio / Site / Lite 客户端
   ▼
 qtclass provider（校验 JWT，sub 注入 context）
   ├─ 内容实体 ──▶ qtcloud-course API（`<base>/qtcloud-course`，唯一事实源在课程云 OSS）
-  ├─ 侧车/报名 ──▶ OSS `qtclass-provider`（course/ learn/ crowd/）
+  ├─ 侧车 ──▶ OSS `qtclass-provider`（course/ learn/）
+  ├─ 任务定义 ──▶ qtcloud-crowd（/api/tasks?status=published）
   ├─ 身份 ──▶ qtcloud-auth（/userinfo 转发，现已有）
   └─ 钱包 / 订单 / 发券 ──▶ qtcloud-pay（账本、支付、发券）
 ```

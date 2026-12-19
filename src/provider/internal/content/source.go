@@ -12,19 +12,18 @@ import (
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 )
 
-// Sidecar 是应用侧展示元数据/班级/示例/任务的读取面：
-// 课程实体本身不在这里，来自课程云（见 Cloud）。
+// Sidecar 是应用侧展示元数据/班级/示例的读取面：
+// 课程实体来自课程云（见 Cloud），任务定义来自众包云（见 Crowd）。
 type Sidecar interface {
 	Read(key string) ([]byte, error)
 	Write(key string, data []byte) error
 }
 
 // 逻辑键 → 对象路径/本地相对路径（两侧永远同名同路径）。
-// 课程内容实体与展示投影都归课程云，qtclass 侧只留侧车：示例、班级展示投影、任务。
+// 课程内容实体与展示投影归课程云，任务定义归众包云，qtclass 侧只留侧车：示例、班级展示投影。
 var sidecarKeys = map[string]string{
 	"examples": "course/examples.json",
 	"cohorts":  "learn/cohorts.json",
-	"tasks":    "crowd/tasks.json",
 }
 
 // ── 本地目录（QTCLASS_CONTENT_DIR）：开发与 e2e ──
@@ -89,17 +88,22 @@ func (s *dirSidecar) Write(key string, data []byte) error {
 	return nil
 }
 
-// NewDirSource 本地目录聚合源：侧车读 dir，课程云实体读 dir/cloud（courses.json + lessons.json）。
+// NewDirSource 本地目录聚合源：侧车读 dir，课程云实体读 dir/cloud（courses.json + lessons.json），
+// 众包任务读出本地合成的 dir/crowd/tasks.json。
 func NewDirSource(dir string) Source {
 	return NewDirSourceWithCourse(dir, filepath.Join(dir, "cloud"))
 }
 
-// NewDirSourceWithCourse 本地目录聚合源：侧车与课程云导出可分开指定。
+// NewDirSourceWithCourse 本地目录聚合源：侧车与课程云导出可分开指定；
+// 众包任务固定读 contentDir/crowd/tasks.json（仅本地开发与测试夹具，生产走 qtcloud-crowd）。
 func NewDirSourceWithCourse(contentDir, courseDir string) Source {
-	return NewAggregate(NewDirSidecar(contentDir), NewDirCloud(courseDir))
+	return NewAggregateWithCrowd(
+		NewDirSidecar(contentDir), NewDirCloud(courseDir),
+		NewDirCrowd(filepath.Join(contentDir, "crowd")),
+	)
 }
 
-// ── OSS（生产事实源，按云分组：course/ learn/ crowd/）──
+// ── OSS（生产侧车，按云分组：course/ learn/）──
 
 const ossTTL = 60 * time.Second // 读缓存：改 OSS 后最多 60 秒生效
 
@@ -116,7 +120,7 @@ type ossFile struct {
 	fetchedAt time.Time
 }
 
-// NewOSSSidecar 建 OSS 侧车读取面。凭证与 endpoint 与报名存储同一套
+// NewOSSSidecar 建 OSS 侧车读取面（示例 / 班级展示投影）。凭证与 endpoint 与报名存储同一套
 // （与 qtclassprovider 桶同一组配置）：endpoint 走 QTCLASS_OSS_ENDPOINT，
 // 本地用 OSS_ACCESS_KEY_ID/SECRET，FC 上由函数角色注入 ALIBABA_CLOUD_*。
 func NewOSSSidecar(bucketName string) (Sidecar, error) {

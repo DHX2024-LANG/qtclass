@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -51,7 +53,7 @@ type HTTPCrowd struct {
 	mu    sync.Mutex
 	cache *cachedCrowdTasks
 
-	// 失败冷却：上游不可用时避免每个请求都等满超时再回退侧车。
+	// 失败冷却：上游不可用时避免每个请求都等满超时（有缓存给陈旧数据，无缓存上层 503）。
 	failedAt time.Time
 	lastErr  error
 }
@@ -63,6 +65,29 @@ func NewHTTPCrowd(baseURL string) *HTTPCrowd {
 		HTTP:    &http.Client{Timeout: 5 * time.Second},
 		ttl:     cloudCacheTTL,
 	}
+}
+
+// DirCrowd 是本地目录众包任务源，仅用于本地开发与 e2e 合成夹具：
+// 读取 <dir>/tasks.json（qtclass 任务书数组），每次请求读盘；生产不启用。
+type DirCrowd struct{ dir string }
+
+// NewDirCrowd 本地目录众包任务源。
+func NewDirCrowd(dir string) Crowd { return &DirCrowd{dir: dir} }
+
+func (d *DirCrowd) PublishedTasks(_ context.Context) ([]rawTask, error) {
+	path := filepath.Join(d.dir, "tasks.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("content: 读本地众包任务 %s: %w", path, err)
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("content: 本地众包任务 %s 是空的", path)
+	}
+	var rows []crowdTask
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, fmt.Errorf("content: 解析本地众包任务 %s: %w", path, err)
+	}
+	return normalizeCrowdTasks(rows)
 }
 
 // PublishedTasks 拉取 published 任务并规范化为 qtclass 任务定义。
@@ -119,7 +144,7 @@ func (c *HTTPCrowd) staleOr(err error) ([]rawTask, error) {
 
 // normalizeCrowdTasks 校验并截取 qtclass 任务定义。
 // 众包旧数据（只有 id/content/acceptance_criteria、缺 slug/detail）视为无效，
-// 由上层回退到侧车，避免把畸形任务下发给 Lite。
+// 直接报错（上层 503），避免把畸形任务下发给 Lite。
 func normalizeCrowdTasks(rows []crowdTask) ([]rawTask, error) {
 	out := make([]rawTask, 0, len(rows))
 	for i, row := range rows {

@@ -8,7 +8,7 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 |------|--------|
 | `cmd/server/` | 进程入口与路由组装（`buildRouter`）；新增端点在这里挂一行 |
 | `internal/config/` | 环境变量集中读取与派生（`AuthBase`），别处不直接读 `os.Getenv` |
-| `internal/content/` | 内容读取与装配：`Source` 接口（`Courses` / `Cohorts` / `Content`）与两个实现，内容文件键表 `fileKeys` |
+| `internal/content/` | 内容读取与装配：`Source` 接口（`Courses` / `Cohorts` / `Content`）与两个实现，侧车键表 `sidecarKeys` |
 | `internal/handler/` | HTTP 处理器：内容下发、身份转发、班级/报名代理；不存数据、不读盘 |
 | `internal/middleware/` | 跨域等横切处理 |
 | `docs/dev-guide/` | 设计取舍留档（存储分组、账号与支付），一次决策一篇，带日期 |
@@ -17,10 +17,10 @@ qtclass-provider 的目录约定、改动流程与发版口径。项目介绍与
 
 ## 内容数据
 
-内容不进二进制。事实源在 OSS 桶 `qtclass-provider` 的 `content/` 下，按云分组 `course/ learn/ crowd/`（`auth/` 本仓无对象）；provider 每次请求读、60 秒缓存。
+内容不进二进制。课程/课时实体来自课程云，众包任务来自 qtcloud-crowd；应用侧侧车在 OSS 桶 `qtclass-provider` 的 `content/` 下，按云分组 `course/ learn/`；provider 每次请求读、60 秒缓存。
 
 - **改内容**：改 OSS 对象，不发版。仓内快照同步刷新（`ossutil cp` 反向拉一份或从上游拷），保证本地快照与线上对齐；测试与 e2e 用合成夹具 `tests/fixtures/sample-content/`，不读内容快照。
-- **不新增内容数据文件**：文件名即键名，新增一类内容要同时改 `internal/content/source.go` 的 `fileKeys`、OSS 对象、仓内快照与 `Assemble` 的载荷字段——这是一次契约变更，不是加一个文件。
+- **不新增内容数据文件**：文件名即键名，新增一类内容要同时改 `internal/content/source.go` 的 `sidecarKeys`、OSS 对象、仓内快照与 `Assemble` 的载荷字段——这是一次契约变更，不是加一个文件。
 - **不把内容塞回二进制**：没有 `go:embed`，也不再恢复。二进制里带内容等于「改一个字要发一次版」，这是 v0.2.0 明确去掉的。
 
 ## 加或改端点

@@ -66,7 +66,7 @@ func TestDirSourceServesThreeEndpoints(t *testing.T) {
 	}
 }
 
-// writeFixture 写一组最小可用的侧车 + 课程云导出文件。
+// writeFixture 写一组最小可用的侧车 + 课程云导出 + 本地众包测试夹具。
 func writeFixture(t *testing.T, dir string) {
 	t.Helper()
 	files := map[string]string{

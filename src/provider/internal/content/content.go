@@ -1,15 +1,14 @@
 // Package content 是内容数据的聚合与装配层。
 //
-// 内容实体与展示投影（Course / Lesson）都从课程云读；qtclass 侧只留应用侧侧车：
-// 示例、班级展示投影、任务。
-// 事实源在 OSS（桶 qtclass-provider 的 course/ learn/ crowd/），开发与测试用 QTCLASS_CONTENT_DIR 目录直读。
+// 内容实体与展示投影（Course / Lesson）从课程云读，任务定义从 qtcloud-crowd 读；
+// qtclass 侧只留应用侧侧车：示例、班级展示投影。
+// 侧车事实源在 OSS（桶 qtclass-provider 的 course/ learn/），开发与测试用 QTCLASS_CONTENT_DIR 目录直读。
 package content
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"sync"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
@@ -161,8 +160,8 @@ func NewAggregate(sidecar Sidecar, cloud Cloud, learning ...Learning) Source {
 	return newAggregate(sidecar, cloud, nil, learning...)
 }
 
-// NewAggregateWithCrowd 组合众包任务源：任务定义来自 qtcloud-crowd published 列表，
-// 众包不可用时回退侧车 crowd/tasks.json；其余内容口径与 NewAggregate 一致。
+// NewAggregateWithCrowd 组合众包任务源：任务定义唯一来自 qtcloud-crowd published 列表，
+// 不设侧车兜底；其余内容口径与 NewAggregate 一致。
 func NewAggregateWithCrowd(sidecar Sidecar, cloud Cloud, crowd Crowd, learning ...Learning) Source {
 	return newAggregate(sidecar, cloud, crowd, learning...)
 }
@@ -208,23 +207,15 @@ func (a *aggregate) Cohorts() ([]byte, error) {
 	return a.cohortsPayload()
 }
 
-// taskRows 读取任务定义：配置了众包源时以 crowd published 为主，
-// 上游失败回退侧车 crowd/tasks.json（迁移期兜底，保证线上实践货架不断供）。
+// taskRows 读取任务定义：唯一事实源是 qtcloud-crowd published 列表，
+// 众包不可用时直接报错（上层回 503），不再回落侧车快照。
 func (a *aggregate) taskRows() ([]rawTask, error) {
-	if a.crowd != nil {
-		rows, err := a.crowd.PublishedTasks(context.Background())
-		if err == nil {
-			return rows, nil
-		}
-		log.Printf("content: 众包任务源不可用，回退侧车: %v", err)
+	if a.crowd == nil {
+		return nil, fmt.Errorf("content: 众包任务源未配置")
 	}
-	raw, err := a.read("tasks")
+	rows, err := a.crowd.PublishedTasks(context.Background())
 	if err != nil {
-		return nil, err
-	}
-	var rows []rawTask
-	if err := json.Unmarshal(raw, &rows); err != nil {
-		return nil, fmt.Errorf("content: 解析 tasks: %w", err)
+		return nil, fmt.Errorf("content: 读取众包任务: %w", err)
 	}
 	return rows, nil
 }

@@ -1,5 +1,5 @@
 // 测试夹具：合成假数据，字段形状照 /content 契约（version 2）；班级与任务进度属学习云快照。
-// 内容实体示例在 tests/fixtures/sample-content/cloud/，侧车在 course/ learn/ crowd/；
+// 内容实体示例在 tests/fixtures/sample-content/cloud/，侧车在 course/ learn/，本地众包夹具在 crowd/；
 // 这里只放 Lite 消费用的合成载荷。
 import courses from './fixtures/lite-courses.json'
 import cohorts from '../../../../tests/fixtures/sample-content/learn/cohorts.json'

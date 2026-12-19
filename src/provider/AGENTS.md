@@ -4,7 +4,7 @@
 
 ## 硬约束
 
-- **内容不进二进制**。没有 `go:embed`；**课程/课时内容实体来自课程云 API**（`<API_BASE>/qtcloud-course`；唯一事实源在课程云 OSS，qtclass 不直读课程云桶）。众包任务定义以 qtcloud-crowd 的 `published` 任务为主源（`<API_BASE>/qtcloud-crowd/api/tasks?status=published`），失败时回退侧车 `crowd/tasks.json`；应用侧侧车在 OSS 桶 `qtclass-provider`（`course/examples.json`、`learn/cohorts.json`、`crowd/tasks.json`）。内容、上架状态（`Course.online` / `Lesson.status`）与展示投影都走课程云；班级状态/字段走管理员接口 `PUT /admin/cohorts/{id}`（写回后刷新缓存）。
+- **内容不进二进制**。没有 `go:embed`；**课程/课时内容实体来自课程云 API**（`<API_BASE>/qtcloud-course`；唯一事实源在课程云 OSS，qtclass 不直读课程云桶）。众包任务定义唯一来自 qtcloud-crowd 的 `published` 任务（`<API_BASE>/qtcloud-crowd/api/tasks?status=published`）；应用侧侧车在 OSS 桶 `qtclass-provider`（`course/examples.json`、`learn/cohorts.json`）。内容、上架状态（`Course.online` / `Lesson.status`）与展示投影都走课程云；班级状态/字段走管理员接口 `PUT /admin/cohorts/{id}`（写回后刷新缓存）。
 - **仓内 `tests/fixtures/content/` 是侧车内容同步快照，不是事实源**。改了它不等于改了线上；改了线上要顺手把快照拉回来对齐。
 - **测试不用真实数据**：夹具一律用合成数据（`tests/fixtures/sample-content/` 或测试内联），字段形状照契约，不拿线上内容快照、真实站点或真实链接当夹具；`tests/fixtures/content/` 不供测试读取。
 - **别在 provider 里改 lite 的文案、路由、样式**，也别在 lite 里加课程内容数据文件——lite 只留壳。

@@ -28,7 +28,7 @@ func main() {
 }
 
 // buildRouter 组装路由。内容实体（Course / Lesson）从课程云读取；
-// qtclass 侧车（展示元数据 / 课时投影 / 班级展示字段 / 示例 / 任务）在 OSS
+// qtclass 侧车（班级展示字段 / 示例）在 OSS
 // （QTCLASS_CONTENT_BUCKET 的 content/ 前缀），本地与 e2e 用 QTCLASS_CONTENT_DIR 目录直读；
 // 班级核心字段、报名与学习者来自学习云（<API_BASE>/qtcloud-learn）；
 // 身份校验转发 qtcloud-auth。
@@ -98,8 +98,8 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 }
 
 // contentSource 选内容读取面：
-//   - 本地 / e2e：QTCLASS_CONTENT_DIR 直读侧车，课程云实体读 QTCLASS_COURSE_DIR（缺省 ContentDir/cloud）
-//   - 生产：侧车走 OSS 桶（QTCLASS_CONTENT_BUCKET），课程云实体走 <API_BASE>/qtcloud-course HTTP
+//   - 本地 / e2e：QTCLASS_CONTENT_DIR 直读侧车与本地众包夹具，课程云实体读 QTCLASS_COURSE_DIR（缺省 ContentDir/cloud）
+//   - 生产：侧车走 OSS 桶（QTCLASS_CONTENT_BUCKET），课程云走 <API_BASE>/qtcloud-course，众包任务走 <API_BASE>/qtcloud-crowd
 //
 // 两者都没配就启动失败——内容读不到时线上只会白屏，不如起不来早暴露。
 func contentSource(cfg *config.Config, learning content.Learning) (content.Source, error) {
