@@ -91,7 +91,7 @@
 
 ### [0.5.0] — 破坏性更新（规划中）
 
-当前已发布 `provider/v0.5.0-alpha.1`（移除任务侧车与回退路径，任务定义单一来源 qtcloud-crowd）。
+当前已发布 `provider/v0.5.0-alpha.3`（alpha.1 移除任务侧车与回退路径；alpha.3 接入 quanttide-core 核心框架：httpx / config / server）。
 
 - [x] 下线任务侧车 `crowd/tasks.json` 与回退路径：OSS 对象备份后删除、仓库快照删除、`Source` 移除 `tasks` 键；众包不可用时 `/tasks` 与 `/content` 回 503
 - [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整

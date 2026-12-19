@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.5.0-alpha.3] - 2026-12-19
+
+### Changed
+
+- 接入 `quanttide-core-toolkit/packages/go` `v0.1.0-alpha.1`：响应/错误体改用 `httpx`（`WriteJSON`/`WriteRaw`），环境变量改用 `config.Env`，CORS 委托 `httpx.CORS`，路由与启停改用 `server.App`（`Healthz` / `Use` / `Run` + SIGINT/SIGTERM 优雅停机）
+- 删除本地 `writeJSON` / `writeJSONBytes` / `getEnv` 与 `internal/middleware`；对外路径、载荷与错误体（扁平 `{"error":"..."}`）不变
+- 阿里云 OSS SDK 对齐 `v3.0.2`（随 quanttide-core 依赖）
+
 ## [0.5.0-alpha.2] - 2026-12-19
 
 ### Fixed
