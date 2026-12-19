@@ -2,10 +2,10 @@
 package config
 
 import (
-	"os"
 	"strings"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	qtconfig "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/config"
 )
 
 // Config 是服务端全部配置。
@@ -25,14 +25,14 @@ type Config struct {
 // Load 从环境变量加载配置，缺失时使用默认值。
 func Load() *Config {
 	return &Config{
-		Addr:             getEnv("LISTEN_ADDR", ":8080"),
-		APIBaseURL:       getEnv("QTCLASS_API_BASE_URL", "https://api.quanttide.com"),
-		ContentDir:       getEnv("QTCLASS_CONTENT_DIR", ""),
-		ContentBucket:    getEnv("QTCLASS_CONTENT_BUCKET", ""),
-		CourseDir:        getEnv("QTCLASS_COURSE_DIR", ""),
-		PayBaseURL:       getEnv("QTCLOUD_PAY_API_BASE", ""),
-		AuthClientID:     getEnv("QTCLOUD_AUTH_CLIENT_ID", ""),
-		AuthClientSecret: getEnv("QTCLOUD_AUTH_CLIENT_SECRET", ""),
+		Addr:             qtconfig.OS().String("LISTEN_ADDR", ":8080"),
+		APIBaseURL:       qtconfig.OS().String("QTCLASS_API_BASE_URL", "https://api.quanttide.com"),
+		ContentDir:       qtconfig.OS().String("QTCLASS_CONTENT_DIR", ""),
+		ContentBucket:    qtconfig.OS().String("QTCLASS_CONTENT_BUCKET", ""),
+		CourseDir:        qtconfig.OS().String("QTCLASS_COURSE_DIR", ""),
+		PayBaseURL:       qtconfig.OS().String("QTCLOUD_PAY_API_BASE", ""),
+		AuthClientID:     qtconfig.OS().String("QTCLOUD_AUTH_CLIENT_ID", ""),
+		AuthClientSecret: qtconfig.OS().String("QTCLOUD_AUTH_CLIENT_SECRET", ""),
 	}
 }
 
@@ -55,10 +55,3 @@ func (c *Config) LearnBase() string { return strings.TrimRight(c.APIBaseURL, "/"
 
 // CrowdBase 众包云基址（任务定义上游，<base>/qtcloud-crowd）。
 func (c *Config) CrowdBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-crowd" }
-
-func getEnv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}

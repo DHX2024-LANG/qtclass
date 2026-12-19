@@ -11,6 +11,7 @@ import (
 
 	"github.com/quanttide/qtclass-provider/internal/pay"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // PayHandler 代理 qtcloud-pay：钱包查询、订单结算、支付与运营发券。
@@ -36,7 +37,7 @@ func (h *PayHandler) authenticate(w http.ResponseWriter, r *http.Request) (ident
 
 func (h *PayHandler) resolveAccount(w http.ResponseWriter, r *http.Request, user identity.User) (*pay.Account, bool) {
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return nil, false
 	}
 	acc, _, err := h.Client.EnsureAccount(r.Context(), user.Sub)
@@ -54,7 +55,7 @@ func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
 	_, raw, err := h.Client.EnsureAccount(r.Context(), user.Sub)
@@ -62,7 +63,7 @@ func (h *PayHandler) Wallet(w http.ResponseWriter, r *http.Request) {
 		writePayError(w, err)
 		return
 	}
-	writeJSONBytes(w, http.StatusOK, raw)
+	httpx.WriteRaw(w, http.StatusOK, "application/json; charset=utf-8", raw)
 }
 
 // WalletTransactions GET /wallet/transactions：当前登录人的交易流水。
@@ -108,12 +109,12 @@ func (h *PayHandler) walletList(w http.ResponseWriter, r *http.Request, resource
 // 价格来自 qtcloud-pay 商品目录，客户端只读展示；不创建订单。
 func (h *PayHandler) ConsumeQuote(w http.ResponseWriter, r *http.Request) {
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
 	productID := consumeProductID(r.URL.Query().Get("product_id"), r.URL.Query().Get("course"), r.URL.Query().Get("lesson"))
 	if productID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
 		return
 	}
 	product, raw, err := h.Client.GetProduct(r.Context(), productID)
@@ -122,10 +123,10 @@ func (h *PayHandler) ConsumeQuote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !product.Active {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
 		return
 	}
-	writeJSONBytes(w, http.StatusOK, raw)
+	httpx.WriteRaw(w, http.StatusOK, "application/json; charset=utf-8", raw)
 }
 
 // Consume POST /learn/consume：课堂消费扣费。服务端按商品定价，忽略客户端金额；
@@ -147,7 +148,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 	lesson, _ := body["lesson"].(string)
 	productID := consumeProductID(stringField(body, "product_id"), course, lesson)
 	if productID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
 		return
 	}
 	orderID := strings.TrimSpace(stringField(body, "order_id"))
@@ -163,7 +164,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !product.Active {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
 		return
 	}
 	forward := map[string]any{
@@ -177,7 +178,7 @@ func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := json.Marshal(forward)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 	h.relay(w, r, http.MethodPost, "/orders", raw)
@@ -229,16 +230,16 @@ func (h *PayHandler) adminAccount(w http.ResponseWriter, r *http.Request) (ident
 		return identity.User{}, nil, false
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
 		return identity.User{}, nil, false
 	}
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return identity.User{}, nil, false
 	}
 	customerID := strings.TrimSpace(r.URL.Query().Get("customer_id"))
 	if customerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
 		return identity.User{}, nil, false
 	}
 	acc, _, err := h.Client.EnsureAccount(r.Context(), customerID)
@@ -270,7 +271,7 @@ func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		orderID = firstHeader(r, "Idempotency-Key", "X-Idempotency-Key")
 	}
 	if orderID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
 		return
 	}
 	body["order_id"] = orderID
@@ -278,7 +279,7 @@ func (h *PayHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	body["customer_id"] = user.Sub
 	raw, err := json.Marshal(body)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 	h.relay(w, r, http.MethodPost, "/orders", raw)
@@ -296,7 +297,7 @@ func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
 	if id == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
 		return
 	}
 	resp, err := h.Client.Do(r.Context(), http.MethodGet, "/orders/"+url.PathEscape(id), nil)
@@ -309,14 +310,14 @@ func (h *PayHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 		CustomerID string `json:"customer_id"`
 	}
 	if err := json.Unmarshal(resp.Body, &order); err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
+		httpx.WriteJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
 		return
 	}
 	if order.AccountID != acc.ID && order.CustomerID != user.Sub {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 		return
 	}
-	writeJSONBytes(w, resp.StatusCode, resp.Body)
+	httpx.WriteRaw(w, resp.StatusCode, "application/json; charset=utf-8", resp.Body)
 }
 
 // Pay POST /pay：发起渠道支付（微信 JSAPI / 支付宝网页），透传 pay /pay。
@@ -325,7 +326,7 @@ func (h *PayHandler) Pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
 	body, ok := decodeJSONObject(w, r)
@@ -334,12 +335,12 @@ func (h *PayHandler) Pay(w http.ResponseWriter, r *http.Request) {
 	}
 	orderID, _ := body["order_id"].(string)
 	if strings.TrimSpace(orderID) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id required"})
 		return
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 	h.relay(w, r, http.MethodPost, "/pay", raw)
@@ -352,7 +353,7 @@ func (h *PayHandler) PayQuery(w http.ResponseWriter, r *http.Request) {
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
 	if id == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "order id required"})
 		return
 	}
 	h.relay(w, r, http.MethodGet, "/query/"+url.PathEscape(id), nil)
@@ -374,11 +375,11 @@ func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource
 		return
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
 		return
 	}
 	if h.Client == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
 	body, ok := decodeJSONObject(w, r)
@@ -391,7 +392,7 @@ func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource
 	}
 	customerID = strings.TrimSpace(customerID)
 	if customerID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
 		return
 	}
 	delete(body, "customer_id")
@@ -408,7 +409,7 @@ func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 	h.relay(w, r, http.MethodPost, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, raw)
@@ -420,7 +421,7 @@ func (h *PayHandler) relay(w http.ResponseWriter, r *http.Request, method, path 
 		writePayError(w, err)
 		return
 	}
-	writeJSONBytes(w, resp.StatusCode, resp.Body)
+	httpx.WriteRaw(w, resp.StatusCode, "application/json; charset=utf-8", resp.Body)
 }
 
 func decodeJSONObject(w http.ResponseWriter, r *http.Request) (map[string]any, bool) {
@@ -428,7 +429,7 @@ func decodeJSONObject(w http.ResponseWriter, r *http.Request) (map[string]any, b
 	dec.UseNumber()
 	var body map[string]any
 	if err := dec.Decode(&body); err != nil || body == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return nil, false
 	}
 	return body, true
@@ -470,21 +471,21 @@ func writePayError(w http.ResponseWriter, err error) {
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case http.StatusUnauthorized, http.StatusForbidden:
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay authorization failed"})
+			httpx.WriteJSON(w, http.StatusBadGateway, map[string]string{"error": "pay authorization failed"})
 		case http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity:
 			if len(apiErr.Body) > 0 && json.Valid(apiErr.Body) {
-				writeJSONBytes(w, apiErr.StatusCode, apiErr.Body)
+				httpx.WriteRaw(w, apiErr.StatusCode, "application/json; charset=utf-8", apiErr.Body)
 			} else {
-				writeJSON(w, apiErr.StatusCode, map[string]string{"error": apiErr.Code})
+				httpx.WriteJSON(w, apiErr.StatusCode, map[string]string{"error": apiErr.Code})
 			}
 		default:
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
+			httpx.WriteJSON(w, http.StatusBadGateway, map[string]string{"error": "pay upstream unavailable"})
 		}
 		return
 	}
 	if errors.Is(err, pay.ErrUnavailable) {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 		return
 	}
-	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+	httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
 }

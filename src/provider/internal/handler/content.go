@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/quanttide/qtclass-provider/internal/content"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // ContentHandler 下发内容数据：字节来自 content.Source（OSS 或本地目录），
@@ -44,14 +45,8 @@ func (h *ContentHandler) serve(w http.ResponseWriter, load func() ([]byte, error
 	body, err := load()
 	if err != nil {
 		log.Printf("handler: %v", err)
-		writeJSONBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"content unavailable"}`))
+		httpx.WriteRaw(w, http.StatusServiceUnavailable, "application/json; charset=utf-8", []byte(`{"error":"content unavailable"}`))
 		return
 	}
-	writeJSONBytes(w, http.StatusOK, body)
-}
-
-func writeJSONBytes(w http.ResponseWriter, status int, body []byte) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_, _ = w.Write(body)
+	httpx.WriteRaw(w, http.StatusOK, "application/json; charset=utf-8", body)
 }

@@ -1,28 +1,35 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
-	"net/http"
+	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 
 	"github.com/quanttide/qtclass-provider/internal/config"
 	"github.com/quanttide/qtclass-provider/internal/content"
 	"github.com/quanttide/qtclass-provider/internal/handler"
 	"github.com/quanttide/qtclass-provider/internal/learn"
-	"github.com/quanttide/qtclass-provider/internal/middleware"
 	payclient "github.com/quanttide/qtclass-provider/internal/pay"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/server"
 )
 
 func main() {
 	cfg := config.Load()
-	mux, err := buildRouter(cfg)
+	app, err := buildRouter(cfg)
 	if err != nil {
 		log.Fatalf("router: %v", err)
 	}
 	log.Printf("qtclass-provider starting on %s (auth=%s)", cfg.Addr, cfg.AuthBase())
-	if err := http.ListenAndServe(cfg.Addr, middleware.WithCORS(mux)); err != nil {
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := app.Run(ctx, cfg.Addr); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
 }
@@ -32,7 +39,7 @@ func main() {
 // （QTCLASS_CONTENT_BUCKET 的 content/ 前缀），本地与 e2e 用 QTCLASS_CONTENT_DIR 目录直读；
 // 班级核心字段、报名与学习者来自学习云（<API_BASE>/qtcloud-learn）；
 // 身份校验转发 qtcloud-auth。
-func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
+func buildRouter(cfg *config.Config) (*server.App, error) {
 	learnClient := learn.New(cfg.LearnBase())
 	src, err := contentSource(cfg, learnClient)
 	if err != nil {
@@ -50,51 +57,48 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	}
 	payHandler := handler.NewPayHandler(auth, payClient)
 
-	mux := http.NewServeMux()
+	app := server.New()
 
 	// 内容（事实源 OSS content/；本地目录只给开发与测试）
-	mux.HandleFunc("GET /courses", contentHandler.List)
-	mux.HandleFunc("GET /cohorts", contentHandler.Cohorts)
-	mux.HandleFunc("GET /tasks", contentHandler.Tasks)
-	mux.HandleFunc("GET /content", contentHandler.Content)
+	app.Handle("GET /courses", contentHandler.List)
+	app.Handle("GET /cohorts", contentHandler.Cohorts)
+	app.Handle("GET /tasks", contentHandler.Tasks)
+	app.Handle("GET /content", contentHandler.Content)
 
 	// 身份（唯一上游：qtcloud-auth）
-	mux.HandleFunc("GET /me", meHandler.ServeHTTP)
+	app.Handle("GET /me", meHandler.ServeHTTP)
 
 	// 报名（登录后写一条记录；身份以身份云为准）
 	// 后台读全量报名需管理员角色（身份云 role=admin）
-	mux.HandleFunc("POST /enroll", enrollHandler.Enroll)
-	mux.HandleFunc("GET /enrollments", enrollHandler.List)
-	mux.HandleFunc("GET /admin/enrollments", enrollHandler.AdminList)
+	app.Handle("POST /enroll", enrollHandler.Enroll)
+	app.Handle("GET /enrollments", enrollHandler.List)
+	app.Handle("GET /admin/enrollments", enrollHandler.AdminList)
 
 	// 班级写回（管理员；更新学习云 Class，状态只进不退；响应合并侧车展示字段）
-	mux.HandleFunc("PUT /admin/cohorts/{id}", cohortHandler.Update)
+	app.Handle("PUT /admin/cohorts/{id}", cohortHandler.Update)
 
 	// 支付（qtcloud-pay 代理；未配置 QTCLOUD_PAY_API_BASE 或 qtcloud-auth 服务账号凭据时返回 503，不影响既有接口）
-	mux.HandleFunc("GET /wallet", payHandler.Wallet)
-	mux.HandleFunc("GET /wallet/transactions", payHandler.WalletTransactions)
-	mux.HandleFunc("GET /wallet/coupons", payHandler.WalletCoupons)
-	mux.HandleFunc("GET /wallet/vouchers", payHandler.WalletVouchers)
-	mux.HandleFunc("POST /orders", payHandler.CreateOrder)
-	mux.HandleFunc("GET /orders/{id}", payHandler.GetOrder)
-	mux.HandleFunc("POST /pay", payHandler.Pay)
-	mux.HandleFunc("GET /pay/query/{id}", payHandler.PayQuery)
-	mux.HandleFunc("POST /admin/wallet/coupons", payHandler.AdminIssueCoupon)
-	mux.HandleFunc("POST /admin/wallet/vouchers", payHandler.AdminIssueVoucher)
-	mux.HandleFunc("GET /learn/quote", payHandler.ConsumeQuote)
-	mux.HandleFunc("POST /learn/consume", payHandler.Consume)
-	mux.HandleFunc("GET /admin/wallet", payHandler.AdminWallet)
-	mux.HandleFunc("GET /admin/wallet/transactions", payHandler.AdminWalletTransactions)
-	mux.HandleFunc("GET /admin/wallet/coupons", payHandler.AdminWalletCoupons)
-	mux.HandleFunc("GET /admin/wallet/vouchers", payHandler.AdminWalletVouchers)
+	app.Handle("GET /wallet", payHandler.Wallet)
+	app.Handle("GET /wallet/transactions", payHandler.WalletTransactions)
+	app.Handle("GET /wallet/coupons", payHandler.WalletCoupons)
+	app.Handle("GET /wallet/vouchers", payHandler.WalletVouchers)
+	app.Handle("POST /orders", payHandler.CreateOrder)
+	app.Handle("GET /orders/{id}", payHandler.GetOrder)
+	app.Handle("POST /pay", payHandler.Pay)
+	app.Handle("GET /pay/query/{id}", payHandler.PayQuery)
+	app.Handle("POST /admin/wallet/coupons", payHandler.AdminIssueCoupon)
+	app.Handle("POST /admin/wallet/vouchers", payHandler.AdminIssueVoucher)
+	app.Handle("GET /learn/quote", payHandler.ConsumeQuote)
+	app.Handle("POST /learn/consume", payHandler.Consume)
+	app.Handle("GET /admin/wallet", payHandler.AdminWallet)
+	app.Handle("GET /admin/wallet/transactions", payHandler.AdminWalletTransactions)
+	app.Handle("GET /admin/wallet/coupons", payHandler.AdminWalletCoupons)
+	app.Handle("GET /admin/wallet/vouchers", payHandler.AdminWalletVouchers)
 
-	// Health
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok\n"))
-	})
+	app.Healthz(nil)
 
-	return mux, nil
+	app.Use(httpx.CORS{}.Middleware)
+	return app, nil
 }
 
 // contentSource 选内容读取面：

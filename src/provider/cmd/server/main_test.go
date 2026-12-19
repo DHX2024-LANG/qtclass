@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/quanttide/qtclass-provider/internal/config"
-	"github.com/quanttide/qtclass-provider/internal/middleware"
 )
 
 // startMockUpstream 起一个身份云 mock：/userinfo 透传 Authorization 判定，
@@ -40,11 +39,11 @@ func newTestServer(t *testing.T) *httptest.Server {
 		// 内容走合成夹具目录（不引用线上内容快照）
 		ContentDir: filepath.Join("..", "..", "..", "..", "tests", "fixtures", "sample-content"),
 	}
-	mux, err := buildRouter(cfg)
+	app, err := buildRouter(cfg)
 	if err != nil {
 		t.Fatalf("buildRouter: %v", err)
 	}
-	srv := httptest.NewServer(middleware.WithCORS(mux))
+	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(srv.Close)
 	return srv
 }

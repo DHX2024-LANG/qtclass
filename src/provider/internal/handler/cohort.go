@@ -9,6 +9,7 @@ import (
 
 	"github.com/quanttide/qtclass-provider/internal/content"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // CohortHandler 班级写回：更新与状态迁移落学习云 Class，响应合并侧车展示字段。
@@ -31,13 +32,13 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
 		return
 	}
 
 	id := r.PathValue("id")
 	if strings.TrimSpace(id) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "cohort id required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "cohort id required"})
 		return
 	}
 
@@ -45,7 +46,7 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&patch); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 
@@ -59,24 +60,24 @@ func (h *CohortHandler) Update(w http.ResponseWriter, r *http.Request) {
 		var transitionErr *content.CohortTransitionError
 		switch {
 		case errors.Is(err, content.ErrCohortNotFound):
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "cohort not found"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "cohort not found"})
 		case errors.Is(err, content.ErrInvalidStatus):
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid status"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid status"})
 		case errors.Is(err, content.ErrInvalidPatch):
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		case errors.As(err, &transitionErr):
-			writeJSON(w, http.StatusConflict, map[string]string{
+			httpx.WriteJSON(w, http.StatusConflict, map[string]string{
 				"error":  "invalid status transition",
 				"status": transitionErr.From,
 			})
 		case errors.Is(err, content.ErrCohortSave):
 			log.Printf("handler: %v", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "cohort not saved"})
+			httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "cohort not saved"})
 		default:
 			log.Printf("handler: %v", err)
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
+			httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
 		}
 		return
 	}
-	writeJSON(w, http.StatusOK, updated)
+	httpx.WriteJSON(w, http.StatusOK, updated)
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // Enrollment 是对外报名契约的一行（字段名保持不变，内部对应学习云 Enrollment）。
@@ -36,12 +37,6 @@ type adminListResponse struct {
 	Counts      map[string]int `json:"counts"`
 }
 
-func writeJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
-}
-
 // CloudEnrollmentHandler 把报名、我的报名与后台名单代理到学习云，外部契约保持不变。
 type CloudEnrollmentHandler struct {
 	Auth  *identity.Client
@@ -60,11 +55,11 @@ func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) 
 	}
 	var req enrollRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		return
 	}
 	if req.CohortID == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "cohortId required"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "cohortId required"})
 		return
 	}
 	row, created, err := h.Learn.Enroll(r.Context(), req.CohortID, r.Header.Get("Authorization"))
@@ -76,7 +71,7 @@ func (h *CloudEnrollmentHandler) Enroll(w http.ResponseWriter, r *http.Request) 
 	if created {
 		status = http.StatusCreated
 	}
-	writeJSON(w, status, enrollResponse{
+	httpx.WriteJSON(w, status, enrollResponse{
 		Enrollment: Enrollment{
 			Subject:   user.Sub,
 			Username:  row.Username,
@@ -107,7 +102,7 @@ func (h *CloudEnrollmentHandler) List(w http.ResponseWriter, r *http.Request) {
 			CreatedAt: parseLearnTime(row.CreatedAt),
 		})
 	}
-	writeJSON(w, http.StatusOK, listResponse{Enrollments: out})
+	httpx.WriteJSON(w, http.StatusOK, listResponse{Enrollments: out})
 }
 
 // AdminList GET /admin/enrollments：后台看报名。需身份云 role=admin。
@@ -117,7 +112,7 @@ func (h *CloudEnrollmentHandler) AdminList(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if !isAdmin(user) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
 		return
 	}
 	classID := r.URL.Query().Get("cohortId")
@@ -151,7 +146,7 @@ func (h *CloudEnrollmentHandler) AdminList(w http.ResponseWriter, r *http.Reques
 	if counts == nil {
 		counts = map[string]int{}
 	}
-	writeJSON(w, http.StatusOK, adminListResponse{Enrollments: out, Counts: counts})
+	httpx.WriteJSON(w, http.StatusOK, adminListResponse{Enrollments: out, Counts: counts})
 }
 
 func (h *CloudEnrollmentHandler) authenticate(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
@@ -179,31 +174,31 @@ func writeLearnEnrollError(w http.ResponseWriter, err error) {
 	if errors.As(err, &apiErr) {
 		switch apiErr.StatusCode {
 		case http.StatusNotFound:
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "cohort not found"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "cohort not found"})
 		case http.StatusConflict:
-			writeJSON(w, http.StatusConflict, map[string]string{
+			httpx.WriteJSON(w, http.StatusConflict, map[string]string{
 				"error":  "cohort not open for enrollment",
 				"status": apiErr.ClassStatus,
 			})
 		case http.StatusBadRequest:
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 		case http.StatusUnauthorized:
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authorization_required"})
+			httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "authorization_required"})
 		case http.StatusForbidden:
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+			httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
 		default:
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
+			httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
 		}
 		return
 	}
-	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
+	httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "content unavailable"})
 }
 
 func writeLearnReadError(w http.ResponseWriter, err error, message string) {
 	var apiErr *learn.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
 		return
 	}
-	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": message})
+	httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": message})
 }

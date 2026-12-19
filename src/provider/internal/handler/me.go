@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
 )
 
 // MeHandler GET /me：返回当前登录人的账号信息。
@@ -20,7 +21,7 @@ func (h *MeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, user)
+	httpx.WriteJSON(w, http.StatusOK, user)
 }
 
 // writeAuthError 是本服务对外的失败口径：状态码、错误码与挑战头都归 toolkit，
@@ -30,7 +31,7 @@ func writeAuthError(w http.ResponseWriter, err error) {
 	if challenge := identity.WWWAuthenticate(err); challenge != "" {
 		w.Header().Set("WWW-Authenticate", challenge)
 	}
-	writeJSON(w, status, map[string]string{"error": code})
+	httpx.WriteJSON(w, status, map[string]string{"error": code})
 }
 
 // isAdmin 管理员判定只看身份云给的角色，本服务不维护管理员名单。
