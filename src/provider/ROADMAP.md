@@ -23,16 +23,48 @@
 - [ ] 任务状态回写：派发 / 提交 / 退回重做 / 通过，落仓内任务模型
 - [ ] 单元并入任务：课程 = 任务序列，任务 = 小需求 + 动作 + 判定 + 反馈
 
-## 账号与支付接入（未开工）
+## 账号与支付接入（版本规划）
 
 身份统一走 qtcloud-auth（RS256 验签），支付走 qtcloud-pay，形成「身份 → 课程 → 学习 → 付费 → 发券」闭环；身份键 `sub` 同源直连（`auth.sub == learner.user_id == account.customer_id`），不建映射表。设计全文（架构、路由与代理表、概念映射、环境变量、风险与注意点）见 [`docs/dev-guide/auth-pay.md`](docs/dev-guide/auth-pay.md)。
 
-- [ ] Phase 0 准备：网关新增 `/qtcloud-pay` 路由；qtclass 注入 `QTPAY_API_BASE_URL` 与 auth 公钥；pay 起独立实例并打通 DB
-- [ ] Phase 1 账号服务端校验：provider 加 AuthMiddleware（RS256 验签 + `sub` 注入 context），先对非只读接口启用
-- [ ] Phase 2 支付只读接入：PayClient 与钱包查询、流水、券转发路由，客户端钱包页，不影响交易
-- [ ] Phase 3 支付交易接入：`/orders`、`/pay`、按学习扣费、按交付发券，对接微信与支付宝渠道并验证回调入账
-- [ ] Phase 4 客户端支付入口：Site 价目与报名、Lite 任务付费、Studio 运营发券界面
-- [ ] Phase 5 联调与对账：跑 pay 的课堂场景端到端（付费、记额度、扣费、发券），用 `/reconcile/consistency` 与 `/accounts/{id}/statement` 校验
+版本归类：**所有非破坏性更新归 `0.4.5`，破坏性更新归 `0.5.0`**；qtcloud-pay 侧待办统一归其 `0.1.0`。归类口径：新增接口/客户端/配置/文档/测试为非破坏性；替换既有接口鉴权链路、改变既有接口行为/错误码/载荷或提高配置必填为破坏性。
+
+### [0.4.5] — 非破坏性更新（规划中）
+
+当前 `provider/v0.4.5-alpha.1` 的内容侧车移除归入本版。
+
+#### Added
+
+- [ ] 新增 `internal/pay` 客户端：超时、JSON 请求、错误映射、mock 单测；钱包读不做陈旧缓存
+- [ ] 可选配置 `QTPAY_API_BASE_URL` 与 pay 服务凭据；未配置时仅支付路由不可用，既有接口与启动流程不受影响
+- [ ] 支付只读代理：`GET /wallet`、`GET /wallet/transactions`、`GET /wallet/coupons`、`GET /wallet/vouchers`
+- [ ] 钱包接口按 `customer_id = sub` 查询或幂等创建账户；使用现有身份查询取得 `sub`，不改既有令牌校验链
+- [ ] 交易代理：`POST /orders`、`GET /orders/{id}`、`POST /pay`、`GET /pay/query/{id}`
+- [ ] 按学习扣费、按交付发券的代理端点，路径以 qtcloud-pay `0.1.0` 契约为准
+- [ ] 支付渠道异步回调白名单路由：不走用户 JWT 鉴权，不暴露 `X-Admin-Token`
+- [ ] 钱包、订单、扣费、发券的单测与 mock 上游测试
+
+#### Changed
+
+- [ ] 按 qtcloud-pay `0.1.0` 当前代码重核并更新 `docs/dev-guide/auth-pay.md`
+- [ ] 同步 `README.md` 接口表与 `docs/api-references/provider.md`
+- [ ] 清理 `manifests/terraform/fc.tf` 中已废弃的 `QTCLASS_STORE_DRIVER` / `QTCLASS_STORE_PATH`
+- [ ] pay 服务保持独立实例、独立数据库与独立部署，补所需环境变量注入说明
+
+#### Notes
+
+- 不改变 `POST /enroll`、`GET /content`、`/me`、`/admin/*` 等既有接口的行为与错误口径。
+- 前置条件未满足的条目保持未完成；已具备条件的非破坏性条目可按 `0.4.5` 发布。
+- 客户端支付入口（Site 价目与报名、Lite 任务付费、Studio 运营发券界面）归 lite / studio / site 各自版本线。
+
+### [0.5.0] — 破坏性更新（规划中）
+
+- [ ] 统一 `AuthMiddleware`：既有非只读接口从「逐次回查身份云 `/userinfo`」切换为本地 RS256 验签 + `sub` 注入 context；令牌撤销、过期、错误码与 502 口径同步调整
+- [ ] 既有 `/me`、`/enroll`、`/enrollments`、`/admin/enrollments`、`/admin/cohorts/{id}` 统一接入新鉴权中间件，客户端需重新联调
+- [ ] 若业务拍板报名需校验余额或订单：`POST /enroll` 增加付费/额度门槛，改变既有免费报名语义
+- [ ] 若价格或支付字段进入 `/content`：`/content` 载荷升级 `version`（如 v3 → v4），Lite 版本闸门需同步升级
+- [ ] 若决定将部分支付配置改为启动必填（未配置即失败）：既有部署需补环境变量
+- [ ] 清理旧鉴权兼容路径或旧错误码映射
 
 业务口径：付费不是买断课程，是记入账户额度、随学习进度逐次扣除、按交付发券；G、B 端维持询价洽谈，不走在线支付。
 
