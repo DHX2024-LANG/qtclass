@@ -53,6 +53,7 @@
 - [x] 任务生命周期 `status` 与学员进度分离：`taskProgress` 默认 `todo`（进度后续归学习云）
 - [x] `/tasks` 与 `/content` 统一任务源，外部载荷与 `version=3` 不变
 - [x] 上线验证（2026-12-19）：qtclass-provider `alpha.5` 与 qtcloud-crowd-provider `alpha.5` 已部署；众包 `published` 返回 10 本任务书，qtclass `/tasks` 与 `/content` 正常下发（10 本，`version=3`）
+- [x] 上线验证（2026-12-19）：qtcloud-crowd-provider `alpha.6`（无 `/api` 前缀）与 qtclass-provider `alpha.2` 已部署；`/qtcloud-crowd/tasks` 与 `/qtclass/tasks`、`/content` 正常（10 本，`version=3`）
 - [ ] 实践交付提交/验收写回经 qtclass-provider 转发 qtcloud-crowd（与「实践交付触发点」同批）
 
 #### Added（课堂消费）
