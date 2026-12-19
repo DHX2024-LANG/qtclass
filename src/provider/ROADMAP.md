@@ -52,6 +52,7 @@
 - [x] 众包任务客户端超时 5 秒、60 秒缓存、失败陈旧降级；众包不可用/不合约时回退侧车 `crowd/tasks.json`，迁移期不断供
 - [x] 任务生命周期 `status` 与学员进度分离：`taskProgress` 默认 `todo`（进度后续归学习云）
 - [x] `/tasks` 与 `/content` 统一任务源，外部载荷与 `version=3` 不变
+- [x] 上线验证（2026-12-19）：qtclass-provider `alpha.5` 与 qtcloud-crowd-provider `alpha.5` 已部署；众包 `published` 返回 10 本任务书，qtclass `/tasks` 与 `/content` 正常下发（10 本，`version=3`）
 - [ ] 迁移完成后下线侧车 `crowd/tasks.json` 与回退路径（归 0.5.0 或后续清理）
 - [ ] 实践交付提交/验收写回经 qtclass-provider 转发 qtcloud-crowd（与「实践交付触发点」同批）
 
