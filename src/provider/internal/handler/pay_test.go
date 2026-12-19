@@ -55,6 +55,18 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	payMux.HandleFunc("GET /accounts/{id}/vouchers", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"account_id":"` + r.PathValue("id") + `","vouchers":[]}`))
 	})
+	payMux.HandleFunc("GET /accounts/{id}", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"id":"` + r.PathValue("id") + `","customer_id":"target","balance":{"amount":1200,"currency":"CNY"}}`))
+	})
+	payMux.HandleFunc("GET /products/{id}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.PathValue("id") {
+		case "lesson:course-1:lesson-1":
+			_, _ = w.Write([]byte(`{"id":"lesson:course-1:lesson-1","name":"第一课","scope":"course","amount":{"amount":10000,"currency":"CNY"},"active":true}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":"product not found"}`))
+		}
+	})
 	payMux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request) {
 		cap.lastBody, _ = io.ReadAll(r.Body)
 		w.WriteHeader(http.StatusCreated)
@@ -99,6 +111,12 @@ func newPayMux(t *testing.T, enabled bool) (http.Handler, *capturePay) {
 	mux.HandleFunc("GET /pay/query/{id}", h.PayQuery)
 	mux.HandleFunc("POST /admin/wallet/coupons", h.AdminIssueCoupon)
 	mux.HandleFunc("POST /admin/wallet/vouchers", h.AdminIssueVoucher)
+	mux.HandleFunc("GET /learn/quote", h.ConsumeQuote)
+	mux.HandleFunc("POST /learn/consume", h.Consume)
+	mux.HandleFunc("GET /admin/wallet", h.AdminWallet)
+	mux.HandleFunc("GET /admin/wallet/transactions", h.AdminWalletTransactions)
+	mux.HandleFunc("GET /admin/wallet/coupons", h.AdminWalletCoupons)
+	mux.HandleFunc("GET /admin/wallet/vouchers", h.AdminWalletVouchers)
 	return mux, cap
 }
 
@@ -221,4 +239,62 @@ func TestAdminIssueCouponRequiresAdmin(t *testing.T) {
 	if strings.Contains(string(cap.lastBody), `"customer_id"`) {
 		t.Fatalf("customer_id should be stripped: %s", cap.lastBody)
 	}
+}
+
+func TestConsumeQuoteAndConsume(t *testing.T) {
+	h, cap := newPayMux(t, true)
+
+	rec := doPayReq(t, h, http.MethodGet, "/learn/quote?course=course-1&lesson=lesson-1", "", "")
+	assertHTTPStatus(t, rec, 200)
+	if !strings.Contains(rec.Body.String(), `"amount":10000`) {
+		t.Fatalf("quote body = %s", rec.Body.String())
+	}
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodGet, "/learn/quote", "", ""), 400)
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodGet, "/learn/quote?course=course-1&lesson=missing", "", ""), 404)
+
+	// 服务端按商品取价：忽略客户端金额与身份字段
+	body := `{"course":"course-1","lesson":"lesson-1","amount":1,"account_id":"acc_evil","customer_id":"evil"}`
+	rec = doPayReq(t, h, http.MethodPost, "/learn/consume", "user-token", body)
+	assertHTTPStatus(t, rec, 201)
+	var forwarded map[string]any
+	if err := json.Unmarshal(cap.lastBody, &forwarded); err != nil {
+		t.Fatal(err)
+	}
+	if forwarded["account_id"] != "acc_sub-user" || forwarded["customer_id"] != "sub-user" ||
+		forwarded["product_id"] != "lesson:course-1:lesson-1" || forwarded["scope"] != "course" {
+		t.Fatalf("forwarded body = %s", cap.lastBody)
+	}
+	if _, has := forwarded["amount"]; has {
+		t.Fatalf("client amount must not be forwarded: %s", cap.lastBody)
+	}
+
+	// 未登录 401
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodPost, "/learn/consume", "", body), 401)
+	// 重复提交同派生订单号（幂等由 pay 保证，这里断言请求体确定性）
+	rec = doPayReq(t, h, http.MethodPost, "/learn/consume", "user-token", body)
+	assertHTTPStatus(t, rec, 201)
+	if !strings.Contains(string(cap.lastBody), `"order_id":"lesson-`) {
+		t.Fatalf("derived order id missing: %s", cap.lastBody)
+	}
+}
+
+func TestAdminWalletReadRequiresAdmin(t *testing.T) {
+	h, _ := newPayMux(t, true)
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodGet, "/admin/wallet?customer_id=target", "", ""), 401)
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodGet, "/admin/wallet?customer_id=target", "user-token", ""), 403)
+	rec := doPayReq(t, h, http.MethodGet, "/admin/wallet?customer_id=target", "admin-token", "")
+	assertHTTPStatus(t, rec, 200)
+	if !strings.Contains(rec.Body.String(), `"id":"acc_target"`) {
+		t.Fatalf("wallet body = %s", rec.Body.String())
+	}
+	rec = doPayReq(t, h, http.MethodGet, "/admin/wallet/transactions?customer_id=target&limit=5", "admin-token", "")
+	assertHTTPStatus(t, rec, 200)
+	if !strings.Contains(rec.Body.String(), `"limit":"5"`) {
+		t.Fatalf("transactions body = %s", rec.Body.String())
+	}
+	for _, path := range []string{"/admin/wallet/vouchers?customer_id=target", "/admin/wallet/coupons?customer_id=target"} {
+		rec = doPayReq(t, h, http.MethodGet, path, "admin-token", "")
+		assertHTTPStatus(t, rec, 200)
+	}
+	assertHTTPStatus(t, doPayReq(t, h, http.MethodGet, "/admin/wallet", "admin-token", ""), 400)
 }

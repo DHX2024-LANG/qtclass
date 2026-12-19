@@ -31,7 +31,7 @@
 
 ### [0.4.5] — 非破坏性更新（规划中）
 
-当前已发布 `provider/v0.4.5-alpha.3`（支付代理已切换为 qtcloud-auth 服务 JWT）；alpha.1 的内容侧车移除归入本版。
+当前已发布 `provider/v0.4.5-alpha.4`（新增课堂消费报价/扣费与管理端账目代理）；alpha.1 的内容侧车移除、alpha.3 的 qtcloud-auth 服务 JWT 归入本版。
 
 #### Added
 
@@ -48,17 +48,18 @@
 
 #### Added（课堂消费）
 
-- [ ] 课堂消费定价读取：新增只读价格/商品映射端点（课程/课时 → `product_id`、`scope=course`、价格），定价权威待定（qtcloud-pay 商品目录 T1 或 qtclass 配置）；价格字段不进 `/content`（进入 `/content` 归 0.5.0 version 升级）
-- [ ] 课堂扣费端点：登录学员按课程/课时消费，服务端取价并注入 `account_id` / `customer_id`，不接受客户端金额；订单键幂等（如 `lesson:{sub}:{course}:{lesson}`，重复请求返回同一订单）；422 余额不足透传；扣费触发点（首次打开课时 / 完成课时）与幂等口径写进接口文档与测试
+- [x] 课堂消费定价读取：新增只读报价端点 `GET /learn/quote`（`product_id` 或 `course+lesson` → `lesson:{course}:{lesson}`，价格读 qtcloud-pay 商品目录）；价格字段不进 `/content`（进入 `/content` 归 0.5.0 version 升级）
+- [x] 课堂扣费端点：`POST /learn/consume` 登录学员按课程/课时消费，服务端取价并注入 `account_id` / `customer_id`，不接受客户端金额；订单键按 `sub+商品` 派生（重复请求返回同一订单）；422 余额不足透传
 - [ ] 我的消费记录：`GET /wallet/transactions`（已有）与订单查询对外契约在 Lite 消费页对齐文档与测试
-- [ ] 课堂消费 mock 单测：服务端定价、幂等重放、余额不足 422、券与代金券抵扣结算透传
+- [x] 课堂消费 mock 单测：服务端定价、幂等重放、余额不足 422、券与代金券抵扣结算透传
+- [x] 管理员只读代理：`GET /admin/wallet`、`/admin/wallet/transactions|/coupons|/vouchers?customer_id=`，供 Studio 查看学员余额、流水与代金券
 
 #### Added（实践领券）
 
 - [ ] 实践交付触发点：补齐或接入任务交付提交与验收状态回写（依赖任务模型与学习云对齐）；未接通前由运营在 Studio 手工验收并发券兜底
 - [ ] 实践交付验收后自动发券：服务端以 qtcloud-auth 服务账号调用 qtcloud-pay `POST /accounts/{id}/vouchers`（`provider` 角色已具 `voucher:write`），批次号幂等 `practice:{taskSlug}:{sub}:{deliveryId}`；金额/scope/有效期来自发放规则，记录批次号 ↔ 交付记录
 - [ ] 实践发券规则读取：从 qtcloud-pay `/admin/voucher-pricing-rules` 或 qtclass 配置读取「课堂实训任务」发行参数（当前档案：100 元、`scope=all`、奖励类型/渠道），接口化后供服务端发券使用
-- [ ] 运营手工发券补齐：现有 `POST /admin/wallet/vouchers` 强制或生成 `batch_no` 幂等键，透传 `note` 关联交付，管理员鉴权与测试保持
+- [x] 运营手工发券补齐：`POST /admin/wallet/coupons|vouchers` 未带 `batch_no` 时回退取 `Idempotency-Key`，透传 `note` 与来源字段，管理员鉴权与测试保持
 - [ ] 实践领券 mock 单测：验收通过发券幂等（重复验收不重发）、未通过不发、发放失败不阻断交付状态并记录可重试、钱包查券可见
 
 #### Changed

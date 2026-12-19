@@ -7,6 +7,7 @@ import 'cohort_screen.dart';
 import 'course_list_screen.dart';
 import 'home_screen.dart';
 import 'practice_screen.dart';
+import 'wallet_admin_screen.dart';
 
 /// 工作台外壳 — 固定侧边栏 + 弹性内容区。
 ///
@@ -20,6 +21,7 @@ class WorkspaceShell extends StatefulWidget {
     this.courseListScreen,
     this.cohortScreen,
     this.practiceScreen,
+    this.walletScreen,
   });
 
   /// 测试注入用；缺省走真实页面。
@@ -27,6 +29,7 @@ class WorkspaceShell extends StatefulWidget {
   final Widget? courseListScreen;
   final Widget? cohortScreen;
   final Widget? practiceScreen;
+  final Widget? walletScreen;
 
   @override
   State<WorkspaceShell> createState() => _WorkspaceShellState();
@@ -36,12 +39,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   int _index = 0;
   final GlobalKey<NavigatorState> _cohortNavKey = GlobalKey<NavigatorState>();
 
-  static const _labels = ['首页', '课程', '班级', '实践'];
+  static const _labels = ['首页', '课程', '班级', '实践', '账目'];
   static const _icons = [
     Icons.home_outlined,
     Icons.menu_book_outlined,
     Icons.groups_outlined,
     Icons.assignment_outlined,
+    Icons.account_balance_wallet_outlined,
   ];
 
   void _go(int index) => setState(() => _index = index);
@@ -80,7 +84,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         widget.cohortScreen ??
         _nested(const CohortScreen(), key: _cohortNavKey);
     final practice = widget.practiceScreen ?? _nested(const PracticeScreen());
-    final pages = [home, courses, cohorts, practice];
+    final wallet =
+        widget.walletScreen ?? _nested(const WalletAdminScreen());
+    final pages = [home, courses, cohorts, practice, wallet];
 
     return Scaffold(
       body: LayoutBuilder(
@@ -156,6 +162,9 @@ class _Sidebar extends StatelessWidget {
                   _navItem(context, 1),
                   _navItem(context, 2),
                   _navItem(context, 3),
+                  const SizedBox(height: 8),
+                  if (!compact) const _GroupLabel('运营'),
+                  _navItem(context, 4),
                 ],
               ),
             ),

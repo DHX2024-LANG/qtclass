@@ -367,7 +367,13 @@ Authorization: Bearer <token>
 | POST | `/pay` | 透传 qtcloud-pay `POST /pay`（body 含 `order_id` / `amount` / `subject` 等） |
 | GET | `/pay/query/{id}` | 映射到 qtcloud-pay `GET /query/{order_id}` |
 | POST | `/admin/wallet/coupons` | 按 `customer_id` 给指定学员发优惠券（需 `role=admin`）；其余字段透传 pay `/accounts/{id}/coupons` |
-| POST | `/admin/wallet/vouchers` | 按 `customer_id` 给指定学员发代金券（需 `role=admin`） |
+| POST | `/admin/wallet/vouchers` | 按 `customer_id` 给指定学员发代金券（需 `role=admin`）；未带 `batch_no` 时取 `Idempotency-Key` |
+| GET | `/admin/wallet` | 管理员按 `customer_id` 查看指定学员账户与余额 |
+| GET | `/admin/wallet/transactions` | 管理员按 `customer_id` 查看指定学员交易流水 |
+| GET | `/admin/wallet/coupons` | 管理员按 `customer_id` 查看指定学员优惠券 |
+| GET | `/admin/wallet/vouchers` | 管理员按 `customer_id` 查看指定学员代金券 |
+| GET | `/learn/quote` | 课堂消费报价：`product_id` 或 `course+lesson` 从 qtcloud-pay 商品目录取价（`lesson:{course}:{lesson}`） |
+| POST | `/learn/consume` | 课堂消费扣费：登录学员按课程/课时消费，服务端按商品取价并注入账户/客户，忽略客户端金额；订单号缺省按 `sub+商品` 派生幂等 |
 
 - 金额与载荷形状按 qtcloud-pay 当前契约透传（订单 `amount` 为结构化 `money.Money`：`{"amount": 整数分, "currency": "CNY"}`；渠道 `/pay` 的 `amount` 为元）。
 - 错误口径：pay 的 400 / 404 / 409 / 422 原样透传；pay 401 / 403 统一回 `502` `{"error":"pay authorization failed"}`；其他上游故障回 `502` `{"error":"pay upstream unavailable"}`；网络不可达或未配置回 `503` `{"error":"pay unavailable"}`。

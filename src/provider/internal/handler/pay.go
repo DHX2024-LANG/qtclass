@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -100,6 +102,151 @@ func (h *PayHandler) walletList(w http.ResponseWriter, r *http.Request, resource
 		return
 	}
 	h.relay(w, r, http.MethodGet, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, nil)
+}
+
+// ConsumeQuote GET /learn/quote：课堂消费报价（按商品 id 或 course+lesson 派生）。
+// 价格来自 qtcloud-pay 商品目录，客户端只读展示；不创建订单。
+func (h *PayHandler) ConsumeQuote(w http.ResponseWriter, r *http.Request) {
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return
+	}
+	productID := consumeProductID(r.URL.Query().Get("product_id"), r.URL.Query().Get("course"), r.URL.Query().Get("lesson"))
+	if productID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
+		return
+	}
+	product, raw, err := h.Client.GetProduct(r.Context(), productID)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	if !product.Active {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
+		return
+	}
+	writeJSONBytes(w, http.StatusOK, raw)
+}
+
+// Consume POST /learn/consume：课堂消费扣费。服务端按商品定价，忽略客户端金额；
+// 订单号缺省按 sub + 商品派生（同一学员同一商品幂等），也可用 order_id 或 Idempotency-Key 指定。
+func (h *PayHandler) Consume(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
+	acc, ok := h.resolveAccount(w, r, user)
+	if !ok {
+		return
+	}
+	body, ok := decodeJSONObject(w, r)
+	if !ok {
+		return
+	}
+	course, _ := body["course"].(string)
+	lesson, _ := body["lesson"].(string)
+	productID := consumeProductID(stringField(body, "product_id"), course, lesson)
+	if productID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "product_id or course+lesson required"})
+		return
+	}
+	orderID := strings.TrimSpace(stringField(body, "order_id"))
+	if orderID == "" {
+		orderID = firstHeader(r, "Idempotency-Key", "X-Idempotency-Key")
+	}
+	if orderID == "" {
+		orderID = derivedOrderID("lesson", user.Sub, productID)
+	}
+	product, _, err := h.Client.GetProduct(r.Context(), productID)
+	if err != nil {
+		writePayError(w, err)
+		return
+	}
+	if !product.Active {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
+		return
+	}
+	forward := map[string]any{
+		"order_id":    orderID,
+		"account_id":  acc.ID,
+		"customer_id": user.Sub,
+		"product_id":  productID,
+	}
+	if product.Scope != "" {
+		forward["scope"] = product.Scope
+	}
+	raw, err := json.Marshal(forward)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
+		return
+	}
+	h.relay(w, r, http.MethodPost, "/orders", raw)
+}
+
+// AdminWallet GET /admin/wallet?customer_id=：管理员查看指定学员账户与余额。
+func (h *PayHandler) AdminWallet(w http.ResponseWriter, r *http.Request) {
+	_, acc, ok := h.adminAccount(w, r)
+	if !ok {
+		return
+	}
+	h.relay(w, r, http.MethodGet, "/accounts/"+url.PathEscape(acc.ID), nil)
+}
+
+// AdminWalletTransactions GET /admin/wallet/transactions?customer_id=：管理员查看指定学员交易流水。
+func (h *PayHandler) AdminWalletTransactions(w http.ResponseWriter, r *http.Request) {
+	_, acc, ok := h.adminAccount(w, r)
+	if !ok {
+		return
+	}
+	path := "/accounts/" + url.PathEscape(acc.ID) + "/transactions"
+	if q := r.URL.RawQuery; q != "" {
+		path += "?" + q
+	}
+	h.relay(w, r, http.MethodGet, path, nil)
+}
+
+// AdminWalletCoupons GET /admin/wallet/coupons?customer_id=：管理员查看指定学员优惠券。
+func (h *PayHandler) AdminWalletCoupons(w http.ResponseWriter, r *http.Request) {
+	h.adminWalletList(w, r, "coupons")
+}
+
+// AdminWalletVouchers GET /admin/wallet/vouchers?customer_id=：管理员查看指定学员代金券。
+func (h *PayHandler) AdminWalletVouchers(w http.ResponseWriter, r *http.Request) {
+	h.adminWalletList(w, r, "vouchers")
+}
+
+func (h *PayHandler) adminWalletList(w http.ResponseWriter, r *http.Request, resource string) {
+	_, acc, ok := h.adminAccount(w, r)
+	if !ok {
+		return
+	}
+	h.relay(w, r, http.MethodGet, "/accounts/"+url.PathEscape(acc.ID)+"/"+resource, nil)
+}
+
+func (h *PayHandler) adminAccount(w http.ResponseWriter, r *http.Request) (identity.User, *pay.Account, bool) {
+	user, ok := h.authenticate(w, r)
+	if !ok {
+		return identity.User{}, nil, false
+	}
+	if !isAdmin(user) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "admin required"})
+		return identity.User{}, nil, false
+	}
+	if h.Client == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pay unavailable"})
+		return identity.User{}, nil, false
+	}
+	customerID := strings.TrimSpace(r.URL.Query().Get("customer_id"))
+	if customerID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "customer_id required"})
+		return identity.User{}, nil, false
+	}
+	acc, _, err := h.Client.EnsureAccount(r.Context(), customerID)
+	if err != nil {
+		writePayError(w, err)
+		return identity.User{}, nil, false
+	}
+	return user, acc, true
 }
 
 // CreateOrder POST /orders：下单并结算。account_id/customer_id 由服务端注入，
@@ -249,6 +396,11 @@ func (h *PayHandler) adminIssue(w http.ResponseWriter, r *http.Request, resource
 	}
 	delete(body, "customer_id")
 	delete(body, "customerId")
+	if _, has := body["batch_no"]; !has {
+		if key := firstHeader(r, "Idempotency-Key", "X-Idempotency-Key"); key != "" {
+			body["batch_no"] = key
+		}
+	}
 	acc, _, err := h.Client.EnsureAccount(r.Context(), customerID)
 	if err != nil {
 		writePayError(w, err)
@@ -289,6 +441,28 @@ func firstHeader(r *http.Request, names ...string) string {
 		}
 	}
 	return ""
+}
+
+func stringField(body map[string]any, key string) string {
+	value, _ := body[key].(string)
+	return strings.TrimSpace(value)
+}
+
+func consumeProductID(productID, course, lesson string) string {
+	productID = strings.TrimSpace(productID)
+	if productID != "" {
+		return productID
+	}
+	course, lesson = strings.TrimSpace(course), strings.TrimSpace(lesson)
+	if course == "" || lesson == "" {
+		return ""
+	}
+	return "lesson:" + course + ":" + lesson
+}
+
+func derivedOrderID(prefix, subject, productID string) string {
+	sum := sha256.Sum256([]byte(subject + "|" + productID))
+	return prefix + "-" + hex.EncodeToString(sum[:16])
 }
 
 func writePayError(w http.ResponseWriter, err error) {

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.4.5-alpha.4] - 2026-12-19
+
+### Added
+
+- 课堂消费：`GET /learn/quote` 按 `product_id` 或 `course+lesson`（派生 `lesson:{course}:{lesson}`）读取 qtcloud-pay 商品定价
+- 课堂扣费：`POST /learn/consume` 由服务端按商品取价并注入账户/客户，忽略客户端金额；订单号缺省按学员+商品派生幂等键，也支持 `order_id` / `Idempotency-Key`
+- 管理员只读代理：`GET /admin/wallet`、`/admin/wallet/transactions|/coupons|/vouchers?customer_id=`，供 Studio 查看指定学员账目
+- 运营发券幂等：`POST /admin/wallet/coupons|vouchers` 未带 `batch_no` 时回退取 `Idempotency-Key` 请求头
+
 ## [0.4.5-alpha.3] - 2026-12-19
 
 ### Changed

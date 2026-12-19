@@ -4,6 +4,7 @@ export const ROUTE_PATHS = {
   classroom: '/',
   mine: '/mine',
   profile: '/mine/profile',
+  wallet: '/mine/wallet',
   taskItem: '/tasks/:slug',
   lessonItem: '/lessons/:name',
   courseItem: '/courses/:slug',

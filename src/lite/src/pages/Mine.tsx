@@ -66,6 +66,14 @@ function Mine() {
         </div>
       )}
 
+      {loggedIn && (
+        <div className="mineCard">
+          <Link to={ROUTE_PATHS.wallet} className="liteLink">
+            我的钱包（余额、代金券与消费记录）
+          </Link>
+        </div>
+      )}
+
       <div className="mineCard">
         <Link to={ROUTE_PATHS.feedback} className="liteLink">
           反馈

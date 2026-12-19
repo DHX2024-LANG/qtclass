@@ -81,6 +81,12 @@ func buildRouter(cfg *config.Config) (*http.ServeMux, error) {
 	mux.HandleFunc("GET /pay/query/{id}", payHandler.PayQuery)
 	mux.HandleFunc("POST /admin/wallet/coupons", payHandler.AdminIssueCoupon)
 	mux.HandleFunc("POST /admin/wallet/vouchers", payHandler.AdminIssueVoucher)
+	mux.HandleFunc("GET /learn/quote", payHandler.ConsumeQuote)
+	mux.HandleFunc("POST /learn/consume", payHandler.Consume)
+	mux.HandleFunc("GET /admin/wallet", payHandler.AdminWallet)
+	mux.HandleFunc("GET /admin/wallet/transactions", payHandler.AdminWalletTransactions)
+	mux.HandleFunc("GET /admin/wallet/coupons", payHandler.AdminWalletCoupons)
+	mux.HandleFunc("GET /admin/wallet/vouchers", payHandler.AdminWalletVouchers)
 
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

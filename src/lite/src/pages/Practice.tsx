@@ -19,6 +19,10 @@ function Practice() {
 
         {tasks.length === 0 && <p className="todayHint">货架当前为空。</p>}
 
+        <p className="practiceRewardHint">
+          任务交付验收通过后，代金券发放到 <Link to="/mine/wallet">我的钱包</Link>。
+        </p>
+
         <div className="learnGrid">
           {tasks.map((task) => (
             <Link

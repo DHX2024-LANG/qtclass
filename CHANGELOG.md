@@ -6,6 +6,7 @@
 
 ### 变更
 
+- 课堂消费与实践领券 alpha：provider/v0.4.5-alpha.4（课堂报价/扣费、管理员只读账目、发券幂等）、lite/v0.6.2-alpha.1（钱包、代金券、课时消费）、studio/v0.3.2-alpha.1（学员账目、实践发券）
 - provider/v0.4.5-alpha.1：彻底移除 `course-meta.json` 与 `lesson-display.json` 侧车，课程展示元数据与课时展示投影全部归课程云实体；`/content` 上架口径收敛为 `Course.online` + `Lesson.status`
 - provider/v0.4.4-alpha.3：班级载荷透传学习云 Class 时间戳；内容侧车与课程云对齐（课时标题、课程简介、图标/徽章与课时类型元数据），移除失真的时长与虚构在学人数
 - provider/v0.4.4-alpha.2：清理旧报名本地 store 与班级侧车核心写入逻辑，班级与报名统一以学习云为唯一事实源；更新文档与测试

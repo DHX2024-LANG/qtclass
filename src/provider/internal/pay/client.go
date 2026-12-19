@@ -27,6 +27,21 @@ type Account struct {
 	CustomerID string `json:"customer_id"`
 }
 
+// Money 是支付云结构化金额（整数分 + 币种）。
+type Money struct {
+	Amount   int64  `json:"amount"`
+	Currency string `json:"currency"`
+}
+
+// Product 是支付云商品目录条目（权威定价）。
+type Product struct {
+	ID     string `json:"id"`
+	Name   string `json:"name,omitempty"`
+	Scope  string `json:"scope"`
+	Amount Money  `json:"amount"`
+	Active bool   `json:"active"`
+}
+
 // APIError 是支付云返回的非 2xx 响应。
 type APIError struct {
 	StatusCode int
@@ -78,6 +93,23 @@ func (c *Client) EnsureAccount(ctx context.Context, customerID string) (*Account
 		return nil, nil, fmt.Errorf("pay: invalid account response")
 	}
 	return &acc, resp.Body, nil
+}
+
+// GetProduct 查询商品目录（课堂消费定价）。
+func (c *Client) GetProduct(ctx context.Context, productID string) (*Product, []byte, error) {
+	productID = strings.TrimSpace(productID)
+	if productID == "" {
+		return nil, nil, errors.New("pay: product id required")
+	}
+	resp, err := c.Do(ctx, http.MethodGet, "/products/"+url.PathEscape(productID), nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	var product Product
+	if err := json.Unmarshal(resp.Body, &product); err != nil || product.ID == "" {
+		return nil, nil, fmt.Errorf("pay: invalid product response")
+	}
+	return &product, resp.Body, nil
 }
 
 // Do 向支付云发起请求；2xx 返回原始响应，非 2xx 返回 *APIError。
