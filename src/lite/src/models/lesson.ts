@@ -26,6 +26,8 @@ export interface Lesson {
   sourceLessonId?: LessonId
   /** 课时展示路由短名 */
   name: string
+  /** 课堂课时顺序：课程云课程阶段（stages）里课时出现的先后，缺省时按短名排 */
+  sortOrder?: number
   /** 所属课程键（课程云 Course.name） */
   course: CourseKey
   status: LessonStatus
@@ -45,7 +47,15 @@ export interface Lesson {
 }
 
 export function allLessons(): Lesson[] {
-  return currentContent().lessons.slice().sort((a, b) => a.name.localeCompare(b.name))
+  return currentContent()
+    .lessons.slice()
+    .sort((a, b) => {
+      // 顺序事实源是课程云的课程阶段编排，课堂不再按短名猜先后
+      const left = a.sortOrder ?? Number.MAX_SAFE_INTEGER
+      const right = b.sortOrder ?? Number.MAX_SAFE_INTEGER
+      if (left !== right) return left - right
+      return a.name.localeCompare(b.name)
+    })
 }
 
 export function getLesson(name: string): Lesson | undefined {

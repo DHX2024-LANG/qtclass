@@ -249,6 +249,7 @@ function validateLesson(raw: unknown, path: string): void {
   for (const key of ['kicker', 'phase', 'lede', 'tip', 'foot']) {
     optionalString(lesson, key, path)
   }
+  optionalNumber(lesson, 'sortOrder', path)
   validateLessonContent(lesson.content, `${path}.content`)
   expectArray(lesson.scenes, `${path}.scenes`).forEach((item, i) =>
     validateScene(item, `${path}.scenes[${i}]`),

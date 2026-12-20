@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.6.2-alpha.2] - 2026-12-21
+
+### Fixed
+
+- 课时顺序改按 provider 下发的 `sortOrder`（课程云课程阶段编排），不再按课时短名 `name` 字母序；载荷不带 `sortOrder` 时退回短名排序，兼容旧载荷
+
 ## [0.6.2-alpha.1] - 2026-12-19
 
 ### Added
