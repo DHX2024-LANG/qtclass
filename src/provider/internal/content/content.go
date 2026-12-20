@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"sync"
 
 	"github.com/quanttide/qtclass-provider/internal/learn"
@@ -95,6 +96,9 @@ type liteLessonPayload struct {
 	Scenes         []course.Scene     `json:"scenes"`
 	Criteria       []course.Criterion `json:"criteria"`
 	Steps          json.RawMessage    `json:"steps,omitempty"`
+	// SortOrder 是课堂课时顺序：取课程云课程阶段（stages）里课时出现的先后；
+	// 不在任何阶段的课时沿用课程云返回顺序，排在后面。
+	SortOrder int `json:"sortOrder"`
 }
 
 type liteLessonContent struct {
@@ -366,6 +370,31 @@ func (a *aggregate) Content() ([]byte, error) {
 		})
 	}
 
+	// 课时顺序以课程云课程实体里的阶段编排为准：stages 里 lessonIds 的先后就是课堂的课时顺序。
+	// 未进任何阶段的课时沿用课程云返回顺序（课程云按 id 数值升序），排在已知顺序之后。
+	orderOf := map[string]int{}
+	seq := 0
+	for _, c := range courses {
+		if !c.Online {
+			continue
+		}
+		for _, st := range c.Stages {
+			for _, lessonID := range st.LessonIDs {
+				if _, ok := orderOf[lessonID]; !ok {
+					orderOf[lessonID] = seq
+					seq++
+				}
+			}
+		}
+	}
+	for _, l := range lessons {
+		if _, ok := orderOf[l.ID]; !ok {
+			orderOf[l.ID] = seq
+			seq++
+		}
+	}
+	sort.SliceStable(lessons, func(i, j int) bool { return orderOf[lessons[i].ID] < orderOf[lessons[j].ID] })
+
 	liteLessons := []liteLessonPayload{}
 	for _, l := range lessons {
 		key, ok := keyOfCourseID[l.CourseID]
@@ -400,7 +429,7 @@ func (a *aggregate) Content() ([]byte, error) {
 		liteLessons = append(liteLessons, liteLessonPayload{
 			ID: name, SourceLessonID: l.ID, Name: name, Course: key,
 			Status: l.Status, Kicker: l.Kicker, Phase: l.Phase, Lede: l.Lede,
-			Tip: l.Tip, Foot: l.Foot,
+			Tip: l.Tip, Foot: l.Foot, SortOrder: orderOf[l.ID],
 			Content: liteLessonContent{
 				ID: l.ID, CourseID: l.CourseID, Title: title, Description: l.Description,
 				Status: l.Status, Criteria: lessonCriteria,

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.5.0-alpha.5] - 2026-12-21
+
+### Changed
+
+- `/content` 课时载荷新增 `sortOrder`：顺序取课程云课程实体的阶段编排（`stages.lessonIds` 的先后），未进任何阶段的课时沿用课程云返回顺序排在后面；`lessons` 数组本身也按该顺序排列
+
 ## [0.5.0-alpha.4] - 2026-12-19
 
 ### Changed
