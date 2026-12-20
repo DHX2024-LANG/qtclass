@@ -107,7 +107,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 |------|------|------|------|
 | Course / Lesson / Scene / Criterion | 课程云 | OSS `qtcloud-course-provider` | 课程云写入面，`role=admin` |
 | 课程展示与编排元数据（icon / badge / difficulty / audience / modules / stages） | 课程云 | `Course` 实体（`courses.json`） | 课程云写入面，`role=admin` |
-| 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
+| 课时展示投影（liteId / kicker / phase / lede / steps / tip / foot / type / duration）与课时顺序（课程阶段 `stages` → `sortOrder`） | 课程云 | `Lesson` 实体（`lessons.json`） | 课程云写入面，`role=admin` |
 | 上架开关（`Course.online` / `Lesson.status`） | 课程云 | `courses.json` / `lessons.json` | 课程云写入面 |
 | 众包任务 | qtcloud-crowd | 众包云数据（`published` 任务） | 众包 provider API；教师/运营写众包任务 |
 | 示例、班级展示投影 | qtclass 侧车 | `course/examples.json`、`learn/` | 桶直改（示例）；班级展示投影只读；核心字段与报名走学习云 |
@@ -120,7 +120,7 @@ qtclass provider 聚合课程云、学习云及自身侧车数据，服务 Studi
 
 - **课程内容** → 课程云写入面（`POST/PUT/DELETE`，`role=admin`）：外键校验、Criterion 标题唯一（409）、ETag 条件写（412）。
 - **上架状态（`Course.online` / `Lesson.status`）** → 课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
-- **课程/课时展示投影（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
+- **课程/课时展示投影（icon / badge / difficulty / modules / stages、liteId / kicker / phase / lede / steps / tip / foot / type / duration；课时顺序取 `stages.lessonIds` 先后，provider 下发为 `sortOrder`）** → 走课程云写入面（`PUT /courses/{id}` / `PUT /lessons/{id}`，`role=admin`）。
 - **任务** → 改 qtcloud-crowd 的已发布任务（`PUT /tasks` 置 `published`），qtclass-provider 最多 60 秒生效；qtclass 不保留任务副本，众包不可用时 `/tasks` 与 `/content` 回 503。
 - **示例** → 直接改 qtclass 桶的侧车对象，不改代码、不发版，最多 60 秒生效。
 - **班级状态与字段** → `PUT /admin/cohorts/{id}`（需 `role=admin`）：透传令牌更新学习云 Class，不写侧车核心字段；三态只进不退、逐级迁移由学习云守卫。

@@ -101,6 +101,7 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
       "name": "production-internship-first-tasks",
       "course": "production-internship",
       "status": "published",
+      "sortOrder": 1,
       "kicker": "生产实习 · 第 1 周",
       "phase": "四周任务",
       "lede": "这一周不考技能，只摸底……",
@@ -173,7 +174,8 @@ Lite 页面的内容载荷——课程、班级、示例、课时、任务定义
 - 课时：课程云 `Lesson.status=published` 才下发——`draft` 课时不下发，列表与深链都取不到；
 - `lessons[].content / scenes / criteria` 为课程云课时内容（`LessonContent / Scene / Criterion`），场景与验收随课程云下发；
 - `lessons[].steps` 为课堂侧展示步骤（来自课程云 `Lesson.steps`，含 `blocks`），用于课堂 Lite 的分步正文与复制块；空时回退为课件提示；
-- `lessons[].status` 取自课程云 `Lesson.status`（能出现在载荷里的都是 `published`）。
+- `lessons[].status` 取自课程云 `Lesson.status`（能出现在载荷里的都是 `published`）；
+- `lessons[].sortOrder` 是课堂课时顺序，取课程云课程实体的阶段编排（`Course.stages[].lessonIds` 的先后）；未进任何阶段的课时沿用课程云返回顺序排在后面。课堂 Lite 按它排序，不再按课时短名猜先后；缺 `sortOrder` 的旧载荷退回短名排序。
 
 ### 班级
 
