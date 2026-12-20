@@ -6,6 +6,9 @@
 
 ### 变更
 
+- provider/v0.5.0-alpha.5：`/content` 课时载荷带 `sortOrder`，课时顺序取课程云课程阶段编排
+- lite/v0.6.2-alpha.2：课时顺序按 `sortOrder` 渲染，不再按课时短名字母序；缺 `sortOrder` 时退回短名
+
 - 修复 qtcloud-crowd 任务源路径：provider 路由去掉 `/api` 前缀，qtclass 众包客户端改读 `<API_BASE>/qtcloud-crowd/tasks?status=published`（provider/v0.5.0-alpha.2）
 - 课堂消费与实践领券 alpha：provider/v0.4.5-alpha.4（课堂报价/扣费、管理员只读账目、发券幂等）、lite/v0.6.2-alpha.1（钱包、代金券、课时消费）、studio/v0.3.2-alpha.1（学员账目、实践发券）
 - provider/v0.4.5-alpha.1：彻底移除 `course-meta.json` 与 `lesson-display.json` 侧车，课程展示元数据与课时展示投影全部归课程云实体；`/content` 上架口径收敛为 `Course.online` + `Lesson.status`
