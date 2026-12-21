@@ -13,10 +13,13 @@ describe('班级详情页', () => {
     ).toBeInTheDocument()
     expect(screen.getAllByText(/class@quanttide\.com/).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /返回课堂/ })).toHaveAttribute('href', '/classroom')
-    expect(screen.getByRole('link', { name: '量潮课堂Lite' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /量潮课堂Lite/ })).toHaveAttribute(
       'href',
-      'https://lite.class.quanttide.com',
+      'https://lite.class.quanttide.com/courses/vibe-coding',
     )
+    expect(screen.getByText(/第一个作品/)).toBeInTheDocument()
+    expect(screen.getByText(/复用：换个壳/)).toBeInTheDocument()
+    expect(screen.queryByText(/Phase 1/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '量潮模拟经营游戏' })).toHaveAttribute(
       'href',
       'https://tycoon.game.quanttide.com',
