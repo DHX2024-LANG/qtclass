@@ -3,7 +3,8 @@
 // 这里放正在开的课：通识三门 + 生产实习；全量清单（含未开的领域课程）在 qtcloud-course 的 src/lite
 import { Link } from 'react-router-dom'
 import { allCourses, type Course } from '../models/course'
-import { cohortsOf, COHORT_STATUS_LABEL } from '../models/cohort'
+import { cohortsOf, pickFeaturedCohort, COHORT_STATUS_LABEL } from '../models/cohort'
+
 import { useEnrollments } from '../components/enrollmentContext'
 import { coursePath } from '../routes'
 
@@ -16,7 +17,7 @@ function tracksOf(list: Course[]): string[] {
 }
 
 function renderCard(course: Course, enrolled: string[]) {
-  const cohort = cohortsOf(course.slug)[0]
+  const cohort = pickFeaturedCohort(cohortsOf(course.slug), enrolled)
 
   return (
     <>
