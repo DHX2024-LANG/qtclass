@@ -49,6 +49,24 @@ export interface TaskSubmission {
   status: TaskStatus
 }
 
+/** 交付物链接类型：这类任务该交 Issue 还是 PR */
+export type SubmissionKind = 'Issue' | 'PR'
+
+// 交付物类型属任务定义，不属页面。众包任务的 detail 里没有类型字段
+// （deliverable 是自由文本），所以这里显式列四项，不按文案猜；
+// 待 qtcloud-crowd 任务定义带上交付物类型字段后，改为读任务数据并删掉本表。
+const SUBMISSION_KINDS: Record<string, SubmissionKind> = {
+  'proposal-qtclass-site': 'Issue',
+  'proposal-qtclass-lite': 'Issue',
+  'contribution-qtclass-site': 'PR',
+  'contribution-qtclass-lite': 'PR',
+}
+
+/** 任务要求的交付物链接类型；表外任务返回 undefined（页面据此不出现核对入口） */
+export function submissionKindOf(slug: string): SubmissionKind | undefined {
+  return SUBMISSION_KINDS[slug]
+}
+
 export function allTasks(): Task[] {
   return currentContent().tasks
 }

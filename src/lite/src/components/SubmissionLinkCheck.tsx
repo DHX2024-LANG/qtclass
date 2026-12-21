@@ -1,22 +1,7 @@
 import { useState } from 'react'
+import { submissionKindOf, type SubmissionKind } from '../models/task'
 
-type Kind = 'Issue' | 'PR'
-
-// 任务数据暂时没有交付物类型字段。只匹配这四项，不从任务文案猜测。
-function expectedKind(slug: string): Kind | null {
-  switch (slug) {
-    case 'proposal-qtclass-site':
-    case 'proposal-qtclass-lite':
-      return 'Issue'
-    case 'contribution-qtclass-site':
-    case 'contribution-qtclass-lite':
-      return 'PR'
-    default:
-      return null
-  }
-}
-
-function checkLink(value: string, expected: Kind) {
+function checkLink(value: string, expected: SubmissionKind) {
   const match = /^https:\/\/github\.com\/([^/?#\s]+\/[^/?#\s]+)(\/[^?#\s]*)?(?:[?#]\S*)?$/i.exec(value)
   if (!match) return { error: '请粘贴完整的 GitHub 链接，以 https://github.com/ 开头。' }
   if (match[1].toLowerCase() !== 'quanttide/qtclass') {
@@ -33,14 +18,35 @@ function checkLink(value: string, expected: Kind) {
   return { link: `https://github.com/quanttide/qtclass/${item[1]}/${item[2]}` }
 }
 
+// 交付物链接核对：只在本地检查，不提交作业；哪些任务要交 Issue / PR 由任务模型给出
 function SubmissionLinkCheck({ slug }: { slug: string }) {
   const [value, setValue] = useState('')
-  const kind = expectedKind(slug)
+  const [notice, setNotice] = useState('')
+  const kind = submissionKindOf(slug)
   if (!kind) return null
 
   const scope = slug.endsWith('-site') ? 'Site' : 'Lite'
   const result = value.trim() ? checkLink(value.trim(), kind) : null
   const link = result?.link
+  const status =
+    result?.error ??
+    (link
+      ? `链接格式正确。请确认这条 ${kind} 对应的是 ${scope} 任务。`
+      : '只在本页检查，不会提交作业。')
+
+  function update(next: string) {
+    setValue(next)
+    setNotice('')
+  }
+
+  async function copyLink(target: string) {
+    try {
+      await navigator.clipboard.writeText(target)
+      setNotice('已复制，请粘贴到作业表单。')
+    } catch {
+      setNotice('请手动复制上方的链接。')
+    }
+  }
 
   return (
     <div className="submissionCheck">
@@ -52,38 +58,24 @@ function SubmissionLinkCheck({ slug }: { slug: string }) {
           spellCheck={false}
           placeholder="粘贴 GitHub 链接"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => update(event.target.value)}
           aria-invalid={!!result?.error}
-          aria-describedby="linkCheckResult"
+          aria-describedby="linkCheckStatus"
         />
       </label>
-      <div id="linkCheckResult" role="status">
-        {result?.error || (link
-          ? `链接格式正确。请确认这条 ${kind} 对应的是 ${scope} 任务。`
-          : '只在本页检查，不会提交作业。')}
+      {/* 校验结果与复制提示共用一个状态区，避免读屏重复播报 */}
+      <div id="linkCheckStatus" role="status">
+        <span>{status}</span>
+        {notice && <span>{notice}</span>}
       </div>
-      {link && <CopyLink key={link} link={link} />}
-    </div>
-  )
-}
-
-function CopyLink({ link }: { link: string }) {
-  const [notice, setNotice] = useState('')
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setNotice('已复制，请粘贴到作业表单。')
-    } catch {
-      setNotice('请手动复制上方的链接。')
-    }
-  }
-
-  return (
-    <div className="submissionCopy">
-      <code>{link}</code>
-      <button type="button" onClick={copyLink}>复制链接</button>
-      <span role="status">{notice}</span>
+      {link && (
+        <div className="submissionCopy">
+          <code>{link}</code>
+          <button type="button" onClick={() => copyLink(link)}>
+            复制链接
+          </button>
+        </div>
+      )}
     </div>
   )
 }

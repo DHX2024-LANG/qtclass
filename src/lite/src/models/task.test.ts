@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { allTaskProgress, allTasks, TASK_STATUSES, statusLabel, taskStatusOf } from './task'
+import { allTaskProgress, allTasks, submissionKindOf, TASK_STATUSES, statusLabel, taskStatusOf } from './task'
 import { installContent, testContent } from '../test/content'
 
 const DETAIL_SECTIONS = ['任务背景', '任务内容', '任务输入', '交付物', '验收', '其他']
@@ -62,5 +62,17 @@ describe('任务载荷', () => {
       '验收',
       '其他',
     ])
+  })
+
+  it('交付物链接类型按任务 slug 显式给出，表外任务不猜', () => {
+    expect(submissionKindOf('proposal-qtclass-site')).toBe('Issue')
+    expect(submissionKindOf('proposal-qtclass-lite')).toBe('Issue')
+    expect(submissionKindOf('contribution-qtclass-site')).toBe('PR')
+    expect(submissionKindOf('contribution-qtclass-lite')).toBe('PR')
+    // 夹具里的合成任务不在表内：页面不出现核对入口
+    for (const task of allTasks()) {
+      expect(submissionKindOf(task.slug)).toBeUndefined()
+    }
+    expect(submissionKindOf('')).toBeUndefined()
   })
 })
