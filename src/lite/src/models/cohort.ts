@@ -37,3 +37,30 @@ export function cohortsOf(courseSlug: string): Cohort[] {
 export function cohortById(id: string): Cohort | undefined {
   return allCohorts().find((item) => item.id === id)
 }
+
+/**
+ * 课堂卡片只展示一期时的取舍：已报名且未结课的班级优先，
+ * 其次按招生中、进行中、已结课，同优先级沿用接口返回顺序。
+ */
+const FEATURED_RANK: Record<CohortStatus, number> = {
+  recruiting: 3,
+  running: 2,
+  closed: 1,
+}
+
+function featuredRank(cohort: Cohort, enrolled: string[]): number {
+  if (enrolled.includes(cohort.id) && cohort.status !== 'closed') return 4
+  return FEATURED_RANK[cohort.status]
+}
+
+export function pickFeaturedCohort(
+  cohorts: Cohort[],
+  enrolled: string[] = [],
+): Cohort | undefined {
+  return cohorts.reduce<Cohort | undefined>((best, cohort) => {
+    if (!best || featuredRank(cohort, enrolled) > featuredRank(best, enrolled)) {
+      return cohort
+    }
+    return best
+  }, undefined)
+}
