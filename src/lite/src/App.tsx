@@ -14,6 +14,7 @@ import LessonDetail from './pages/LessonDetail'
 import CourseDetail from './pages/CourseDetail'
 import Feedback from './pages/Feedback'
 import Wallet from './pages/Wallet'
+import MineFeedback from './pages/MineFeedback'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
@@ -30,6 +31,7 @@ export function AppRoutes() {
       <Route path={ROUTE_PATHS.courseItem} element={<CourseDetail />} />
       <Route path={ROUTE_PATHS.feedback} element={<Feedback />} />
       <Route path={ROUTE_PATHS.wallet} element={<Wallet />} />
+      <Route path={ROUTE_PATHS.mineFeedback} element={<MineFeedback />} />
       <Route path="*" element={<Navigate to={ROUTE_PATHS.classroom} replace />} />
     </Routes>
   )

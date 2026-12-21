@@ -5,6 +5,8 @@
 ### Added
 
 - 生产实习的 Issue 和 PR 任务支持在交付物下核对 GitHub 链接，提示仓库或链接类型不符。
+- 「我的」页新增「意见反馈」入口：登录后写一段原话，经 `POST /feedbacks` 提交到产品运营云，带平台层标记 `business=qtclass`、`product=qtclass`；地址默认生产网关（`https://api.quanttide.com/qtcloud-operation`），需要指别处时用 `VITE_QTCLOUD_OPERATION_API_BASE_URL` 覆盖
+- 新增 `services/feedback.ts`：`submitFeedback` 统一 Bearer 与错误映射（400 正文为空、401 回登录、502/503/504 唤醒）
 
 ### Changed
 

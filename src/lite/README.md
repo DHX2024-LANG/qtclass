@@ -26,7 +26,7 @@ src/
 ├── models/task.ts     # 任务契约（Task 形状 + 五状态机）（单一事实源）
 ├── models/lesson.ts   # 课时契约（Lesson 形状 + 步骤块类型）与按课程取已发布课时
 ├── pages/             # 页签三页：Practice（任务书库）/ Classroom（课堂页课程清单，自 site 迁入）/ Mine（个人页骨架）
-│                      # 压入三页：TaskDetail（题面 + 题面素材）/ LessonDetail（课时分步正文）/ Feedback（评语与状态），隐藏页签
+│                      # 压入页：TaskDetail（题面 + 题面素材）/ LessonDetail（课时分步正文）/ Feedback（评语与状态）/ MineFeedback（意见反馈），隐藏页签
 ├── components/        # AppBar / TabBar / Markdown 渲染（GFM）
 └── utils/             # frontmatter 解析与剥离
 ```
@@ -40,3 +40,7 @@ src/
 **两把尺标签体系已转出**：需求的精确程度 / 验收标准的开放程度（枚举、frontmatter `tags:` 解析、两排筛选、卡片标注）整体迁至 `qtcloud-crowd` lite——货架只管展示，库存管分类与方法。
 
 课时同理：`data/lessons/` 只放静态载荷，页面只认 `models/lesson.ts` 的 `Lesson` 形状；provider 接通后换数据源，页面不动。课时正文的文字与步骤以教程仓为准，这里只换载体、不改写。
+
+## 意见反馈
+
+「我的」页给「意见反馈」入口：登录后写一段原话，经 `POST https://api.quanttide.com/qtcloud-operation/feedbacks` 存进产品运营云，带 `business=qtclass`、`product=qtclass`。地址默认生产网关，需要指别处时设 `VITE_QTCLOUD_OPERATION_API_BASE_URL`。

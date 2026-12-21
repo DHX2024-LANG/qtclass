@@ -9,6 +9,7 @@ export const ROUTE_PATHS = {
   lessonItem: '/lessons/:name',
   courseItem: '/courses/:slug',
   feedback: '/feedback',
+  mineFeedback: '/mine/feedback',
 } as const
 
 // 底部导航三个页签（顺序即导航顺序：课堂、实践、我的）
@@ -20,7 +21,7 @@ export const TABS = [
 
 export type TabIcon = (typeof TABS)[number]['icon']
 
-// 页签根路径显示底部导航；个人信息、任务详情、课时详情、课程主页与反馈为压入页，按微信惯例隐藏页签
+// 页签根路径显示底部导航；个人信息、钱包、意见反馈、任务详情、课时详情、课程主页与反馈为压入页，按微信惯例隐藏页签
 const TAB_PATHS: string[] = [ROUTE_PATHS.practice, ROUTE_PATHS.classroom, ROUTE_PATHS.mine]
 
 export function isTabPath(pathname: string): boolean {

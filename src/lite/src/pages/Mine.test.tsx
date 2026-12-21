@@ -167,6 +167,12 @@ describe('我的页（未登录）', () => {
     await waitFor(() => expect(screen.getByText('登录后展示账号信息')).toBeInTheDocument())
     expect(localStorage.getItem('quanttide-auth-jwt')).toBeNull()
   })
+
+  it('意见反馈入口指向 /mine/feedback', () => {
+    vi.stubGlobal('fetch', vi.fn())
+    wrap(<Mine />)
+    expect(screen.getByRole('link', { name: '意见反馈' })).toHaveAttribute('href', '/mine/feedback')
+  })
 })
 
 describe('我的页（我报的班）', () => {

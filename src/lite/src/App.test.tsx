@@ -17,6 +17,7 @@ describe('页面渲染冒烟', () => {
     { path: '/', text: '示例创意' },
     { path: '/courses/demo-create', text: '阶段一 · 起步' },
     { path: '/mine', text: '登录后展示账号信息' },
+    { path: '/mine/feedback', text: '登录后提交反馈' },
   ]
 
   for (const { path, text } of routes) {

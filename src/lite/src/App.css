@@ -506,6 +506,12 @@
   color: inherit;
 }
 
+/* 意见反馈：多行输入沿用 .field，只加高度与竖向拖拽 */
+.feedbackInput {
+  min-height: 8rem;
+  resize: vertical;
+}
+
 .primaryButton {
   display: block;
   width: 100%;

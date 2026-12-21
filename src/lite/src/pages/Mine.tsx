@@ -75,6 +75,12 @@ function Mine() {
       )}
 
       <div className="mineCard">
+        <Link to={ROUTE_PATHS.mineFeedback} className="liteLink">
+          意见反馈
+        </Link>
+      </div>
+
+      <div className="mineCard">
         <Link to={ROUTE_PATHS.feedback} className="liteLink">
           反馈
         </Link>
